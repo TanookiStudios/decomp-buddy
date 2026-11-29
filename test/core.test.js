@@ -286,3 +286,43 @@ test("a published, scanned game sets up without reading its project on GitHub", 
   delete plan.build.scanned;
   await assert.rejects(analyzeOne("https://github.com/x/y", { published, fetchContext, log() {} }), /read GitHub/);
 });
+
+// ARM Linux: the ARM file beside a planned x64 Linux one, and the steps made from it.
+import { armTwin as _armTwin } from "../src/targets.js";
+import { addArmLinux as _addArmLinux } from "../src/follow.js";
+test("armTwin picks the one ARM Linux download that matches, and nothing else", () => {
+  const a = (...n) => n.map((name) => ({ name }));
+  assert.equal(_armTwin(a("Game-1.0-linux-x86_64.tar.gz", "Game-1.0-linux-aarch64.tar.gz"), "Game-1.0-linux-x86_64.tar.gz")?.name, "Game-1.0-linux-aarch64.tar.gz");
+  assert.equal(_armTwin(a("Severed_Chains_Linux.tar.gz", "Severed_Chains_Linux_ARM64.tar.gz"), "Severed_Chains_Linux.tar.gz")?.name, "Severed_Chains_Linux_ARM64.tar.gz");
+  // a server, a handheld-launcher bundle, a 32-bit build, a different packing, two candidates: no pick
+  assert.equal(_armTwin(a("game-linux64.zip", "game-server-linux-arm64.zip"), "game-linux64.zip"), null);
+  assert.equal(_armTwin(a("crusader-linux-x64.zip", "crusader-linux-portmaster-aarch64.zip"), "crusader-linux-x64.zip"), null);
+  assert.equal(_armTwin(a("nox-linux-i386.tar.gz", "nox-linux-armhf.tar.gz"), "nox-linux-i386.tar.gz"), null);
+  assert.equal(_armTwin(a("spelunky-linux-x86_64.AppImage", "spelunky-linux-arm64.zip"), "spelunky-linux-x86_64.AppImage"), null);
+  assert.equal(_armTwin(a("ico-linux.tar.gz", "ico-linux-arm64.tar.gz", "ico-linux-arm64-portable.tar.gz"), "ico-linux.tar.gz"), null);
+});
+test("addArmLinux adds ARM steps once, without the x64 file's scan or copy, and never over hand-made ones", () => {
+  const entry = { targets: { linux: { games: [{ game_title: "G", first_run: ["Extract G-linux-x86_64.zip"], build: { method: "release", release_tag: "v1", release_asset: "G-linux-x86_64.zip", executable: "G-x86_64", scanned: { sha256: "a" }, mirror: true, next: { release_tag: "v2" } } }] } } };
+  const rel = [{ tag: "v1", assets: [{ name: "G-linux-x86_64.zip" }, { name: "G-linux-aarch64.zip" }] }];
+  const added = _addArmLinux(entry, rel);
+  assert.equal(added.length, 1);
+  const b = entry.targets["linux-arm64"].games[0].build;
+  assert.equal(b.release_asset, "G-linux-aarch64.zip"); assert.equal(b.executable, "G-aarch64");
+  assert.equal(b.scanned, undefined); assert.equal(b.mirror, undefined); assert.equal(b.next, undefined);
+  assert.deepEqual(entry.targets["linux-arm64"].games[0].first_run, ["Extract G-linux-aarch64.zip"]);
+  assert.equal(entry.targets.linux.games[0].build.scanned.sha256, "a"); // the x64 steps are left alone
+  assert.equal(_addArmLinux(entry, rel).length, 0); // second run: nothing new
+  const hand = { targets: { linux: entry.targets.linux, "linux-arm64": { games: [] } } };
+  assert.equal(_addArmLinux(hand, rel).length, 0);
+});
+
+test("a single-program release (AppImage, portable .exe) stays in the game folder after setup", async () => {
+  for (const [name, target] of [["Game-x86_64.AppImage", "linux"], ["Game-Portable.exe", "windows"]]) {
+    const out = tmp();
+    const plan = structuredClone(fakePlan); plan.build.release_asset = name; plan.build.release_tag = "v1"; plan.game_files = [];
+    const ctx = { fullName: "x/y", url: "https://github.com/x/y", homepage: "", zipballUrl: "", releases: [{ tag: "v1", url: "u", assets: [{ name, size: 4, url: "data:application/octet-stream;base64,f0VMRg==" }] }] };
+    const m = await setupGame({ plan, ctx, outDir: out, target });
+    assert.equal(m.status, "ready", `${name}: ${m.statusDetail}`);
+    assert.ok(fs.existsSync(path.join(out, gameFolderName(plan), name)), `${name} was deleted after setup`);
+  }
+});

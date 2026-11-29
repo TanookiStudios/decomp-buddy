@@ -1230,7 +1230,7 @@ setTimeout(dailyCheck, 8000);
 setTimeout(() => window.buddy.suggestFlush().catch(() => {}), 12000); // suggestions made while offline
 setInterval(dailyCheck, 24 * 60 * 60 * 1000);
 $("target").onchange = async () => { await window.buddy.setSettings({ target: $("target").value }); await refresh(); if (catalog.games.length) renderCatalog(); };
-const PLATFORM_OF_TARGET = { windows: "Windows", "windows-arm64": "Windows", "macos-arm64": "macOS", "macos-x64": "macOS", linux: "Linux", "linux-arm64": "Linux", android: "Android", quest: "Meta Quest", xbox360: "Xbox 360", xbox: "Xbox", xboxseries: "Xbox Series", switch: "Switch", wiiu: "Wii U", wii: "Wii", gamecube: "GameCube", "3ds": "3DS", nds: "DS", vita: "PS Vita", psp: "PSP", ps2: "PS2", ps3: "PS3", ps4: "PS4", dreamcast: "Dreamcast" }; // same as src/targets.js (test/targets.test.js checks)
+const PLATFORM_OF_TARGET = { windows: "Windows", "windows-arm64": "Windows", "macos-arm64": "macOS", "macos-x64": "macOS", linux: "Linux", "linux-arm64": "Linux (ARM)", android: "Android", quest: "Meta Quest", xbox360: "Xbox 360", xbox: "Xbox", xboxseries: "Xbox Series", switch: "Switch", wiiu: "Wii U", wii: "Wii", gamecube: "GameCube", "3ds": "3DS", nds: "DS", vita: "PS Vita", psp: "PSP", ps2: "PS2", ps3: "PS3", ps4: "PS4", dreamcast: "Dreamcast" }; // same as src/targets.js (test/targets.test.js checks)
 let runsOnTouched = false;
 function targetPlatformLabel() { if (!runsOnTouched) $("catRunsOn").value = PLATFORM_OF_TARGET[$("target").value] || "Windows"; }
 
@@ -1453,7 +1453,7 @@ function visibleGames() {
 }
 
 // One game as a tile: box art, title, one line about it, one button. Everything else is on its page.
-const PLAT_SHORT = { Windows: "Win", macOS: "Mac", Linux: "Linux" };
+const PLAT_SHORT = { Windows: "Win", macOS: "Mac", Linux: "Linux", "Linux (ARM)": "Linux ARM" };
 const TILE_DONE = { playable: "Complete", mostly: "Mostly Playable", partial: "Partly Playable", wip: "Not Playable Yet" };
 // The tile's two lines: how complete it is, and which computers it runs on (phones and consoles are on its page).
 function tileLine(g) {
@@ -1531,7 +1531,7 @@ function renderCatalog() {
 
 // Download Selected Games reads each game for this computer, or - for a console port - for its console:
 // the console picked under Runs On first, then this computer, then the first console it runs on.
-const COMPUTERS = ["Windows", "macOS", "Linux", "Android", "Meta Quest"];
+const COMPUTERS = ["Windows", "macOS", "Linux", "Linux (ARM)", "Android", "Meta Quest"];
 const consoleTargetOf = (platform) => !COMPUTERS.includes(platform) && Object.keys(PLATFORM_OF_TARGET).find((t) => PLATFORM_OF_TARGET[t] === platform);
 function simpleTargetFor(g) {
   const p = g.platforms || [], runsOn = $("catRunsOn").value;

@@ -3,7 +3,7 @@
 // project's releases before (or its owner) and its file scanned clean. Until then everyone keeps getting the version
 // that already passed. No waiting period (removed 26 Oct 2026): it goes live when the checks are done.
 // scripts/follow.mjs runs this on the admin's machine.
-import { assetMismatch } from "./targets.js";
+import { assetMismatch, armTwin } from "./targets.js";
 
 // "Game-v0.3.0-win64.zip" in release v0.3.0 is "Game-v0.6.2-win64.zip" in release v0.6.2. Same name when it has no
 // version in it. Otherwise numbers are compared loosely; only a single match counts.
@@ -69,4 +69,31 @@ export function nextStep(build, releases, { owner, knownUploaders = [], collecti
   const trusted = !who || who === "github-actions[bot]" || who.toLowerCase() === String(owner || "").toLowerCase() || knownUploaders.some((u) => u.toLowerCase() === who.toLowerCase());
   if (!trusted) return { action: "wait", why: `${asset.name} was uploaded by ${who}, who hasn't uploaded this project's releases before - needs a look`, review: true, release: newest, asset };
   return { action: "advance", release: newest, asset };
+}
+
+// ARM Linux install steps, made from a game's x64 Linux ones: same game files and steps, with the release's ARM file in
+// place of the x64 one (armTwin). Added once per game; after that the ARM file is followed, scanned and kept in our
+// copy like any other (scripts/follow.mjs, scan.mjs, mirror.mjs). Steps written for ARM by hand or by the planner are
+// never touched. Returns the builds it added, so the caller can follow them in the same pass.
+export function addArmLinux(entry, releases) {
+  const linux = entry?.targets?.linux; if (!linux?.games?.length) return [];
+  const arm = entry.targets["linux-arm64"]; if (arm && !arm.fromLinux) return [];
+  const added = [];
+  for (const game of linux.games) {
+    const b = game.build;
+    if (b?.method !== "release" || !b.release_asset || (arm?.games || []).some((g) => g.game_title === game.game_title)) continue;
+    const release = (releases || []).find((r) => r.tag === b.release_tag && r.assets.some((a) => a.name === b.release_asset));
+    const twin = release && armTwin(release.assets, b.release_asset);
+    if (!twin) continue;
+    const swap = (x) => typeof x === "string" ? x.split(b.release_asset).join(twin.name) : Array.isArray(x) ? x.map(swap) : x;
+    const copy = JSON.parse(JSON.stringify(game));
+    // Everything about the x64 file (its scan, our copy of it, older versions, the next release) belongs to that file.
+    copy.build = { ...Object.fromEntries(Object.entries(copy.build).filter(([k]) => !["scanned", "mirror", "next", "previous", "gone", "versions"].includes(k))), release_asset: twin.name };
+    if (copy.build.executable) copy.build.executable = swap(copy.build.executable).replace(/x86[-_]64|amd64/gi, (m) => (m.toLowerCase() === "amd64" ? "arm64" : "aarch64"));
+    copy.first_run = swap(copy.first_run); copy.notes = swap(copy.notes);
+    added.push(copy);
+  }
+  if (!added.length) return [];
+  entry.targets["linux-arm64"] = { ...(arm || {}), redirect_repo: linux.redirect_repo ?? null, fromLinux: true, games: [...(arm?.games || []), ...added] };
+  return added.map((game) => ({ game, build: game.build, target: "linux-arm64" }));
 }

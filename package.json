@@ -1,6 +1,6 @@
 {
   "name": "decomp-buddy",
-  "version": "0.34.4",
+  "version": "0.34.5",
   "description": "Point it at a decomp/recomp repo; it sets the PC build up so you only drop in your game.",
   "type": "module",
   "main": "main.js",
@@ -84,13 +84,15 @@
         {
           "target": "AppImage",
           "arch": [
-            "x64"
+            "x64",
+            "arm64"
           ]
         },
         {
           "target": "deb",
           "arch": [
-            "x64"
+            "x64",
+            "arm64"
           ]
         }
       ],
@@ -106,7 +108,7 @@
       "artifactName": "Decomp Buddy ${version} Portable.exe"
     },
     "deb": {
-      "artifactName": "decomp-buddy_${version}_amd64.deb",
+      "artifactName": "decomp-buddy_${version}_${arch}.deb",
       "maintainer": "Tanooki Studios <hello@tanookistudios.com>"
     },
     "publish": [

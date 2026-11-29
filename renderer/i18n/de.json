@@ -450,6 +450,8 @@
   "Runs On, Then Console": "Läuft auf, dann Konsole",
   "Runs On: Any": "Läuft auf: Beliebig",
   "Runs On: Linux": "Läuft auf: Linux",
+  "Runs On: Linux (ARM)": "Läuft auf: Linux (ARM)",
+  "Linux ARM": "Linux ARM",
   "Runs On: Steam Deck": "Läuft auf: Steam Deck",
   "Runs On: Windows": "Läuft auf: Windows",
   "Runs On: macOS": "Läuft auf: macOS",

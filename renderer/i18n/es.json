@@ -454,6 +454,8 @@
   "Runs On, Then Console": "Se ejecuta en, luego consola",
   "Runs On: Any": "Se ejecuta en: Cualquiera",
   "Runs On: Linux": "Se ejecuta en: Linux",
+  "Runs On: Linux (ARM)": "Se ejecuta en: Linux (ARM)",
+  "Linux ARM": "Linux ARM",
   "Runs On: Steam Deck": "Se ejecuta en: Steam Deck",
   "Runs On: Windows": "Se ejecuta en: Windows",
   "Runs On: macOS": "Se ejecuta en: macOS",

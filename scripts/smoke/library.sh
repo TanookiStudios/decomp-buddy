@@ -13,8 +13,12 @@ cat > "$G/decomp-buddy.json" <<JSON
 JSON
 head -c 300000 /dev/urandom > "$T/lib/My Ship/soh.exe"
 cp ~/Library/Application\ Support/decomp-buddy/catalog.json $P/ 2>/dev/null || true  # public catalog cache, read-only copy: no GitHub calls
+# The game's save folders come from this fixture, not the live catalog: the real entry for guimaraf/3sxw changed
+# from two save folders to one on 27 Nov 2026 and this check failed for a reason that had nothing to do with sync.
+mkdir -p $T/site; echo '{"games":[]}' > $T/site/finds.json
+echo '{"plans":{"github:guimaraf/3sxw":{"facts":{"save_paths":[{"platform":"any","path":"<game folder>/data/saves/slot1/"},{"platform":"any","path":"<game folder>/data/saves/slot2/"}]}}}}' > $T/site/plans.json
 cat > $P/settings.json <<JSON
-{"installDir":"$T/lib","transferDir":"$T/xfer","syncDir":"$T/cloud","sawLegal":true,"setupCount":0,"nudgedAt":[3,7,10,20,30,40,50,60,70,80,90,100]}
+{"installDir":"$T/lib","transferDir":"$T/xfer","syncDir":"$T/cloud","findsFile":"$T/site/finds.json","sawLegal":true,"setupCount":0,"nudgedAt":[3,7,10,20,30,40,50,60,70,80,90,100]}
 JSON
 node scripts/smoke/seed-sync.mjs "$T/cloud" guimaraf/3sxw "Street Fighter III: 3rd Strike" >/dev/null
 sed "s|__T__|$T|g" scripts/smoke/library.js > $W/script.js

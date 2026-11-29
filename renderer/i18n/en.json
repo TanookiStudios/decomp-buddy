@@ -2,7 +2,7 @@
  "_meta": {
   "language": "English",
   "source": true,
-  "strings": 1423
+  "strings": 1425
  },
  "strings": {
   "(Decomp Buddy gets this for you)": "(Decomp Buddy gets this for you)",
@@ -515,6 +515,7 @@
   "Light": "Light",
   "Linux": "Linux",
   "Linux (ARM)": "Linux (ARM)",
+  "Linux ARM": "Linux ARM",
   "Linux PCs": "Linux PCs",
   "List": "List",
   "Listed on {0}": "Listed on {0}",
@@ -900,6 +901,7 @@
   "Runs On: Dreamcast": "Runs On: Dreamcast",
   "Runs On: GameCube": "Runs On: GameCube",
   "Runs On: Linux": "Runs On: Linux",
+  "Runs On: Linux (ARM)": "Runs On: Linux (ARM)",
   "Runs On: Meta Quest": "Runs On: Meta Quest",
   "Runs On: PS Vita": "Runs On: PS Vita",
   "Runs On: PS2": "Runs On: PS2",

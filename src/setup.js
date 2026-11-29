@@ -364,7 +364,8 @@ export async function setupGame({ plan, ctx, outDir, picks = {}, verifications =
         log(`Extracting…`);
         const n = await extractZip(dest, dir, { entries: releaseEntries });
         log(`Extracted ${n} entries.`);
-      } finally { unstash(); fs.rmSync(dest, { force: true }); }
+      // A single-program release (an AppImage, a portable .exe) unpacks onto the very path it was downloaded to: that's the game, not leftovers.
+      } finally { unstash(); if (!releaseEntries.includes(asset.name)) fs.rmSync(dest, { force: true }); }
       if (T.kind === "console") status = "console";
     }
     if (status === "console") statusDetail = `Ready to copy to ${T.where} - see ${T.buildDoc}.`;

@@ -52,7 +52,7 @@ export function setupAutoUpdater(win) {
 const inFlatpak = () => !!(process.env.DECOMP_FLATPAK || process.env.FLATPAK_ID);
 ipcMain.handle("update:check", async () => {
   if (app.isPackaged && !inFlatpak()) { try { await autoUpdater.checkForUpdates(); } catch {} }
-  const r = await checkForUpdate(VERSION, { url: process.env.DECOMP_UPDATE_URL || UPDATE_URL, target: process.platform === "win32" ? "windows" : process.platform === "linux" ? "linux" : process.arch === "arm64" ? "macos-arm64" : "macos-x64" });
+  const r = await checkForUpdate(VERSION, { url: process.env.DECOMP_UPDATE_URL || UPDATE_URL, target: process.platform === "win32" ? "windows" : process.platform === "linux" ? (process.arch === "arm64" ? "linux-arm64" : "linux") : process.arch === "arm64" ? "macos-arm64" : "macos-x64" });
   // There's no Flatpak repository to update from, so the banner sends Flatpak (Steam Deck) users to the newest .flatpak.
   return inFlatpak() ? { ...r, url: "https://decompbuddy.com/download#steam-deck" } : r;
 });

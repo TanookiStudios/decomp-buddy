@@ -77,6 +77,8 @@ PY
     [[ -f ~/.decomp-buddy-reports/answers.json ]] && { node scripts/reports-screen.mjs import --site "$SITE" 2>&1 | grep -E "^reports" | tee -a "$LOG" || say "✗ report answers not applied (they wait for the next run)"; }
     f=(~/.decomp-buddy-features/answers-*.json(N)); (( ${#f} )) && node scripts/features.mjs import --site "$SITE" 2>&1 | grep -E "^features" | tee -a "$LOG"
     f=(~/.decomp-buddy-boxart/answers/*.json(N)); (( ${#f} )) && { node scripts/boxart-picks.mjs import 2>&1 | grep -E "^boxart" | tee -a "$LOG"; mkdir -p ~/.decomp-buddy-boxart/answers-done; mv $f ~/.decomp-buddy-boxart/answers-done/; }
+    # Games named in GitHub's legal notices, for decompbuddy.com/taken-down.
+    node scripts/takedowns.mjs --site "$SITE" 2>&1 | grep -E "^takedowns" | tee -a "$LOG" || say "✗ takedown list not refreshed (the last one stays)"
     node scripts/build-catalog.mjs --site "$SITE" 2>&1 | grep -E "^(catalog|waiting.json|steamgriddb|✗ steamgriddb)" | tee -a "$LOG"
     node scripts/newgames-check.mjs --site "$SITE" 2>&1 | tee -a "$LOG"
     npm --prefix "$SITE" run deploy 2>&1 | grep -E "Deployment complete|✘|ERROR" | tee -a "$LOG"

@@ -3,13 +3,13 @@
 [![Games in the catalog](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Ftanookistudios.com%2Fdecomp-buddy%2Fcatalog.json&query=%24.count&label=games%20in%20the%20catalog&color=e0a53a)](https://decompbuddy.com/games)
 [![Latest release](https://img.shields.io/github/v/release/TanookiStudios/decomp-buddy?label=download&color=1d2140)](https://decompbuddy.com/download)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-1d2140)](LICENSE)
-![Mac · Windows · Linux · Steam Deck](https://img.shields.io/badge/runs%20on-Mac%20%C2%B7%20Windows%20%C2%B7%20Linux%20%C2%B7%20Steam%20Deck-1d2140)
+![Mac · Windows · Linux · ARM Linux · Steam Deck](https://img.shields.io/badge/runs%20on-Mac%20%C2%B7%20Windows%20%C2%B7%20Linux%20%C2%B7%20ARM%20Linux%20%C2%B7%20Steam%20Deck-1d2140)
 [![GitHub stars](https://img.shields.io/github/stars/TanookiStudios/decomp-buddy?style=flat&color=e0a53a)](https://github.com/TanookiStudios/decomp-buddy/stargazers)
 [![Donate: keep the games online](https://img.shields.io/badge/donate-keep%20the%20games%20online-e0a53a)](https://decompbuddy.com/donate)
 
 **Every game decompilation, recompilation and native PC port in one place, each one as close to a one-click install as I can make it.**
 
-**[Download for Windows](https://decompbuddy.com/download) · [Mac](https://decompbuddy.com/download) · [Linux and Steam Deck](https://decompbuddy.com/download)** - free, no account, no ads. Made by Maddie at [Tanooki Studios](https://tanookistudios.com). If it helps you, a ⭐ helps other people find it.
+**[Download for Windows](https://decompbuddy.com/download) · [Mac](https://decompbuddy.com/download) · [Linux, ARM Linux and Steam Deck](https://decompbuddy.com/download)** - free, no account, no ads. Made by Maddie at [Tanooki Studios](https://tanookistudios.com). If it helps you, a ⭐ helps other people find it.
 
 > [!IMPORTANT]
 > **Help keep the games online.** Projects keep getting taken down, so Decomp Buddy now keeps its own copy of every game. That's expensive: hosting, storage (with multiple backups, some held in safe countries, which cost more), and transfer for every download. Right now the costs far outweigh the donations. I'm not taking a cent from it: every donation goes into keeping the files online.
@@ -27,6 +27,7 @@
 - **Your saves are safe.** Backed up before every update, with Restore any time.
 - **Updates and Roll Back.** See what changed, Update or Update All, and go back if a release breaks.
 - **Steam and Steam Deck.** Install To Steam with full box art, and Big Picture Mode for the TV.
+- **ARM Linux too.** Decomp Buddy runs on 64-bit ARM Linux computers and handhelds, and over 200 games have an ARM Linux version (Browse → Runs On → Linux (ARM)).
 - **Open source** (GPL-3.0), in six languages, and nothing about you leaves your computer unless you say so.
 
 ## Screenshots

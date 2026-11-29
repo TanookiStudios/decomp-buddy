@@ -460,6 +460,8 @@
   "Runs On, Then Console": "実行対象、その後コンソール",
   "Runs On: Any": "実行対象：任意",
   "Runs On: Linux": "実行対象：Linux",
+  "Runs On: Linux (ARM)": "実行対象：Linux (ARM)",
+  "Linux ARM": "Linux ARM",
   "Runs On: Steam Deck": "実行対象：Steam Deck",
   "Runs On: Windows": "実行対象：Windows",
   "Runs On: macOS": "実行対象：macOS",

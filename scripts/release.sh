@@ -24,8 +24,8 @@ node scripts/changelog.mjs check "$V" || { echo "✗ write the changelog for $V 
 # Stamped before the build, so the app's own What's New shows the date.
 if [ "$PUBLISH" = 1 ] && [ "$DRY" = 0 ] && [ "$REUSE" = 0 ]; then node scripts/changelog.mjs stamp "$V" "$(date +%F)"; fi
 DMG="Decomp Buddy-$V-arm64.dmg"; DMG_X64="Decomp Buddy-$V-x64.dmg"; EXE="Decomp Buddy Setup $V.exe"; PORTABLE="Decomp Buddy $V Portable.exe"; APPIMAGE="Decomp Buddy-$V.AppImage"
-DEB="decomp-buddy_${V}_amd64.deb"
-if { [ "$DRY" = 1 ] || [ "$REUSE" = 1 ]; } && [ -s "dist/$DMG" ] && [ -s "dist/$EXE" ] && [ -s "dist/$APPIMAGE" ]; then
+DEB="decomp-buddy_${V}_amd64.deb"; APPIMAGE_ARM="Decomp Buddy-$V-arm64.AppImage"; DEB_ARM="decomp-buddy_${V}_arm64.deb"
+if { [ "$DRY" = 1 ] || [ "$REUSE" = 1 ]; } && [ -s "dist/$DMG" ] && [ -s "dist/$EXE" ] && [ -s "dist/$APPIMAGE" ] && [ -s "dist/$APPIMAGE_ARM" ]; then
   echo "→ using the existing dist/ build"
 else
   rm -rf dist
@@ -43,8 +43,8 @@ else
   npx electron-builder --win "${WIN_SIGN[@]}"
   npx electron-builder --linux
 fi
-for f in "$DMG" "$DMG_X64" "$EXE" "$PORTABLE" "$APPIMAGE" "$DEB"; do [ -s "dist/$f" ] || { echo "✗ missing dist/$f" >&2; exit 1; }; done
-echo "→ built: $DMG, $DMG_X64, $EXE, $PORTABLE, $APPIMAGE, $DEB"
+for f in "$DMG" "$DMG_X64" "$EXE" "$PORTABLE" "$APPIMAGE" "$DEB" "$APPIMAGE_ARM" "$DEB_ARM"; do [ -s "dist/$f" ] || { echo "✗ missing dist/$f" >&2; exit 1; }; done
+echo "→ built: $DMG, $DMG_X64, $EXE, $PORTABLE, $APPIMAGE, $DEB, $APPIMAGE_ARM, $DEB_ARM"
 
 [ "$PUBLISH" = 1 ] || { echo "→ --no-publish: stopping after the build"; exit 0; }
 [ -d "$SITE_DIR" ] || { echo "✗ site repo not found at $SITE_DIR" >&2; exit 1; }
@@ -57,8 +57,8 @@ run() { if [ "$DRY" = 1 ]; then echo "  (dry) $*"; else "$@"; fi; }
 # the in-app updater's feed keep the same address. GitHub turns spaces in asset names into dots.
 REL_REPO="TanookiStudios/decomp-buddy"
 GH_TOKEN_REL=$(gh auth token --user TanookiStudios 2>/dev/null) || { echo "✗ gh isn't signed in to the TanookiStudios account (gh auth login)" >&2; exit 1; }
-ASSETS=("dist/$DMG" "dist/$DMG_X64" "dist/$EXE" "dist/$PORTABLE" "dist/$APPIMAGE" "dist/$DEB")
-for f in dist/latest-mac.yml dist/latest.yml dist/latest-linux.yml dist/*.blockmap dist/"Decomp Buddy-$V-arm64-mac.zip" dist/"Decomp Buddy-$V-x64-mac.zip"; do [ -f "$f" ] && ASSETS+=("$f"); done
+ASSETS=("dist/$DMG" "dist/$DMG_X64" "dist/$EXE" "dist/$PORTABLE" "dist/$APPIMAGE" "dist/$DEB" "dist/$APPIMAGE_ARM" "dist/$DEB_ARM")
+for f in dist/latest-mac.yml dist/latest.yml dist/latest-linux.yml dist/latest-linux-arm64.yml dist/*.blockmap dist/"Decomp Buddy-$V-arm64-mac.zip" dist/"Decomp Buddy-$V-x64-mac.zip"; do [ -f "$f" ] && ASSETS+=("$f"); done
 echo "→ uploading ${#ASSETS[@]} files to github.com/$REL_REPO release v$V…"
 if GH_TOKEN=$GH_TOKEN_REL gh release view "v$V" --repo "$REL_REPO" >/dev/null 2>&1; then
   run env GH_TOKEN=$GH_TOKEN_REL gh release upload "v$V" "${ASSETS[@]}" --repo "$REL_REPO" --clobber
@@ -79,7 +79,9 @@ LATEST=$(cat <<JSON
     "windows": "$BASE_URL/$(enc "$EXE")",
     "windows-portable": "$BASE_URL/$(enc "$PORTABLE")",
     "linux": "$BASE_URL/$(enc "$APPIMAGE")",
-    "linux-deb": "$BASE_URL/$(enc "$DEB")"
+    "linux-deb": "$BASE_URL/$(enc "$DEB")",
+    "linux-arm64": "$BASE_URL/$(enc "$APPIMAGE_ARM")",
+    "linux-arm64-deb": "$BASE_URL/$(enc "$DEB_ARM")"
   }
 }
 JSON
@@ -92,7 +94,7 @@ echo "→ deploying the site…"
 run npm --prefix "$SITE" run deploy
 
 echo "→ verifying downloads with real GETs…"
-for f in "$DMG" "$DMG_X64" "$EXE" "$PORTABLE" "$APPIMAGE" "$DEB"; do
+for f in "$DMG" "$DMG_X64" "$EXE" "$PORTABLE" "$APPIMAGE" "$DEB" "$APPIMAGE_ARM" "$DEB_ARM"; do
   url="$BASE_URL/$(enc "$f")"
   if [ "$DRY" = 1 ]; then echo "  (dry) GET $url"; continue; fi
   want=$(stat -f%z "dist/$f")
@@ -107,7 +109,7 @@ live=$(curl -s -A decomp-buddy-release "$BASE_URL/latest.json" | node -p "JSON.p
 # The in-app updater reads latest*.yml - make sure every feed already says $V (the site caches GitHub's
 # release list for 5 minutes, so give it up to 7).
 if [ "$DRY" != 1 ]; then
-  for feed in latest.yml latest-mac.yml latest-linux.yml; do
+  for feed in latest.yml latest-mac.yml latest-linux.yml latest-linux-arm64.yml; do
     got=""; for try in $(seq 1 15); do got=$(curl -sL -A decomp-buddy-release "$BASE_URL/$feed?t=$(date +%s)" | sed -n 's/^version: *//p' | head -1); [ "$got" = "$V" ] && break; sleep 30; done
     [ "$got" = "$V" ] || { echo "✗ updater feed $feed says '$got', expected $V" >&2; exit 1; }
     echo "  ✓ $feed → $V"

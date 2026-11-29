@@ -78,7 +78,7 @@ const safe = (s) => String(s).replace(/[^A-Za-z0-9._@+-]/g, "_");
 const jobs = [];
 
 if (has("--source")) {
-  for (const j of sourceJobs(plans, ledger))
+  for (const j of sourceJobs(plans, ledger, new Date(), readJSON(path.join(DIR, "waiting.json"), { games: [] }).games))
     jobs.push({ kind: "source", path: "/archive", body: { url: j.url, key: j.key, name: j.name }, size: 0, label: `${j.planKey} source @ ${j.tag || "HEAD"}`, record: (r) => { ledger.other[j.key] = { kind: "source", repo: j.planKey, tag: j.tag, size: r.size, at: new Date().toISOString() }; } });
 } else {
   // What the app installs today, and the version before it (what "go back" uses), all already scanned clean.

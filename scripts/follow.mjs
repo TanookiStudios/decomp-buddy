@@ -12,7 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { releasesOf, saveReleases } from "./releases-cache.mjs";
 import { releaseBuilds, scanKey, applyScans, pickRelease } from "../src/scan.js";
-import { nextStep } from "../src/follow.js";
+import { nextStep, addArmLinux } from "../src/follow.js";
 import { uploadedBy } from "../src/trust.js";
 import { heldRepos } from "../src/mirror.js";
 import { canonConsole } from "../src/renames.js";
@@ -36,21 +36,29 @@ const repoGone = async (owner, repo) => {
 };
 // Every listed GitHub project, not only the ones installed from a release (a game built from source has no release to
 // follow): GraphQL answers 80 a call, null for a missing or renamed repo, so only those get the one-by-one check.
-async function goneAmong(fulls) {
+// `renamed` (optional Map) collects old name -> new name for projects that moved, so a caller can store the new name
+// and stop paying for the one-by-one check every run.
+async function goneAmong(fulls, renamed = null) {
   const out = [], token = process.env.GITHUB_TOKEN; if (!token) return out;
   for (let i = 0; i < fulls.length; i += 80) {
     const batch = fulls.slice(i, i + 80);
     const query = `{${batch.map((f, j) => { const [o, r] = f.split("/"); return `r${j}:repository(owner:${JSON.stringify(o)},name:${JSON.stringify(r)}){id}`; }).join(" ")}}`;
     const res = await fetch("https://api.github.com/graphql", { method: "POST", headers: { Authorization: `Bearer ${token}`, "User-Agent": "decomp-buddy", "Content-Type": "application/json" }, body: JSON.stringify({ query }) }).catch(() => null);
     const data = res?.ok ? (await res.json()).data : null; if (!data) continue; // GitHub didn't answer: the next run looks again
-    for (const [j, f] of batch.entries()) if (!data[`r${j}`]) { const [o, r] = f.split("/"); if (await repoGone(o, r)) out.push(f); }
+    for (const [j, f] of batch.entries()) if (!data[`r${j}`]) {
+      const [o, r] = f.split("/");
+      if (!renamed) { if (await repoGone(o, r)) out.push(f); continue; }
+      const res = await fetch(`https://api.github.com/repos/${o}/${r}`, { headers: { "User-Agent": "decomp-buddy", Authorization: `Bearer ${token}` } }).catch(() => null);
+      if (res?.status === 404 || res?.status === 451) out.push(f);
+      else if (res?.ok) { const now = (await res.json().catch(() => ({}))).full_name; if (now && now.toLowerCase() !== f.toLowerCase()) renamed.set(f, now); }
+    }
   }
   return out;
 }
 const gone = new Set(), emptied = new Map(), today = new Date().toISOString().slice(0, 10);
 const byRepo = new Map();
 for (const b of releaseBuilds(plans)) if (!only || b.planKey.endsWith(`:${only}`)) (byRepo.get(b.planKey) || byRepo.set(b.planKey, []).get(b.planKey)).push(b);
-const tally = { current: 0, advanced: 0, waiting: 0, review: 0, replan: 0, unreachable: 0 }, replan = [], review = [];
+const tally = { arm: 0, current: 0, advanced: 0, waiting: 0, review: 0, replan: 0, unreachable: 0 }, replan = [], review = [];
 // Each release gets one re-plan: when the new steps still use an older release (the new one is only a patch or extras),
 // the same mismatch would otherwise be listed again every day.
 const ASKED = path.join(OUT, "replan-asked.json"), asked = readJSON(ASKED, {});
@@ -64,6 +72,8 @@ await Promise.all(Array.from({ length: 6 }, async () => {
       if (host === "github" && / 451 /.test(err.message)) { gone.add(full); continue; } // taken down (DMCA)
       tally.unreachable += byRepo.get(key).length; continue;
     }
+    // ARM Linux steps for any game whose release has an ARM Linux file beside its x64 one, followed from here on like the rest.
+    for (const b of addArmLinux(plans.plans[key], releases)) { byRepo.get(key).push(b); tally.arm++; }
     // Everyone who uploaded an older release of this project counts as one of its usual uploaders.
     const knownUploaders = [...new Set([...releases.slice(1).flatMap((r) => r.assets.map((a) => a.uploader)), ...(cleared[full] || [])].filter(Boolean))];
     const collection = new Set(byRepo.get(key).map((b) => b.build.release_tag)).size > 1;
@@ -97,7 +107,7 @@ await Promise.all(Array.from({ length: 6 }, async () => {
 
 if (!only) for (const full of await goneAmong(Object.keys(plans.plans).filter((k) => k.startsWith("github:") && !byRepo.has(k)).map((k) => k.slice(7)))) gone.add(full);
 if (gone.size) console.log(`gone from GitHub: ${[...gone].join(", ")}`);
-console.log(`follow: ${tally.current} current, ${tally.advanced} moved to a newer release, ${tally.waiting} waiting for their scan, ${tally.review} need a look, ${tally.replan} need new steps${tally.unreachable ? `, ${tally.unreachable} skipped (GitHub didn't answer)` : ""}`);
+console.log(`follow: ${tally.arm ? `${tally.arm} ARM Linux build(s) added, ` : ""}${tally.current} current, ${tally.advanced} moved to a newer release, ${tally.waiting} waiting for their scan, ${tally.review} need a look, ${tally.replan} need new steps${tally.unreachable ? `, ${tally.unreachable} skipped (GitHub didn't answer)` : ""}`);
 fs.mkdirSync(OUT, { recursive: true });
 if (!only) {
 fs.writeFileSync(path.join(OUT, "follow-replan.txt"), replan.join("\n") + (replan.length ? "\n" : ""));
@@ -118,6 +128,18 @@ if (!dry && !only) {
     w.hidden = w.hidden.filter((h) => !back.includes(h));
     const hidden = new Set(w.hidden.map((h) => String(h.repo).toLowerCase()));
     for (const full of gone) if (!hidden.has(full)) w.hidden.push({ repo: full, title: full, reason: "The repo no longer exists.", gone: today });
+    // Coming Soon projects deleted from GitHub come off too: their card linked to a dead page (a player's report, 28 Nov
+    // 2026). The site's Saved By Decomp Buddy list shows any whose source code we kept. One with a hand-made `archive`
+    // (Leonida) already is a saved project, so it stays: moving it would drop its archive links. All ~5,000 take minutes, so
+    // each hourly run checks a different 24th: every project once a day.
+    const hour = new Date().getUTCHours();
+    const renamed = new Map(), soonGone = new Set(await goneAmong(w.games.filter((g, i) => i % 24 === hour && !g.archive && (!g.host || g.host === "github")).map((g) => g.repo), renamed));
+    for (const g of w.games) if (renamed.has(g.repo)) g.repo = renamed.get(g.repo); // moved projects: checked by their new name from now on
+    if (soonGone.size) {
+      for (const g of w.games.filter((g) => soonGone.has(g.repo))) if (!hidden.has(String(g.repo).toLowerCase())) w.hidden.push({ repo: g.repo, title: g.title, reason: "The repo no longer exists.", gone: today });
+      w.games = w.games.filter((g) => !soonGone.has(g.repo));
+      console.log(`  coming soon: ${soonGone.size} deleted project(s) taken off: ${[...soonGone].join(", ")}`);
+    }
     // Coming Soon already moves a project back to the catalog once it has a download again (src/waiting.js).
     const soon = new Set(w.games.map((g) => String(g.repo).toLowerCase())), moved = [];
     for (const [full, { host, e }] of emptied) {
@@ -127,7 +149,7 @@ if (!dry && !only) {
       moved.push(g.game_title || full);
     }
     if (moved.length) console.log(`emptied: ${moved.length} project(s) with no downloads left moved to Coming Soon: ${moved.join(", ")}`);
-    if (gone.size || back.length || moved.length) { fs.writeFileSync(wfile, JSON.stringify(w, null, 2) + "\n"); console.log(`gone: ${gone.size} deleted project(s) taken off, ${back.length} came back`); }
+    if (gone.size || back.length || moved.length || soonGone.size || renamed.size) { fs.writeFileSync(wfile, JSON.stringify(w, null, 2) + "\n"); console.log(`gone: ${gone.size} deleted project(s) taken off, ${back.length} came back`); }
   }
 }
 // A build that moved has lost its old build.scanned: stamp it (and every other build) from the scan records again.

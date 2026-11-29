@@ -45,7 +45,8 @@ export const TARGETS = {
 };
 
 // Which computer a target's builds are listed under on catalog cards (Windows / macOS / Linux).
-export const PLATFORM_OF_TARGET = Object.fromEntries(Object.entries(TARGETS).map(([id, t]) => [id, t.platform || { windows: "Windows", macos: "macOS", linux: "Linux", android: "Android", quest: "Meta Quest" }[t.os]]));
+export const PLATFORM_OF_TARGET = Object.fromEntries(Object.entries(TARGETS).map(([id, t]) => [id, id === "linux-arm64" ? "Linux (ARM)" : t.platform || { windows: "Windows", macos: "macOS", linux: "Linux", android: "Android", quest: "Meta Quest" }[t.os]]));
+// ARM Linux builds are their own platform: an x64 Linux build doesn't run there, so "Linux" alone would promise too much.
 // An ARM target without its own published plan uses the x64 one: Windows on ARM runs x64 programs, and on
 // ARM Linux setup swaps in the release's aarch64 file when there is one (armSibling).
 export const PLAN_FALLBACK = { "macos-x64": "macos-arm64", "windows-arm64": "windows", "linux-arm64": "linux" };
@@ -98,6 +99,20 @@ export function assetMismatch(name, id) {
 export function armSibling(assets, name) {
   const want = [/x86[-_]64/i, /amd64/i, /\bx64\b/i].flatMap((re) => re.test(name) ? ["aarch64", "arm64"].map((a) => name.replace(re, a).toLowerCase()) : []);
   return (assets || []).find((a) => want.includes(a.name.toLowerCase())) || null;
+}
+
+// The ARM Linux file of a release whose x64 Linux file is `name`: the same name with the other CPU, else the one
+// 64-bit ARM Linux download that starts like it and is packed the same way ("Game-Linux.tar.gz" -> "Game-Linux-ARM64.tar.gz").
+// Servers, tools, debug files, handheld-launcher bundles and distro packages don't count; only a single clear pick does.
+const ARM64 = /aarch64|arm64/i, NOT_A_GAME = /server|debug|symbol|zsync|sha(1|256|512)?$|\.sig$|\.asc$|\.json$|tool|makeobj|portmaster|steam[-_ ]?frame|rpi|raspberry|source|src|android|\.apk$|mac|osx|darwin|apple|\.dmg$|win|\.exe$|switch|vita|ios|\.ipa$|quest|\.deb$|\.rpm$|flatpak/i;
+const packing = (n) => (String(n).toLowerCase().match(/\.(appimage|zip|7z|tar\.gz|tgz|tar\.xz|tar\.bz2|tar\.zst)$/) || ["", ""])[1].replace("tgz", "tar.gz");
+const stem = (n) => String(n).toLowerCase().match(/^[a-z0-9]+/)?.[0] || "";
+export function armTwin(assets, name) {
+  const exact = armSibling(assets, name); if (exact) return exact;
+  if (ARM64.test(name)) return null; // already an ARM file: nothing to swap
+  const hits = (assets || []).filter((a) => ARM64.test(a.name) && !NOT_A_GAME.test(a.name) && stem(a.name) === stem(name) && packing(a.name) === packing(name)
+    && (/linux|appimage/i.test(a.name) || packing(name) === "appimage"));
+  return hits.length === 1 ? hits[0] : null;
 }
 
 // A Steam Deck in Gaming Mode (Steam runs apps inside gamescope there).

@@ -65,7 +65,8 @@ MM='const g = library.find((x) => /zelda64recomp/i.test(x.repo || ""));'
 for s in "${SHOTS[@]}"; do
   name=${s%%|*}; body=${s#*|}
   [[ -n "${ONLY:-}" && " $ONLY " != *" $name "* ]] && continue   # ONLY="a b" retakes just those
-  print -r -- "await refresh(); $body document.getElementById('toast')?.remove(); return { ok: true };" > $W/$name.js
+  # No passing pop-ups, and no "Listed on <site>": pictures are used in promotion, which never names where games are found.
+  print -r -- "await refresh(); $body document.querySelectorAll('.toast, #toast').forEach((t) => t.remove()); const dm = document.getElementById('detailMore'); if (dm) dm.textContent = dm.textContent.split(' · ').filter((x) => !x.startsWith('Listed on')).join(' · '); return { ok: true };" > $W/$name.js
   rm -f "$OUT/$name.png"
   SMOKE_SHOT="$OUT/$name.png" SMOKE_TIMEOUT=150000 scripts/smoke.sh $W/$name.js $P > $W/$name.log 2>&1 || true
   size=$( [ -f "$OUT/$name.png" ] && stat -f%z "$OUT/$name.png" || echo 0 )
