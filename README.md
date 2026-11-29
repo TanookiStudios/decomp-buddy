@@ -5,10 +5,16 @@
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-1d2140)](LICENSE)
 ![Mac · Windows · Linux](https://img.shields.io/badge/runs%20on-Mac%20%C2%B7%20Windows%20%C2%B7%20Linux-1d2140)
 [![GitHub stars](https://img.shields.io/github/stars/TanookiStudios/decomp-buddy?style=flat&color=e0a53a)](https://github.com/TanookiStudios/decomp-buddy/stargazers)
+[![Donate: keep the games online](https://img.shields.io/badge/donate-keep%20the%20games%20online-e0a53a)](https://decompbuddy.com/donate)
 
 **Every game decompilation, recompilation and native PC port in one place - and each one as close to a one-click install as we can make it.**
 
 **[Download for Windows](https://decompbuddy.com/download) · [Mac](https://decompbuddy.com/download) · [Linux](https://decompbuddy.com/download)** - free, no account, no ads. Made by Maddie at [Tanooki Studios](https://tanookistudios.com). If it helps you, a ⭐ helps other people find it.
+
+> [!IMPORTANT]
+> **Help keep the games online.** Projects keep getting taken down, so Decomp Buddy now keeps its own copy of every game. That's expensive: hosting, storage (with multiple backups, some held in safe countries, which cost more), and transfer for every download. Right now the costs far outweigh the donations. I'm not taking a cent from it: every donation goes into keeping the files online.
+>
+> **[Donate at decompbuddy.com/donate](https://decompbuddy.com/donate)** ~ Maddie
 
 ### Why Decomp Buddy
 
