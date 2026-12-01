@@ -1,0 +1,176 @@
+// Add-ons: the Add-Ons screen, each add-on's own screen and game-page panel, and the bridge that answers what an
+// add-on asks through window.DecompBuddy (renderer/addon-sdk.js). An add-on lives in a sandboxed frame with its own
+// web origin (dbaddon://<id>), so it can't reach this page, window.buddy or the computer: everything goes through
+// answer() below, which only knows the questions listed there. Shares app.js globals ($, esc, catalog, showView,
+// showDetail, detailGame, toast, catalogOf, loadLists, addonLists).
+let addonList = [];
+// Every add-on frame on the page. A message is matched to its frame at the moment it arrives (an add-on may ask
+// before its page has finished loading), and the main process makes sure a frame can only ever hold its own add-on.
+const frameEls = new Set(), frameInfo = new WeakMap();
+const liveFrames = () => [...frameEls].filter((el) => el.isConnected || !frameEls.delete(el));
+const frameOf = (win) => { for (const el of liveFrames()) if (el.contentWindow === win) return frameInfo.get(el); return null; };
+const broadcast = (m, place) => { for (const el of liveFrames()) if (!place || frameInfo.get(el).place === place) post(el.contentWindow, m); };
+const ADDON_SANDBOX = "allow-scripts allow-forms";
+
+async function loadAddons() {
+  addonList = await window.buddy.addonsList().catch(() => []);
+  renderAddonsScreen(); addonScreens(); addonPanelsReset();
+  // Their Browse lists come back at start-up, without waiting for the add-on itself to load.
+  for (const k of [...addonLists.keys()]) if (k.startsWith("addon-")) addonLists.delete(k);
+  for (const a of addonList.filter((x) => x.on && !x.error)) { const l = await window.buddy.addonsStorageGet(a.id, LIST_KEY).catch(() => null); if (l?.ids) addonLists.set(`addon-${a.id}`, { title: l.title, ids: new Set(l.ids) }); }
+  loadLists();
+}
+const LIST_KEY = "__db_list"; // where browse.setList is kept (an add-on can't read or write keys starting __db)
+
+// ---- the Add-Ons screen ----
+function renderAddonsScreen() {
+  $("addonsList").innerHTML = addonList.length ? addonList.map((a) => a.error
+    ? `<div class="addonRow bad"><div><b translate="no">${esc(a.name)}</b><span class="sub">Can't load: ${esc(a.error)}</span></div><div class="actions"><button type="button" class="small" data-addon-rm="${esc(a.id)}">Remove</button></div></div>`
+    : `<div class="addonRow"><div><b translate="no">${esc(a.name)}</b> <span class="sub" translate="no">${esc(a.version)} · ${esc(a.author)}</span>${a.dev ? ` <span class="chip">Developer Folder</span>` : ""}
+        <p class="sub" translate="no">${esc(a.description)}</p>
+        <p class="sub">${esc(addonWhere(a))} · ${a.hosts.length ? `Uses: <span translate="no">${a.hosts.map(esc).join(", ")}</span>` : "Doesn't use the internet"}</p></div>
+      <div class="actions"><label class="check"><input type="checkbox" data-addon-on="${esc(a.id)}"${a.on ? " checked" : ""}> On</label>${a.dev ? `<button type="button" class="small" data-addon-reload="${esc(a.id)}">Reload</button>` : ""}<button type="button" class="small" data-addon-rm="${esc(a.id)}">${a.dev ? "Forget" : "Remove"}</button></div></div>`).join("")
+    : `<p class="sub">No add-ons yet. Install one from a file or a GitHub link, or make your own.</p>`;
+}
+const addonWhere = (a) => [a.screen && `Adds a screen: ${a.screen.title}`, a.gamePanel && `Adds a panel to game pages: ${a.gamePanel.title}`].filter(Boolean).join(" · ");
+
+$("addonsList").addEventListener("change", async (e) => {
+  const id = e.target.dataset.addonOn; if (!id) return;
+  try { await window.buddy.addonsToggle(id, e.target.checked); } catch (err) { toast(err.message.replace(/^.*Error: /, "")); }
+  loadAddons();
+});
+$("addonsList").addEventListener("click", async (e) => {
+  const rm = e.target.closest("[data-addon-rm]"), rl = e.target.closest("[data-addon-reload]");
+  if (rl) return addonReload(rl.dataset.addonReload);
+  if (!rm) return;
+  const a = addonList.find((x) => x.id === rm.dataset.addonRm);
+  if (!a || !confirm(a.dev ? `Stop loading ${a.name} from its folder? The folder isn't touched.` : `Remove ${a.name}? It goes to the Trash, with anything it saved.`)) return;
+  try { await window.buddy.addonsRemove(a.id); } catch (err) { toast(err.message.replace(/^.*Error: /, "")); }
+  loadAddons();
+});
+
+// Installing: look at it first. The player sees its name, who made it, where it shows up and which websites it uses.
+let addonToken = null;
+async function addonInspect(source) {
+  if (!source) return;
+  $("addonsStatus").textContent = "Checking the add-on…";
+  try {
+    const r = await window.buddy.addonsInspect(source); addonToken = r.token; const m = r.manifest;
+    $("addonAskName").textContent = `${m.name} ${m.version}`;
+    $("addonAskBy").textContent = `By ${m.author}`;
+    $("addonAskDesc").textContent = m.description;
+    $("addonAskWhere").textContent = addonWhere(m);
+    $("addonAskNet").innerHTML = m.hosts.length ? `It will talk to these websites: <b translate="no">${m.hosts.map(esc).join(", ")}</b>` : "It doesn't use the internet.";
+    $("addonAskReplaces").textContent = r.replaces ? `This replaces version ${r.replaces.version} you already have.` : "";
+    $("addonsStatus").textContent = "";
+    $("addonAsk").showModal();
+  } catch (err) { $("addonsStatus").textContent = `Couldn't use that add-on: ${err.message.replace(/^.*Error: /, "")}`; }
+}
+$("addonFromFile").onclick = async () => addonInspect(await window.buddy.addonsPick(false));
+$("addonFromFolder").onclick = async () => addonInspect(await window.buddy.addonsPick(true));
+$("addonFromGitHub").onclick = () => addonInspect($("addonGitHub").value.trim());
+$("addonAskYes").onclick = async () => {
+  $("addonAsk").close();
+  try { const m = await window.buddy.addonsInstall(addonToken); toast(`${m.name} is installed.`); $("addonGitHub").value = ""; }
+  catch (err) { $("addonsStatus").textContent = err.message.replace(/^.*Error: /, ""); }
+  addonToken = null; loadAddons();
+};
+$("addonAskNo").onclick = () => { $("addonAsk").close(); window.buddy.addonsCancel(); addonToken = null; };
+$("addonDev").onclick = async () => {
+  const folder = await window.buddy.addonsPick(true); if (!folder) return;
+  try { await window.buddy.addonsDevAdd(folder); $("addonsStatus").textContent = "Loaded. It reloads by itself when you save a file in that folder."; }
+  catch (err) { $("addonsStatus").textContent = `Couldn't load that folder: ${err.message.replace(/^.*Error: /, "")}`; }
+  loadAddons();
+};
+$("addonGuide").onclick = (e) => { e.preventDefault(); window.buddy.openExternal("https://decompbuddy.com/developers/addons"); };
+
+// ---- frames ----
+function addonFrame(a, place) {
+  const f = document.createElement("iframe");
+  f.className = place === "screen" ? "addonScreen" : "addonPanelFrame";
+  f.setAttribute("sandbox", ADDON_SANDBOX);
+  f.setAttribute("title", place === "screen" ? a.screen.title : a.gamePanel.title);
+  f.setAttribute("referrerpolicy", "no-referrer");
+  f.src = `dbaddon://${a.id}/${a.entry}`;
+  frameEls.add(f); frameInfo.set(f, { addon: a, place, el: f });
+  f.addEventListener("load", () => post(f.contentWindow, { event: "theme", data: themeNow() }));
+  return f;
+}
+// Its own screen: a button in the sidebar under Add-Ons, and a view of its own.
+function addonScreens() {
+  document.querySelectorAll("[data-addon-nav], section[data-addon-view]").forEach((x) => x.remove());
+  const after = document.querySelector('nav.side button[data-nav="addons"]');
+  for (const a of addonList.filter((x) => x.on && x.screen && !x.error).reverse()) {
+    const view = `addon-${a.id}`, b = document.createElement("button");
+    b.type = "button"; b.dataset.nav = view; b.dataset.addonNav = a.id; b.className = "addonNav"; b.setAttribute("translate", "no"); b.textContent = a.screen.title;
+    b.onclick = () => { showView(view); const s = document.querySelector(`section[data-view="${view}"]`); if (s && !s.querySelector("iframe")) s.append(addonFrame(a, "screen")); };
+    after.after(b);
+    const s = document.createElement("section");
+    s.className = "view addonView"; s.dataset.view = view; s.dataset.addonView = a.id; s.setAttribute("aria-label", a.screen.title);
+    document.querySelector("main").append(s);
+  }
+}
+// Panels on a game page: made once, then told which game is showing.
+let panelsMade = false;
+function addonPanelsReset() { panelsMade = false; $("detailAddons").innerHTML = ""; }
+function addonsDetail(g) {
+  const list = addonList.filter((x) => x.on && x.gamePanel && !x.error);
+  if (!panelsMade) {
+    panelsMade = true;
+    for (const a of list) {
+      const box = document.createElement("section"); box.className = "addonPanel";
+      box.innerHTML = `<h3><span translate="no">${esc(a.gamePanel.title)}</span> <span class="sub">· Add-on: <span translate="no">${esc(a.name)}</span></span></h3>`;
+      box.append(addonFrame(a, "gamePanel")); $("detailAddons").append(box);
+    }
+  }
+  broadcast({ event: "gameShown", data: { id: g.id } }, "gamePanel");
+}
+function addonReload(id) { for (const el of liveFrames()) if (frameInfo.get(el).addon.id === id) el.src = el.src; }
+window.buddy.onAddonsChanged(({ id }) => { toast(`Reloaded ${id}.`); addonReload(id); });
+
+// ---- the bridge ----
+const post = (w, m) => { try { w.postMessage({ db: 1, ...m }, "*"); } catch {} };
+function themeNow() {
+  const cs = getComputedStyle(document.documentElement), v = (k) => cs.getPropertyValue(`--${k}`).trim();
+  return { bg: v("bg"), fg: v("fg"), card: v("card"), line: v("line"), muted: v("muted"), accent: v("accent"), accentfg: v("accentfg"), dark: cs.colorScheme.includes("dark") };
+}
+new MutationObserver(() => broadcast({ event: "theme", data: themeNow() })).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-season", "style", "class"] });
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => broadcast({ event: "theme", data: themeNow() }));
+
+const gameOut = (g) => ({ id: g.id, slug: g.slug || null, title: g.title, console: g.console, platforms: g.platforms || [], completeness: g.facts?.completeness || "unknown",
+  features: Object.keys(g.facts?.features || {}), genres: g.genres || [], repo: g.owner ? `${g.owner}/${g.repo}` : null, url: g.slug ? `https://decompbuddy.com/games/${g.slug}` : null });
+const ownKey = (k) => { k = String(k); if (k.startsWith("__db")) throw new Error("Keys starting __db are Decomp Buddy's."); return k; };
+const ANSWER = {
+  "info": (fr) => ({ app: "Decomp Buddy", version: $("appVersion").textContent.replace(/[^\d.]/g, ""), place: fr.place }),
+  "games.list": async () => { if (!catalog.games.length) await loadCatalog({ refresh: false }); return catalog.games.map(gameOut); },
+  "games.current": (fr) => (fr.place === "gamePanel" && detailGame ? gameOut(detailGame) : null),
+  "library.list": async () => (await window.buddy.libraryList()).map((x) => ({ id: catalogOf(x)?.id || null, title: x.title, console: x.console, minutesPlayed: x.playMinutes || 0, lastPlayed: x.lastPlayed || null })),
+  "storage.get": (fr, key) => window.buddy.addonsStorageGet(fr.addon.id, ownKey(key)),
+  "storage.set": (fr, key, value) => window.buddy.addonsStorageSet(fr.addon.id, ownKey(key), value),
+  "net.fetch": (fr, url, opts) => window.buddy.addonsFetch(fr.addon.id, url, opts || {}),
+  "ui.openGame": (_fr, id) => { const g = catalog.games.find((x) => x.id === id); if (!g) throw new Error("No game with that id."); showDetail(g); return true; },
+  "ui.openLink": (_fr, url) => { if (!/^https:\/\//i.test(String(url))) throw new Error("Only https:// links."); window.buddy.openExternal(String(url)); return true; },
+  "ui.toast": (fr, text) => { toast(`${fr.addon.name}: ${String(text).slice(0, 140)}`); return true; },
+  "ui.setHeight": (fr, px) => { if (fr.place === "gamePanel") fr.el.style.height = `${Math.max(40, Math.min(2000, Number(px) || 0))}px`; return true; },
+  "browse.setList": (fr, list) => {
+    const key = `addon-${fr.addon.id}`, clean = list ? { title: String(list.title || fr.addon.name).slice(0, 40), ids: (Array.isArray(list.ids) ? list.ids : []).slice(0, 20000).map(String) } : null;
+    if (!clean) addonLists.delete(key); else addonLists.set(key, { title: clean.title, ids: new Set(clean.ids) });
+    loadLists(); return window.buddy.addonsStorageSet(fr.addon.id, LIST_KEY, clean);
+  },
+};
+window.addEventListener("message", async (e) => {
+  const m = e.data, fr = m && m.db === 1 ? frameOf(e.source) : null;
+  if (!fr || !m || m.db !== 1 || !Number.isInteger(m.call)) return; // only our add-on frames, only SDK calls
+  const fn = Object.hasOwn(ANSWER, m.method) ? ANSWER[m.method] : null;
+  try { if (!fn) throw new Error(`Unknown: ${m.method}`); post(e.source, { reply: m.call, result: await fn(fr, ...(Array.isArray(m.args) ? m.args : [])) }); }
+  catch (err) { post(e.source, { reply: m.call, error: String(err?.message || err).replace(/^.*Error: /, "") }); }
+});
+// Played a game: every add-on hears which and for how long.
+window.buddy.onGamePlayed(async ({ folder, minutes }) => {
+  if (!liveFrames().length) return;
+  const lib = (await window.buddy.libraryList().catch(() => [])).find((x) => x.folder === folder); if (!lib) return;
+  const data = { id: catalogOf(lib)?.id || null, title: lib.title, minutes };
+  broadcast({ event: "gamePlayed", data });
+});
+
+loadAddons().then(() => window.buddy.addonsDevWatch());

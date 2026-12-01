@@ -104,7 +104,8 @@ for f in "$DMG" "$DMG_X64" "$EXE" "$PORTABLE" "$APPIMAGE" "$DEB" "$APPIMAGE_ARM"
   [ "$len" = "$want" ] || { echo "✗ $url is $len bytes, built file is $want" >&2; exit 1; }
   echo "  ✓ $f ($len bytes)"
 done
-live=$(curl -s -A decomp-buddy-release "$BASE_URL/latest.json" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version" 2>/dev/null || true)
+# The site's cache can serve the old latest.json for a minute or two after a deploy (0.35.0 stopped here, 1 Dec 2026).
+live=""; for try in $(seq 1 12); do live=$(curl -s -A decomp-buddy-release "$BASE_URL/latest.json?t=$(date +%s)" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version" 2>/dev/null || true); [ "$DRY" = 1 ] || [ "$live" = "$V" ] && break; sleep 20; done
 [ "$DRY" = 1 ] || [ "$live" = "$V" ] || { echo "✗ live latest.json says '$live', expected $V" >&2; exit 1; }
 # The in-app updater reads latest*.yml - make sure every feed already says $V (the site caches GitHub's
 # release list for 5 minutes, so give it up to 7).

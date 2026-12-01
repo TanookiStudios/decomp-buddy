@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Play Log</title>
+<link rel="stylesheet" href="style.css">
+<script src="/__db/sdk.js"></script>
+<script src="main.js" defer></script>
+</head>
+<body>
+<main id="screen" hidden>
+  <h1>Play Log</h1>
+  <p class="muted">Your installed games, most played first. Click one to open its page.</p>
+  <ol id="games"></ol>
+</main>
+<main id="panel" hidden>
+  <label for="note" class="muted">Only you see this. It's kept on this computer.</label>
+  <textarea id="note" rows="3" placeholder="Where you got to, what to try next…"></textarea>
+  <span id="saved" class="muted" role="status"></span>
+</main>
+</body>
+</html>

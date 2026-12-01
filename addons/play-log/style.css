@@ -1,0 +1,9 @@
+/* The app's colors arrive as --db-* variables, so this matches light and dark. */
+body { margin: 0; padding: 16px 20px; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; background: var(--db-bg); color: var(--db-fg); }
+.muted { color: var(--db-muted); }
+ol { list-style: none; padding: 0; }
+li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--db-line); }
+li button { all: unset; cursor: pointer; font-weight: 600; } li button:focus-visible { outline: 2px solid var(--db-accent); }
+.bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--db-accent); }
+#panel { padding: 0; } body:has(#panel:not([hidden])) { background: var(--db-card); padding: 10px 12px; }
+textarea { box-sizing: border-box; width: 100%; margin-top: 6px; font: inherit; color: inherit; background: var(--db-bg); border: 1px solid var(--db-line); border-radius: 8px; padding: 8px; }

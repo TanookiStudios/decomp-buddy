@@ -1,0 +1,1 @@
+{ "id": "wall-test", "name": "Wall Test", "version": "1.0.0", "description": "Tries to get out of its walls; the add-ons smoke checks it can't.", "author": "Smoke", "hosts": ["https://decompbuddy.com"], "screen": { "title": "Wall Test" } }

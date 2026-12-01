@@ -37,7 +37,7 @@ async function dialog(id, open, { opener = null, grabs = true } = {}) {
   dialogs.push(r);
 }
 await refresh();
-for (const v of ["browse", "new", "foryou", "library", "setup", "settings"]) { showView(v); await wait(v === "browse" ? 2500 : 700); sweep(v); steps.push(v); }
+for (const v of ["browse", "new", "foryou", "library", "setup", "settings", "addons"]) { showView(v); await wait(v === "browse" ? 2500 : 700); sweep(v); steps.push(v); }
 // Every Settings tab, not just the one that happens to be open.
 for (const b of document.querySelectorAll(".setTabs [data-settab]")) { settingsTab(b.dataset.settab); await wait(300); sweep(`settings: ${b.textContent}`); steps.push(`settings: ${b.textContent}`); }
 settingsTab("games");

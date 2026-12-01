@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src blob:; frame-src https://www.youtube-nocookie.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src blob:; frame-src https://www.youtube-nocookie.com dbaddon:">
 <title>Decomp Buddy</title>
 <style>
 /* Tanooki UI, the house look of Tanooki Studios apps (TanookiVPN, Tanooki Drive): near-black ground, panels a step
@@ -275,6 +275,11 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
 /* Milestones: challenge cards, console stamps and the year card (drawn in HTML, saved as a picture as it looks) */
 .msHead { font-size:17px; margin:22px 0 8px } .msHead .sub { font-weight:400; font-size:13px }
 #snowfall { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:40 }
+.addonRow { display:flex; gap:14px; justify-content:space-between; align-items:flex-start; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:0 0 10px }
+.addonRow p { margin:4px 0 0 } .addonRow.bad { border-left:3px solid var(--bad) } .addonRow .actions { display:flex; gap:8px; align-items:center; flex-shrink:0 }
+section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; min-height:70vh; border:0; background:var(--bg) }
+.addonPanel { margin:14px 0 } .addonPanel h3 { margin:0 0 6px } iframe.addonPanelFrame { width:100%; height:120px; border:1px solid var(--line); border-radius:10px; background:var(--card) }
+#addonAsk { background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:12px; padding:20px; width:min(520px,90vw) } #addonAsk::backdrop { background:rgb(0 0 0 / .65) }
 .msGrid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px }
 .msCard { background:var(--card); border:1px solid var(--line); padding:14px 16px; display:flex; flex-direction:column; gap:8px } .msCard h3 { margin:0; font-size:14.5px } .msCard.done { border-color:var(--ok) }
 .msCard progress { width:100%; height:10px; accent-color:var(--accent) } .msCard .done-tag { color:var(--ok); font-weight:600; font-size:12.5px }
@@ -302,6 +307,7 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
   <button type="button" data-nav="phoneapp">iPhone App</button>
   <span class="grp">More</span>
   <button type="button" data-nav="setup">Install From GitHub</button>
+  <button type="button" data-nav="addons">Add-Ons</button>
   <button type="button" data-nav="settings">Settings</button>
   <hr id="adminSep" hidden>
   <button type="button" data-nav="admin" id="adminNav" hidden>Admin <span id="adminBadge" class="badge upd" hidden></span></button>
@@ -397,6 +403,20 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
     <div class="shelf-wrap" id="shelves"></div>
   </section>
 
+  <section id="addons" class="view" data-view="addons" aria-labelledby="addonsTitle">
+    <div><h1 id="addonsTitle">Add-Ons</h1><p class="sub">Add-ons add their own screens, game-page panels and Browse lists to Decomp Buddy. Anyone can make one. They run walled off from your files and games, and only reach the websites they tell you about when you install them. Only install add-ons from people you trust.</p></div>
+    <div class="addGame">
+      <div class="row"><button type="button" id="addonFromFile">Install From A Zip File…</button><button type="button" id="addonFromFolder">Install From A Folder…</button></div>
+      <div class="row"><label for="addonGitHub" class="skip">GitHub link</label><input id="addonGitHub" type="url" placeholder="https://github.com/someone/their-addon" aria-label="GitHub link to an add-on" style="flex:1"><button type="button" id="addonFromGitHub">Install From GitHub</button></div>
+      <div id="addonsStatus" class="status" role="status" aria-live="polite"></div>
+    </div>
+    <h2 class="msHead">Installed</h2>
+    <div id="addonsList"></div>
+    <details class="addGame"><summary>Make Your Own</summary>
+      <p class="sub">An add-on is a folder with an addon.json and a web page. Load your folder here while you work on it: it reloads by itself every time you save.</p>
+      <div class="row"><button type="button" id="addonDev">Load A Folder While I Work On It…</button><a href="#" id="addonGuide">Read The Add-On Guide</a></div>
+    </details>
+  </section>
   <section id="milestones" class="view" data-view="milestones" aria-labelledby="msTitle">
     <div><h1 id="msTitle">Milestones</h1><p class="sub">Stamps for every console you play, three challenges each month, and your year in games. Made from the play time Decomp Buddy keeps on this computer; nothing is sent anywhere.</p></div>
     <h2 class="msHead">This Month's Challenges <span class="sub" id="msMonth"></span></h2>
@@ -534,6 +554,7 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
         <p class="sub" id="detailDesc"></p>
         <div id="detailSetup"></div>
         <div id="detailFacts"></div>
+        <div id="detailAddons"></div>
         <div id="detailScan"></div>
         <div id="detailSince"></div>
         <div id="detailPorts"></div>
@@ -972,6 +993,16 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
   </section>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
+<dialog id="addonAsk" aria-labelledby="addonAskName">
+  <h2 id="addonAskName" translate="no"></h2>
+  <p class="sub" id="addonAskBy" translate="no"></p>
+  <p id="addonAskDesc" translate="no"></p>
+  <p id="addonAskWhere"></p>
+  <p id="addonAskNet"></p>
+  <p class="sub" id="addonAskReplaces"></p>
+  <p class="sub">Add-ons are made by other people. This one can't open your files or start programs.</p>
+  <div class="row"><button type="button" id="addonAskYes" class="primary">Install</button><button type="button" id="addonAskNo">Cancel</button></div>
+</dialog>
 <div id="ranAsk" class="addGame" hidden role="dialog" aria-labelledby="ranTitle" tabindex="-1"></div>
 <div id="seasonCard" class="addGame" hidden role="dialog" aria-labelledby="seasonTitle" tabindex="-1">
   <h3 id="seasonTitle"></h3><p class="sub" id="seasonBody" style="margin:0"></p>
@@ -1095,6 +1126,7 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
 <script src="picker.js"></script>
 <script src="dialogs.js"></script>
 <script src="milestones.js"></script>
+<script src="addons.js"></script>
 <div id="splash" aria-hidden="true"><img src="mascot.png" alt=""><p>Decomp <b>Buddy</b></p></div>
 </body>
 </html>

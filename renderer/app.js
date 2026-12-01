@@ -789,7 +789,7 @@ async function showDetail(g) {
   const ports = otherPorts(g);
   const like = moreLikeThis(g), row = (title, list, tile = miniCard) => list.length ? `<h3 style="margin:16px 0 6px">${title}</h3><div class="tiles">${list.map(tile).join("")}</div>` : "";
   $("detailPorts").innerHTML = portsCompare(g, ports) + row("More Like This", like);
-  showHowItRuns(g); showSetup(g);
+  showHowItRuns(g); showSetup(g); if (typeof addonsDetail === "function") addonsDetail(g); // addons.js loads after this file
   // The four numbers at a glance; one we don't have is left out.
   const big = (n) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
   $("detailStats").innerHTML = [g.updatedAt && ["Released", esc(fmtDate(g.updatedAt))], g.downloads > 0 && ["Downloads", big(g.downloads)], g.version && ["Version", `<span translate="no">${esc(g.version)}</span>${g.scan?.at ? `</b><span class="badge inst">Scanned Clean</span><b>` : ""}`], g.stars > 0 && ["GitHub Stars", big(g.stars)], playedHere(g)]
@@ -910,10 +910,12 @@ const safetyBlock = (g) => { const rows = trustRows(g); return rows.length ? `<h
 // Feature badges (src/features.js), each backed by a quote from the project's README.
 // Lists (src/lists.js, worked out in the main process): Browse's List filter. Refreshed after each catalog load.
 const listIds = new Map();
+const addonLists = new Map(); // add-ons' own lists (renderer/addons.js): key -> { title, ids }
 const LIST_LABEL = { "hidden-gems": "Hidden Gems", "best-nintendo-64": "Best Nintendo 64 Ports", "great-on-steam-deck": "Great On Steam Deck", "play-together": "Play Together", "looks-great": "Looks Great On Modern Screens" };
 async function loadLists() {
   const ls = await window.buddy.listsGet().catch(() => []), keep = $("catList").value;
   listIds.clear(); for (const l of ls) listIds.set(l.slug, new Set(l.ids));
+  for (const [slug, l] of addonLists) { listIds.set(slug, l.ids); ls.push({ slug, title: l.title }); }
   $("catList").innerHTML = `<option value="">Any</option>` + ls.map((l) => `<option value="${esc(l.slug)}"${l.slug === keep ? " selected" : ""}>${esc(LIST_LABEL[l.slug] || l.title)}</option>`).join("");
 }
 const FEATURE_LABEL = { fps60: "60 FPS", widescreen: "Widescreen", hd: "HD", raytracing: "Ray Tracing", mods: "Mods", online: "Online Play", coop: "Local Multiplayer", randomizer: "Randomizer", lightgun: "Light Gun" };

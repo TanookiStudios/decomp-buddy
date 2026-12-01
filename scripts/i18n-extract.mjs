@@ -21,7 +21,7 @@ for (const m of html.matchAll(/\b(?:placeholder|aria-label|title|alt)="([^"]+)"/
 
 // app.js: parse it properly and take string literals and the text parts of template literals.
 // Every renderer script except the translator itself.
-for (const f of fs.readdirSync("renderer").filter((n) => n.endsWith(".js") && n !== "i18n.js").sort()) {
+for (const f of fs.readdirSync("renderer").filter((n) => n.endsWith(".js") && n !== "i18n.js" && n !== "addon-sdk.js").sort()) {
 const js = fs.readFileSync(`renderer/${f}`, "utf8");
 const ast = acorn.parse(js, { ecmaVersion: "latest", sourceType: "script" });
 const addText = (text) => { for (const chunk of text.split(/<[^>]*>/)) { if (/class=|data-|aria-|=\s*"|\bid=|style=/.test(chunk)) continue; let n = 0; keep(chunk.replace(/\u0000\d+\u0000/g, () => `{${n++}}`).replace(/&amp;/g, "&")); } };
