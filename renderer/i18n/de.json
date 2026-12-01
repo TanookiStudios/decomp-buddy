@@ -1867,6 +1867,18 @@
   "Try Valentine's Day": "Valentinstag ausprobieren",
   "Valentine's Day": "Valentinstag",
   "Valentine's Day Is Coming": "Bald ist Valentinstag",
-  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "Möchtest du Decomp Buddy zum Valentinstag in Rot und Rosa, mit herabrieselnden Herzen? Du kannst jederzeit zurückwechseln unter Einstellungen → Nach Deinem Geschmack → Jahreszeit."
+  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "Möchtest du Decomp Buddy zum Valentinstag in Rot und Rosa, mit herabrieselnden Herzen? Du kannst jederzeit zurückwechseln unter Einstellungen → Nach Deinem Geschmack → Jahreszeit.",
+  "Add-ons add their own screens, game-page panels and Browse lists to Decomp Buddy. Drag an add-on's zip file onto this screen to install it. Anyone can make one. They run walled off from your files and games, and only reach the websites they tell you about when you install them. Only install add-ons from people you trust.": "Add-ons fügen Decomp Buddy eigene Bildschirme, Bereiche auf Spieleseiten und Listen unter Durchsuchen hinzu. Jeder kann eins erstellen. Sie laufen abgeschottet von deinen Dateien und Spielen und erreichen nur die Websites, die sie dir bei der Installation nennen. Installiere Add-ons nur von Leuten, denen du vertraust. Zieh die ZIP-Datei eines Add-ons auf diesen Bildschirm, um es zu installieren.",
+  "Only from the add-on's screen or panel, while it's showing.": "Nur vom Bildschirm oder Feld des Add-ons aus, während es zu sehen ist.",
+  "Runs in the background while Decomp Buddy is open": "Läuft im Hintergrund, solange Decomp Buddy offen ist",
+  "That game isn't installed.": "Dieses Spiel ist nicht installiert.",
+  "This add-on has no screen to put a badge on.": "Dieses Add-on hat keinen Bildschirm für ein Abzeichen.",
+  "{0} (background)": "{0} (Hintergrund)",
+  "{0} started {1}.": "{0} hat {1} gestartet.",
+  "badge upd": "badge upd",
+  "Download For This Computer": "Für Diesen Computer Laden",
+  "Download For This Mac": "Für Diesen Mac Laden",
+  "Download For This PC": "Für Diesen PC Laden",
+  "Get this game": "Dieses Spiel holen"
  }
 }

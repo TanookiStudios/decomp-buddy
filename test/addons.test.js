@@ -15,6 +15,8 @@ test("addon.json: refuses what it can't trust, with a reason", () => {
   const bad = (over, why) => assert.throws(() => parseManifest({ ...ok, ...over }), why);
   bad({ id: "Bad Id" }, /id/);
   bad({ screen: undefined }, /screen, a gamePanel/);
+  assert.equal(parseManifest({ ...ok, screen: undefined, background: true }).background, true); // background only is fine
+  bad({ background: "yes" }, /background/);
   bad({ entry: "../outside.html" }, /entry/);
   bad({ entry: "main.js" }, /entry/);
   bad({ hosts: ["http://example.com"] }, /https/);

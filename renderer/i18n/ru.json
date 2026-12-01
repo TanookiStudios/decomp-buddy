@@ -1789,6 +1789,18 @@
   "Try Valentine's Day": "Попробовать «День святого Валентина»",
   "Valentine's Day": "День святого Валентина",
   "Valentine's Day Is Coming": "Скоро День святого Валентина",
-  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "Хотите, чтобы Decomp Buddy на День святого Валентина был в красных и розовых тонах, с падающими сердцами? Вернуть как было можно в любой момент: «Настройки» → «Сделайте это своим» → «Сезон»."
+  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "Хотите, чтобы Decomp Buddy на День святого Валентина был в красных и розовых тонах, с падающими сердцами? Вернуть как было можно в любой момент: «Настройки» → «Сделайте это своим» → «Сезон».",
+  "Add-ons add their own screens, game-page panels and Browse lists to Decomp Buddy. Drag an add-on's zip file onto this screen to install it. Anyone can make one. They run walled off from your files and games, and only reach the websites they tell you about when you install them. Only install add-ons from people you trust.": "Дополнения добавляют в Decomp Buddy свои экраны, панели на страницах игр и списки в разделе «Обзор». Создать дополнение может любой. Они работают в изоляции от ваших файлов и игр и обращаются только к тем сайтам, о которых сообщают при установке. Устанавливайте дополнения только от тех, кому доверяете. Перетащите zip-файл дополнения на этот экран, чтобы установить его.",
+  "Only from the add-on's screen or panel, while it's showing.": "Только с экрана или панели дополнения, пока они видны.",
+  "Runs in the background while Decomp Buddy is open": "Работает в фоне, пока Decomp Buddy открыт",
+  "That game isn't installed.": "Эта игра не установлена.",
+  "This add-on has no screen to put a badge on.": "У этого дополнения нет экрана для значка.",
+  "{0} (background)": "{0} (в фоне)",
+  "{0} started {1}.": "{0} запустил {1}.",
+  "badge upd": "badge upd",
+  "Download For This Computer": "Скачать для этого компьютера",
+  "Download For This Mac": "Скачать для этого Mac",
+  "Download For This PC": "Скачать для этого ПК",
+  "Get this game": "Получить эту игру"
  }
 }

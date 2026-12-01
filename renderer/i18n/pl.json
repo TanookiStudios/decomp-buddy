@@ -1789,6 +1789,18 @@
   "Try Valentine's Day": "Wypróbuj Walentynki",
   "Valentine's Day": "Walentynki",
   "Valentine's Day Is Coming": "Zbliżają się Walentynki",
-  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "Chcesz Decomp Buddy w czerwieni i różu, z padającymi sercami, na Walentynki? Możesz wrócić w dowolnej chwili w Ustawienia → Uczyń to swoim → Pora roku."
+  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "Chcesz Decomp Buddy w czerwieni i różu, z padającymi sercami, na Walentynki? Możesz wrócić w dowolnej chwili w Ustawienia → Uczyń to swoim → Pora roku.",
+  "Add-ons add their own screens, game-page panels and Browse lists to Decomp Buddy. Drag an add-on's zip file onto this screen to install it. Anyone can make one. They run walled off from your files and games, and only reach the websites they tell you about when you install them. Only install add-ons from people you trust.": "Dodatki dodają do Decomp Buddy własne ekrany, panele na stronach gier i listy w Przeglądaniu. Każdy może jakiś stworzyć. Działają odcięte od Twoich plików i gier i łączą się tylko ze stronami, o których mówią Ci przy instalacji. Instaluj dodatki tylko od osób, którym ufasz. Przeciągnij plik zip dodatku na ten ekran, aby go zainstalować.",
+  "Only from the add-on's screen or panel, while it's showing.": "Tylko z ekranu lub panelu dodatku, gdy jest widoczny.",
+  "Runs in the background while Decomp Buddy is open": "Działa w tle, gdy Decomp Buddy jest otwarty",
+  "That game isn't installed.": "Ta gra nie jest zainstalowana.",
+  "This add-on has no screen to put a badge on.": "Ten dodatek nie ma ekranu, na którym można dodać plakietkę.",
+  "{0} (background)": "{0} (w tle)",
+  "{0} started {1}.": "{0} uruchomił {1}.",
+  "badge upd": "badge upd",
+  "Download For This Computer": "Pobierz na ten komputer",
+  "Download For This Mac": "Pobierz na tego Maca",
+  "Download For This PC": "Pobierz na ten PC",
+  "Get this game": "Zdobądź tę grę"
  }
 }

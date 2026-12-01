@@ -275,6 +275,8 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
 /* Milestones: challenge cards, console stamps and the year card (drawn in HTML, saved as a picture as it looks) */
 .msHead { font-size:17px; margin:22px 0 8px } .msHead .sub { font-weight:400; font-size:13px }
 #snowfall { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:40 }
+#addons.drop { outline:3px dashed var(--accent); outline-offset:-6px }
+#detailGet { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 4px } #detailGet:empty { display:none }
 .addonRow { display:flex; gap:14px; justify-content:space-between; align-items:flex-start; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:0 0 10px }
 .addonRow p { margin:4px 0 0 } .addonRow.bad { border-left:3px solid var(--bad) } .addonRow .actions { display:flex; gap:8px; align-items:center; flex-shrink:0 }
 section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; min-height:70vh; border:0; background:var(--bg) }
@@ -404,7 +406,7 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
   </section>
 
   <section id="addons" class="view" data-view="addons" aria-labelledby="addonsTitle">
-    <div><h1 id="addonsTitle">Add-Ons</h1><p class="sub">Add-ons add their own screens, game-page panels and Browse lists to Decomp Buddy. Anyone can make one. They run walled off from your files and games, and only reach the websites they tell you about when you install them. Only install add-ons from people you trust.</p></div>
+    <div><h1 id="addonsTitle">Add-Ons</h1><p class="sub">Add-ons add their own screens, game-page panels and Browse lists to Decomp Buddy. Drag an add-on's zip file onto this screen to install it. Anyone can make one. They run walled off from your files and games, and only reach the websites they tell you about when you install them. Only install add-ons from people you trust.</p></div>
     <div class="addGame">
       <div class="row"><button type="button" id="addonFromFile">Install From A Zip File…</button><button type="button" id="addonFromFolder">Install From A Folder…</button></div>
       <div class="row"><label for="addonGitHub" class="skip">GitHub link</label><input id="addonGitHub" type="url" placeholder="https://github.com/someone/their-addon" aria-label="GitHub link to an add-on" style="flex:1"><button type="button" id="addonFromGitHub">Install From GitHub</button></div>
@@ -549,6 +551,7 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
         <p class="sub" id="detailMeta"></p>
         <h2 class="sr">About This Game</h2>
         <div id="detailStats" class="gstats"></div>
+        <div id="detailGet" class="getrow" role="group" aria-label="Get this game"></div>
         <div id="detailRuns"></div>
         <p class="sub" id="detailMore"></p>
         <p class="sub" id="detailDesc"></p>
@@ -993,6 +996,7 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
   </section>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="addonBackground" hidden aria-hidden="true"></div>
 <dialog id="addonAsk" aria-labelledby="addonAskName">
   <h2 id="addonAskName" translate="no"></h2>
   <p class="sub" id="addonAskBy" translate="no"></p>

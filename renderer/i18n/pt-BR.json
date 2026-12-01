@@ -1867,6 +1867,18 @@
   "Try Valentine's Day": "Experimentar Dia de São Valentim",
   "Valentine's Day": "Dia de São Valentim",
   "Valentine's Day Is Coming": "O Dia de São Valentim Está Chegando",
-  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "Quer o Decomp Buddy em vermelho e rosa, com corações caindo, para o Dia de São Valentim? Você pode voltar quando quiser em Configurações → Do Seu Jeito → Temporada."
+  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "Quer o Decomp Buddy em vermelho e rosa, com corações caindo, para o Dia de São Valentim? Você pode voltar quando quiser em Configurações → Do Seu Jeito → Temporada.",
+  "Add-ons add their own screens, game-page panels and Browse lists to Decomp Buddy. Drag an add-on's zip file onto this screen to install it. Anyone can make one. They run walled off from your files and games, and only reach the websites they tell you about when you install them. Only install add-ons from people you trust.": "Complementos adicionam suas próprias telas, painéis nas páginas de jogos e listas no Explorar ao Decomp Buddy. Qualquer pessoa pode criar um. Eles rodam isolados dos seus arquivos e jogos, e só acessam os sites que informam quando você os instala. Só instale complementos de pessoas em quem você confia. Arraste o arquivo zip de um complemento para esta tela para instalá-lo.",
+  "Only from the add-on's screen or panel, while it's showing.": "Só pela tela ou pelo painel do complemento, enquanto estiver aparecendo.",
+  "Runs in the background while Decomp Buddy is open": "Roda em segundo plano enquanto o Decomp Buddy está aberto",
+  "That game isn't installed.": "Esse jogo não está instalado.",
+  "This add-on has no screen to put a badge on.": "Este complemento não tem tela para colocar um selo.",
+  "{0} (background)": "{0} (em segundo plano)",
+  "{0} started {1}.": "{0} abriu {1}.",
+  "badge upd": "badge upd",
+  "Download For This Computer": "Baixar Para Este Computador",
+  "Download For This Mac": "Baixar Para Este Mac",
+  "Download For This PC": "Baixar Para Este PC",
+  "Get this game": "Obter este jogo"
  }
 }

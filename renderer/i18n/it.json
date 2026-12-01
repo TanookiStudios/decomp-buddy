@@ -1789,6 +1789,18 @@
   "Try Valentine's Day": "Prova San Valentino",
   "Valentine's Day": "San Valentino",
   "Valentine's Day Is Coming": "Sta Arrivando San Valentino",
-  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "Vuoi Decomp Buddy in rosso e rosa, con cuori che cadono, per San Valentino? Puoi tornare indietro quando vuoi in Impostazioni → Rendilo Tuo → Stagione."
+  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "Vuoi Decomp Buddy in rosso e rosa, con cuori che cadono, per San Valentino? Puoi tornare indietro quando vuoi in Impostazioni → Rendilo Tuo → Stagione.",
+  "Add-ons add their own screens, game-page panels and Browse lists to Decomp Buddy. Drag an add-on's zip file onto this screen to install it. Anyone can make one. They run walled off from your files and games, and only reach the websites they tell you about when you install them. Only install add-ons from people you trust.": "I componenti aggiuntivi aggiungono a Decomp Buddy le proprie schermate, pannelli nelle pagine dei giochi ed elenchi in Sfoglia. Chiunque può crearne uno. Funzionano isolati dai tuoi file e giochi, e raggiungono solo i siti web che ti indicano quando li installi. Installa componenti aggiuntivi solo da persone di cui ti fidi. Trascina il file zip di un componente aggiuntivo su questa schermata per installarlo.",
+  "Only from the add-on's screen or panel, while it's showing.": "Solo dalla schermata o dal pannello del componente aggiuntivo, mentre è visibile.",
+  "Runs in the background while Decomp Buddy is open": "Funziona in background mentre Decomp Buddy è aperto",
+  "That game isn't installed.": "Quel gioco non è installato.",
+  "This add-on has no screen to put a badge on.": "Questo componente aggiuntivo non ha una schermata su cui mettere un badge.",
+  "{0} (background)": "{0} (in background)",
+  "{0} started {1}.": "{0} ha avviato {1}.",
+  "badge upd": "badge upd",
+  "Download For This Computer": "Scarica Per Questo Computer",
+  "Download For This Mac": "Scarica Per Questo Mac",
+  "Download For This PC": "Scarica Per Questo PC",
+  "Get this game": "Ottieni questo gioco"
  }
 }

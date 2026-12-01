@@ -1,0 +1,1 @@
+{ "id": "bg-test", "name": "Background Test", "version": "1.0.0", "description": "Runs in the background; the add-ons smoke checks what it may and may not do there.", "author": "Smoke", "background": true }

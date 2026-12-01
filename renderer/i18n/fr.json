@@ -1867,6 +1867,18 @@
   "Try Valentine's Day": "Essayer Saint-Valentin",
   "Valentine's Day": "Saint-Valentin",
   "Valentine's Day Is Coming": "La Saint-Valentin approche",
-  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "Envie de Decomp Buddy en rouge et rose, avec des cœurs qui tombent, pour la Saint-Valentin ? Vous pouvez revenir en arrière à tout moment dans Paramètres → À Votre Goût → Saison."
+  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "Envie de Decomp Buddy en rouge et rose, avec des cœurs qui tombent, pour la Saint-Valentin ? Vous pouvez revenir en arrière à tout moment dans Paramètres → À Votre Goût → Saison.",
+  "Add-ons add their own screens, game-page panels and Browse lists to Decomp Buddy. Drag an add-on's zip file onto this screen to install it. Anyone can make one. They run walled off from your files and games, and only reach the websites they tell you about when you install them. Only install add-ons from people you trust.": "Les modules complémentaires ajoutent leurs propres écrans, panneaux sur les pages de jeux et listes dans Parcourir à Decomp Buddy. Tout le monde peut en créer un. Ils sont isolés de vos fichiers et de vos jeux, et ne contactent que les sites web qu'ils vous indiquent à l'installation. N'installez des modules complémentaires que de personnes en qui vous avez confiance. Glissez le fichier zip d'un module sur cet écran pour l'installer.",
+  "Only from the add-on's screen or panel, while it's showing.": "Seulement depuis l'écran ou le panneau du module, quand il est affiché.",
+  "Runs in the background while Decomp Buddy is open": "Fonctionne en arrière-plan quand Decomp Buddy est ouvert",
+  "That game isn't installed.": "Ce jeu n'est pas installé.",
+  "This add-on has no screen to put a badge on.": "Ce module n'a pas d'écran où mettre un badge.",
+  "{0} (background)": "{0} (arrière-plan)",
+  "{0} started {1}.": "{0} a lancé {1}.",
+  "badge upd": "badge upd",
+  "Download For This Computer": "Télécharger Pour Cet Ordinateur",
+  "Download For This Mac": "Télécharger Pour Ce Mac",
+  "Download For This PC": "Télécharger Pour Ce PC",
+  "Get this game": "Obtenir ce jeu"
  }
 }

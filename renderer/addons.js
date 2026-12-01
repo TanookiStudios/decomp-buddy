@@ -14,7 +14,7 @@ const ADDON_SANDBOX = "allow-scripts allow-forms";
 
 async function loadAddons() {
   addonList = await window.buddy.addonsList().catch(() => []);
-  renderAddonsScreen(); addonScreens(); addonPanelsReset();
+  renderAddonsScreen(); addonScreens(); addonPanelsReset(); addonBackgrounds();
   // Their Browse lists come back at start-up, without waiting for the add-on itself to load.
   for (const k of [...addonLists.keys()]) if (k.startsWith("addon-")) addonLists.delete(k);
   for (const a of addonList.filter((x) => x.on && !x.error)) { const l = await window.buddy.addonsStorageGet(a.id, LIST_KEY).catch(() => null); if (l?.ids) addonLists.set(`addon-${a.id}`, { title: l.title, ids: new Set(l.ids) }); }
@@ -32,7 +32,7 @@ function renderAddonsScreen() {
       <div class="actions"><label class="check"><input type="checkbox" data-addon-on="${esc(a.id)}"${a.on ? " checked" : ""}> On</label>${a.dev ? `<button type="button" class="small" data-addon-reload="${esc(a.id)}">Reload</button>` : ""}<button type="button" class="small" data-addon-rm="${esc(a.id)}">${a.dev ? "Forget" : "Remove"}</button></div></div>`).join("")
     : `<p class="sub">No add-ons yet. Install one from a file or a GitHub link, or make your own.</p>`;
 }
-const addonWhere = (a) => [a.screen && `Adds a screen: ${a.screen.title}`, a.gamePanel && `Adds a panel to game pages: ${a.gamePanel.title}`].filter(Boolean).join(" · ");
+const addonWhere = (a) => [a.screen && `Adds a screen: ${a.screen.title}`, a.gamePanel && `Adds a panel to game pages: ${a.gamePanel.title}`, a.background && "Runs in the background while Decomp Buddy is open"].filter(Boolean).join(" · ");
 
 $("addonsList").addEventListener("change", async (e) => {
   const id = e.target.dataset.addonOn; if (!id) return;
@@ -82,6 +82,10 @@ $("addonDev").onclick = async () => {
   catch (err) { $("addonsStatus").textContent = `Couldn't load that folder: ${err.message.replace(/^.*Error: /, "")}`; }
   loadAddons();
 };
+// Drag an add-on's .zip (or its folder) onto the Add-Ons screen: same as Install From A Zip File.
+$("addons").addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.items || [])].some((i) => i.kind === "file")) { e.preventDefault(); $("addons").classList.add("drop"); } });
+$("addons").addEventListener("dragleave", () => $("addons").classList.remove("drop"));
+$("addons").addEventListener("drop", (e) => { e.preventDefault(); $("addons").classList.remove("drop"); const f = e.dataTransfer.files?.[0]; const p = f && window.buddy.pathForFile(f); if (p) addonInspect(p); });
 $("addonGuide").onclick = (e) => { e.preventDefault(); window.buddy.openExternal("https://decompbuddy.com/developers/addons"); };
 
 // ---- frames ----
@@ -89,7 +93,7 @@ function addonFrame(a, place) {
   const f = document.createElement("iframe");
   f.className = place === "screen" ? "addonScreen" : "addonPanelFrame";
   f.setAttribute("sandbox", ADDON_SANDBOX);
-  f.setAttribute("title", place === "screen" ? a.screen.title : a.gamePanel.title);
+  f.setAttribute("title", place === "screen" ? a.screen.title : place === "gamePanel" ? a.gamePanel.title : `${a.name} (background)`);
   f.setAttribute("referrerpolicy", "no-referrer");
   f.src = `dbaddon://${a.id}/${a.entry}`;
   frameEls.add(f); frameInfo.set(f, { addon: a, place, el: f });
@@ -109,6 +113,19 @@ function addonScreens() {
     s.className = "view addonView"; s.dataset.view = view; s.dataset.addonView = a.id; s.setAttribute("aria-label", a.screen.title);
     document.querySelector("main").append(s);
   }
+}
+// Background add-ons: a hidden frame each, from start-up, so they hear about games being played. They can't open
+// windows or start games (those need the player looking at the add-on: its screen or its panel).
+function addonBackgrounds() {
+  const box = $("addonBackground");
+  box.replaceChildren(...addonList.filter((x) => x.on && x.background && !x.error).map((a) => addonFrame(a, "background")));
+}
+// Its sidebar button's badge (ui.setBadge), e.g. a count.
+function addonBadge(id, text) {
+  const b = document.querySelector(`[data-addon-nav="${CSS.escape(id)}"]`); if (!b) throw new Error("This add-on has no screen to put a badge on.");
+  let s = b.querySelector(".badge"); if (!text) { s?.remove(); return; }
+  if (!s) { s = document.createElement("span"); s.className = "badge upd"; b.append(" ", s); }
+  s.textContent = String(text).slice(0, 4);
 }
 // Panels on a game page: made once, then told which game is showing.
 let panelsMade = false;
@@ -139,6 +156,8 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () 
 
 const gameOut = (g) => ({ id: g.id, slug: g.slug || null, title: g.title, console: g.console, platforms: g.platforms || [], completeness: g.facts?.completeness || "unknown",
   features: Object.keys(g.facts?.features || {}), genres: g.genres || [], repo: g.owner ? `${g.owner}/${g.repo}` : null, url: g.slug ? `https://decompbuddy.com/games/${g.slug}` : null });
+// Things that open a window or start something only work while the player is looking at the add-on.
+const seen = (fr) => { if (fr.place === "background" || document.hidden || !fr.el.getClientRects().length) throw new Error("Only from the add-on's screen or panel, while it's showing."); };
 const ownKey = (k) => { k = String(k); if (k.startsWith("__db")) throw new Error("Keys starting __db are Decomp Buddy's."); return k; };
 const ANSWER = {
   "info": (fr) => ({ app: "Decomp Buddy", version: $("appVersion").textContent.replace(/[^\d.]/g, ""), place: fr.place }),
@@ -148,6 +167,17 @@ const ANSWER = {
   "storage.get": (fr, key) => window.buddy.addonsStorageGet(fr.addon.id, ownKey(key)),
   "storage.set": (fr, key, value) => window.buddy.addonsStorageSet(fr.addon.id, ownKey(key), value),
   "net.fetch": (fr, url, opts) => window.buddy.addonsFetch(fr.addon.id, url, opts || {}),
+  "files.open": (fr, opts) => { seen(fr); return window.buddy.addonsFileOpen(fr.addon.id, opts || {}); },
+  "files.save": (fr, name, data, opts) => { seen(fr); return window.buddy.addonsFileSave(fr.addon.id, String(name || ""), data, opts?.encoding); },
+  "ui.notify": (fr, title, body) => window.buddy.addonsNotify(fr.addon.id, title, body),
+  "ui.setBadge": (fr, text) => { addonBadge(fr.addon.id, text); return true; },
+  "clipboard.copy": (_fr, text) => window.buddy.copyText(String(text ?? "").slice(0, 100000)).then(() => true),
+  "library.play": async (fr, id) => {
+    seen(fr);
+    const lib = (await window.buddy.libraryList()).find((x) => catalogOf(x)?.id === id); if (!lib) throw new Error("That game isn't installed.");
+    const r = await window.buddy.gamePlay(lib.folder); toast(`${fr.addon.name} started ${lib.title}.`); return { started: !r?.howTo };
+  },
+  "games.install": (fr, id) => { seen(fr); if (!catalog.games.some((x) => x.id === id)) throw new Error("No game with that id."); addToLinks([id], { simple: true }); return true; },
   "ui.openGame": (_fr, id) => { const g = catalog.games.find((x) => x.id === id); if (!g) throw new Error("No game with that id."); showDetail(g); return true; },
   "ui.openLink": (_fr, url) => { if (!/^https:\/\//i.test(String(url))) throw new Error("Only https:// links."); window.buddy.openExternal(String(url)); return true; },
   "ui.toast": (fr, text) => { toast(`${fr.addon.name}: ${String(text).slice(0, 140)}`); return true; },

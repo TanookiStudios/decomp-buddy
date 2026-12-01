@@ -799,11 +799,18 @@ async function showDetail(g) {
   $("detailActions").innerHTML = [
     g.repoUrl ? `<button type="button" data-det="repo">Repository</button>` : "",
     g.website ? `<button type="button" data-det="site">Website</button>` : "",
-    // A browser port: its own address opens in the default browser, never inside this window.
-    g.playUrl ? `<button class="primary" type="button" data-det="play">Play In Your Browser</button>` : "",
     `<button type="button" data-det="wish">${isWished(g) ? "★ Wishlisted" : "☆ Wishlist"}</button>`,
     libraryCopy(g)?.photos ? `<button type="button" data-det="photos">Photos</button>` : "",
-    inst ? (upd ? `<button class="primary" type="button" data-det="update">Update to ${esc(g.version)}</button>` : `<span class="badge inst">Installed</span>`) : g.repoUrl && !(g.playUrl && (g.platforms || []).every((p) => p === "Browser")) ? `<button class="primary" type="button" data-det="add">${consoleTargetOf(PLATFORM_OF_TARGET[simpleTargetFor(g)]) ? `Download For ${esc(TARGET_LABEL[simpleTargetFor(g)])}` : "Download"}</button>` : "",
+  ].join("");
+  // Every version of it, side by side under the title (Maddie, 1 Dec 2026): this computer's first, then one button per
+  // other kind of computer or device it's built for (set up into the Transfer Folder), and Play In Your Browser.
+  const hereT = simpleTargetFor(g), browserOnly = g.playUrl && (g.platforms || []).every((p) => p === "Browser"), seenP = new Set([PLATFORM_OF_TARGET[hereT]]);
+  const otherT = g.repoUrl && !browserOnly && !inst ? Object.keys(PLATFORM_OF_TARGET).filter((t) => (g.platforms || []).includes(PLATFORM_OF_TARGET[t]) && !seenP.has(PLATFORM_OF_TARGET[t]) && seenP.add(PLATFORM_OF_TARGET[t])) : [];
+  $("detailGet").innerHTML = [
+    // A browser port: its own address opens in the default browser, never inside this window.
+    g.playUrl ? `<button class="primary" type="button" data-det="play">Play In Your Browser</button>` : "",
+    inst ? (upd ? `<button class="primary" type="button" data-det="update">Update to ${esc(g.version)}</button>` : `<span class="badge inst">Installed</span>`) : g.repoUrl && !(g.playUrl && (g.platforms || []).every((p) => p === "Browser")) ? `<button class="primary" type="button" data-det="add">${consoleTargetOf(PLATFORM_OF_TARGET[simpleTargetFor(g)]) ? `Download For ${esc(TARGET_LABEL[simpleTargetFor(g)])}` : /^macos/.test(settings.hostTarget) ? "Download For This Mac" : /^windows/.test(settings.hostTarget) ? "Download For This PC" : "Download For This Computer"}</button>` : "",
+    ...otherT.map((t) => `<button type="button" data-det="add" data-target="${esc(t)}">${esc(TARGET_LABEL[t] || PLATFORM_OF_TARGET[t])}</button>`),
   ].join("");
   if (!g.owner) { $("detailReadme").innerHTML = `<p class="sub">No repository to read.</p>`; return; }
   try {
@@ -978,9 +985,10 @@ $("detailActions").onclick = (e) => {
   if (b.dataset.det === "play") window.buddy.openExternal(detailGame.playUrl);
   if (b.dataset.det === "wish") toggleWish(detailGame).then(() => showDetail(detailGame));
   if (b.dataset.det === "photos") { window.buddy.photosOpen(libraryCopy(detailGame).folder).then(() => toast("Opened the game's Photos folder."), (err) => toast(err.message.replace(/^.*Error: /, ""))); }
-  if (b.dataset.det === "add") addToLinks([detailGame.id], { simple: true });
+  if (b.dataset.det === "add") addToLinks([detailGame.id], { simple: true, target: b.dataset.target });
   if (b.dataset.det === "update") addToLinks([detailGame.id], { andRead: true });
 };
+$("detailGet").onclick = $("detailActions").onclick; // the same buttons, moved up
 document.getElementById("detail").addEventListener("click", (e) => { const a = e.target.closest("a[data-ext]"); if (a) { e.preventDefault(); window.buddy.openExternal(a.href); } });
 
 // ---------- Library folders (Settings) ----------
@@ -1703,7 +1711,7 @@ function simpleTargetFor(g) {
   return p.map(consoleTargetOf).find(Boolean) || settings.hostTarget;
 }
 // simple: Download Selected Games - a fresh list read straight away, on the screen without links.
-async function addToLinks(ids, { andRead = false, simple = false } = {}) {
+async function addToLinks(ids, { andRead = false, simple = false, target: forTarget = null } = {}) {
   setSimple(simple);
   if (simple) { $("urls").value = ""; andRead = true; }
   const lines = $("urls").value.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -1713,7 +1721,7 @@ async function addToLinks(ids, { andRead = false, simple = false } = {}) {
     const inBox = lines.includes(g.repoUrl);
     if (!inBox) lines.push(g.repoUrl);
     if (iconCache.get(g.id) === undefined || iconCache.get(g.id) === "pending") { const r = await window.buddy.catalogIcon(g.id); if (r) { iconPaths.set(g.id, r.path); iconCache.set(g.id, r.dataUrl); } }
-    const target = simple ? simpleTargetFor(g) : $("target").value;
+    const target = forTarget && PLATFORM_OF_TARGET[forTarget] ? forTarget : simple ? simpleTargetFor(g) : $("target").value;
     const asset = g.assets?.[target] ? g.assets[target].split("/").pop() : undefined;
     const hints = [g.region && `region ${g.region}`, g.serial && `disc serial ${g.serial}`, g.bios && `BIOS model ${g.bios}`, g.discs > 1 && `${g.discs} discs (one game file per disc)`].filter(Boolean).join(", ") || undefined;
     const prev = (inBox && catalogPicks.get(g.repoUrl)) || {};

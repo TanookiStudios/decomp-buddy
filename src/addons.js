@@ -26,7 +26,8 @@ export const Manifest = z.object({
   hosts: z.array(host).max(10).default([]),
   screen: z.object({ title: text(30) }).optional(),
   gamePanel: z.object({ title: text(40) }).optional(),
-}).strict().refine((m) => m.screen || m.gamePanel, { message: "an add-on needs a screen, a gamePanel, or both" })
+  background: z.boolean().optional(),
+}).strict().refine((m) => m.screen || m.gamePanel || m.background, { message: "an add-on needs a screen, a gamePanel, background: true, or a mix" })
   .refine((m) => safeRel(m.entry) && /\.html$/i.test(m.entry), { message: "entry must be an .html file inside the add-on" });
 
 // One readable sentence per problem, for the install screen.
@@ -45,7 +46,7 @@ export const MIME = {
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", ico: "image/x-icon",
   woff2: "font/woff2", woff: "font/woff", ttf: "font/ttf", mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav",
 };
-export const LIMITS = { files: 500, bytes: 20 * 1024 * 1024, storage: 1024 * 1024, fetchBytes: 5 * 1024 * 1024 };
+export const LIMITS = { files: 500, bytes: 20 * 1024 * 1024, storage: 1024 * 1024, fetchBytes: 5 * 1024 * 1024, fileOpen: 10 * 1024 * 1024, fileSave: 50 * 1024 * 1024 };
 export const extOf = (p) => path.extname(p).slice(1).toLowerCase();
 
 // A path inside the add-on: relative, forward slashes, no "..", no hidden files. Anything else is refused.

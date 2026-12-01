@@ -1867,6 +1867,18 @@
   "Try Valentine's Day": "バレンタインデーを試す",
   "Valentine's Day": "バレンタインデー",
   "Valentine's Day Is Coming": "もうすぐバレンタインデーです",
-  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "バレンタインデーは、ハートが降る赤とピンクの Decomp Buddy にしませんか？ 設定 → 自分好みに → シーズン から、いつでも元に戻せます。"
+  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "バレンタインデーは、ハートが降る赤とピンクの Decomp Buddy にしませんか？ 設定 → 自分好みに → シーズン から、いつでも元に戻せます。",
+  "Add-ons add their own screens, game-page panels and Browse lists to Decomp Buddy. Drag an add-on's zip file onto this screen to install it. Anyone can make one. They run walled off from your files and games, and only reach the websites they tell you about when you install them. Only install add-ons from people you trust.": "アドオンは Decomp Buddy に独自の画面、ゲームページのパネル、「ブラウズ」のリストを追加します。誰でも作れます。アドオンはあなたのファイルやゲームから隔離されて動き、インストール時に示したウェブサイトにしかアクセスしません。信頼できる人のアドオンだけをインストールしてください。 アドオンの zip ファイルをこの画面にドラッグするとインストールできます。",
+  "Only from the add-on's screen or panel, while it's showing.": "アドオンの画面かパネルが表示されているときだけ使えます。",
+  "Runs in the background while Decomp Buddy is open": "Decomp Buddy が開いているあいだ、バックグラウンドで動きます",
+  "That game isn't installed.": "そのゲームはインストールされていません。",
+  "This add-on has no screen to put a badge on.": "このアドオンにはバッジを付ける画面がありません。",
+  "{0} (background)": "{0}（バックグラウンド）",
+  "{0} started {1}.": "{0} が {1} を起動しました。",
+  "badge upd": "badge upd",
+  "Download For This Computer": "このパソコン用にダウンロード",
+  "Download For This Mac": "この Mac 用にダウンロード",
+  "Download For This PC": "この PC 用にダウンロード",
+  "Get this game": "このゲームを入手"
  }
 }

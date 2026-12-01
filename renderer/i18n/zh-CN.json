@@ -1789,6 +1789,18 @@
   "Try Valentine's Day": "试试情人节风",
   "Valentine's Day": "情人节",
   "Valentine's Day Is Coming": "情人节快到了",
-  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "想在情人节让 Decomp Buddy 换上红粉配色，飘落爱心吗？你随时可以在“设置 → 打造你的专属风格 → 季节”中切换回去。"
+  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "想在情人节让 Decomp Buddy 换上红粉配色，飘落爱心吗？你随时可以在“设置 → 打造你的专属风格 → 季节”中切换回去。",
+  "Add-ons add their own screens, game-page panels and Browse lists to Decomp Buddy. Drag an add-on's zip file onto this screen to install it. Anyone can make one. They run walled off from your files and games, and only reach the websites they tell you about when you install them. Only install add-ons from people you trust.": "插件可以为 Decomp Buddy 添加自己的界面、游戏页面面板和“浏览”列表。任何人都能制作插件。插件与你的文件和游戏隔离运行，只会访问安装时告诉你的网站。只安装你信任的人做的插件。 把插件的 zip 文件拖到这个页面上即可安装。",
+  "Only from the add-on's screen or panel, while it's showing.": "只能在插件的页面或面板显示时使用。",
+  "Runs in the background while Decomp Buddy is open": "在 Decomp Buddy 打开时于后台运行",
+  "That game isn't installed.": "那个游戏没有安装。",
+  "This add-on has no screen to put a badge on.": "这个插件没有可以放徽标的页面。",
+  "{0} (background)": "{0}（后台）",
+  "{0} started {1}.": "{0} 启动了 {1}。",
+  "badge upd": "badge upd",
+  "Download For This Computer": "下载到这台电脑",
+  "Download For This Mac": "下载到这台 Mac",
+  "Download For This PC": "下载到这台 PC",
+  "Get this game": "获取这个游戏"
  }
 }

@@ -4,7 +4,7 @@
 // userData/addons/<id>/        an installed add-on (copied in; the original file or download isn't kept)
 // userData/addons/state.json   { off: [ids], dev: [folders] }: switched-off add-ons, and folders loaded for developing
 // userData/addon-data/<id>.json  what the add-on saved with DecompBuddy.storage
-import { app, ipcMain, protocol, dialog, shell, BrowserWindow } from "electron";
+import { app, ipcMain, protocol, dialog, shell, BrowserWindow, Notification } from "electron";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -171,7 +171,7 @@ ipcMain.handle("addons:storage-set", (_e, { id, key, value }) => {
 });
 
 // ---- DecompBuddy.net.fetch: only the websites the add-on named, GET or POST, text back ----
-ipcMain.handle("addons:fetch", async (_e, { id, url, method = "GET", headers, body }) => {
+ipcMain.handle("addons:fetch", async (_e, { id, url, method = "GET", headers, body, as = "text" }) => {
   const a = byId(id);
   if (!a || !a.on) throw new Error("No such add-on.");
   if (!fetchAllowed(a, url)) throw new Error(`${a.name} can only reach ${a.hosts.join(", ") || "no websites"}.`);
@@ -180,7 +180,39 @@ ipcMain.handle("addons:fetch", async (_e, { id, url, method = "GET", headers, bo
   if (r.status >= 300 && r.status < 400) { const to = r.headers.get("location"); return { status: r.status, headers: { location: to || "" }, body: "" }; } // a redirect is the add-on's to follow, through the same check
   const buf = Buffer.from(await r.arrayBuffer());
   if (buf.length > LIMITS.fetchBytes) throw new Error("That answer is bigger than 5 MB.");
-  return { status: r.status, headers: { "content-type": r.headers.get("content-type") || "" }, body: buf.toString("utf8") };
+  return { status: r.status, headers: { "content-type": r.headers.get("content-type") || "" }, body: buf.toString(as === "base64" ? "base64" : "utf8") };
+});
+
+// ---- files the player picks: DecompBuddy.files.open / .save. The player chooses every file in the system's own
+// window; an add-on never sees a path or anything else on the disk.
+const addonWin = (e) => BrowserWindow.fromWebContents(e.sender);
+ipcMain.handle("addons:file-open", async (e, { id, accept = [], as = "text" }) => {
+  const a = byId(id); if (!a || !a.on) throw new Error("No such add-on.");
+  const exts = (Array.isArray(accept) ? accept : []).map((x) => String(x).replace(/^\./, "").toLowerCase()).filter((x) => /^[a-z0-9]{1,10}$/.test(x)).slice(0, 20);
+  const r = await dialog.showOpenDialog(addonWin(e), { title: `${a.name} would like a file`, properties: ["openFile"], filters: exts.length ? [{ name: "Files", extensions: exts }] : [] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const f = r.filePaths[0], size = fs.statSync(f).size;
+  if (size > LIMITS.fileOpen) throw new Error("That file is bigger than 10 MB.");
+  const buf = fs.readFileSync(f);
+  return { name: path.basename(f), size, data: buf.toString(as === "base64" ? "base64" : "utf8") };
+});
+ipcMain.handle("addons:file-save", async (e, { id, name, data, encoding = "text" }) => {
+  const a = byId(id); if (!a || !a.on) throw new Error("No such add-on.");
+  const buf = Buffer.from(String(data ?? ""), encoding === "base64" ? "base64" : "utf8");
+  if (buf.length > LIMITS.fileSave) throw new Error("That file is bigger than 50 MB.");
+  const r = await dialog.showSaveDialog(addonWin(e), { title: `Save from ${a.name}`, defaultPath: path.join(app.getPath("downloads"), path.basename(String(name || "file.txt")).replace(/[\\/:*?"<>|]/g, "_").slice(0, 120)) });
+  if (r.canceled || !r.filePath) return null;
+  fs.writeFileSync(r.filePath, buf);
+  return path.basename(r.filePath);
+});
+// A desktop notification, at most one every 10 seconds per add-on.
+const lastNote = new Map();
+ipcMain.handle("addons:notify", (_e, { id, title, body }) => {
+  const a = byId(id); if (!a || !a.on) throw new Error("No such add-on.");
+  if (Date.now() - (lastNote.get(id) || 0) < 10000) throw new Error("One notification every 10 seconds.");
+  lastNote.set(id, Date.now());
+  if (!process.env.DECOMP_HEADLESS && Notification.isSupported()) new Notification({ title: `${a.name}: ${String(title || "").slice(0, 60)}`, body: String(body || "").slice(0, 200), silent: false }).show();
+  return true;
 });
 
 // A frame that has held an add-on can only ever show that same add-on: it can't navigate itself to another add-on's

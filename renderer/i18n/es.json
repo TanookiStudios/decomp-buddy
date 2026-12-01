@@ -1867,6 +1867,18 @@
   "Try Valentine's Day": "Probar San Valentín",
   "Valentine's Day": "San Valentín",
   "Valentine's Day Is Coming": "Ya Llega San Valentín",
-  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "¿Quieres Decomp Buddy en rojo y rosa, con corazones cayendo, para San Valentín? Puedes volver cuando quieras en Ajustes → A Tu Manera → Temporada."
+  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "¿Quieres Decomp Buddy en rojo y rosa, con corazones cayendo, para San Valentín? Puedes volver cuando quieras en Ajustes → A Tu Manera → Temporada.",
+  "Add-ons add their own screens, game-page panels and Browse lists to Decomp Buddy. Drag an add-on's zip file onto this screen to install it. Anyone can make one. They run walled off from your files and games, and only reach the websites they tell you about when you install them. Only install add-ons from people you trust.": "Los complementos añaden sus propias pantallas, paneles en las páginas de juegos y listas en Explorar a Decomp Buddy. Cualquiera puede crear uno. Funcionan aislados de tus archivos y juegos, y solo se conectan a los sitios web que te indican al instalarlos. Instala complementos solo de personas en las que confíes. Arrastra el archivo zip de un complemento a esta pantalla para instalarlo.",
+  "Only from the add-on's screen or panel, while it's showing.": "Solo desde la pantalla o el panel del complemento, mientras se muestra.",
+  "Runs in the background while Decomp Buddy is open": "Funciona en segundo plano mientras Decomp Buddy está abierto",
+  "That game isn't installed.": "Ese juego no está instalado.",
+  "This add-on has no screen to put a badge on.": "Este complemento no tiene pantalla donde poner una insignia.",
+  "{0} (background)": "{0} (en segundo plano)",
+  "{0} started {1}.": "{0} inició {1}.",
+  "badge upd": "badge upd",
+  "Download For This Computer": "Descargar Para Este Equipo",
+  "Download For This Mac": "Descargar Para Este Mac",
+  "Download For This PC": "Descargar Para Este PC",
+  "Get this game": "Conseguir este juego"
  }
 }

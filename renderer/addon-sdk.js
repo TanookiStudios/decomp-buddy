@@ -40,14 +40,25 @@
       list: () => ask("games.list"),
       /** The game a game-page panel is showing (null on the add-on's own screen). */
       current: () => ask("games.current"),
+      /** Open this game's set-up in Decomp Buddy; the player presses Set Up. Only from the screen or panel, while showing. */
+      install: (id) => ask("games.install", id),
     }),
     /** Games installed on this computer: [{ id, title, console, minutesPlayed, lastPlayed }] */
-    library: Object.freeze({ list: () => ask("library.list") }),
+    library: Object.freeze({
+      list: () => ask("library.list"),
+      /** Start an installed game, like pressing Play. Only from the add-on's screen or panel, while it's showing. */
+      play: (id) => ask("library.play", id),
+    }),
     /** A small box of your own (1 MB in all), kept on this computer. Values are anything JSON can hold. */
     storage: Object.freeze({ get: (key) => ask("storage.get", key), set: (key, value) => ask("storage.set", key, value) }),
     /** The internet, only for the websites your addon.json lists in "hosts". Resolves to { status, headers, body }
      *  (body is text; use JSON.parse for JSON). Redirects come back as 3xx with headers.location. */
-    net: Object.freeze({ fetch: (url, { method = "GET", headers = {}, body } = {}) => ask("net.fetch", String(url), { method, headers, body }) }),
+    net: Object.freeze({ fetch: (url, { method = "GET", headers = {}, body, as = "text" } = {}) => ask("net.fetch", String(url), { method, headers, body, as }) }),
+    /** Files the player picks in the system's own window. open({ accept: ["json"], as: "text" | "base64" }) resolves to
+     *  { name, size, data } or null if they cancel (10 MB at most). save(name, data, { encoding: "text" | "base64" })
+     *  resolves to the saved file's name, or null. Only from the add-on's screen or panel, while it's showing. */
+    files: Object.freeze({ open: (opts) => ask("files.open", opts || {}), save: (name, data, opts) => ask("files.save", name, data, opts || {}) }),
+    clipboard: Object.freeze({ copy: (text) => ask("clipboard.copy", String(text)) }),
     ui: Object.freeze({
       /** Open a game's page in Decomp Buddy. */
       openGame: (id) => ask("ui.openGame", id),
@@ -55,12 +66,16 @@
       openLink: (url) => ask("ui.openLink", String(url)),
       /** A short message at the bottom of the window (140 characters at most). */
       toast: (text) => ask("ui.toast", String(text)),
+      /** A desktop notification (one every 10 seconds at most). */
+      notify: (title, body) => ask("ui.notify", String(title), String(body || "")),
+      /** A small badge on your sidebar button (up to 4 characters), or "" to clear it. */
+      setBadge: (text) => ask("ui.setBadge", String(text ?? "")),
     }),
     /** Your own list in Browse's List filter: setList({ title, ids }) (game ids from games.list), or setList(null). */
     browse: Object.freeze({ setList: (list) => ask("browse.setList", list) }),
     /** Things that happen: "gamePlayed" { id, title, minutes }, "gameShown" { id } (game-page panels), "theme" { ... } */
     on: (event, cb) => { if (!handlers.has(event)) handlers.set(event, []); handlers.get(event).push(cb); },
-    /** Which Decomp Buddy this is: { app, version, place: "screen" | "gamePanel" } */
+    /** Which Decomp Buddy this is: { app, version, place: "screen" | "gamePanel" | "background" } */
     info: () => ask("info"),
   });
 })();
