@@ -1728,6 +1728,26 @@
   "You have some of the files these games need. Add the missing ones to a scanned folder and scan again.": "이 게임들에 필요한 파일 중 일부를 갖고 있어요. 없는 파일을 스캔한 폴더에 추가한 뒤 다시 스캔하세요.",
   "Your files never leave this computer.": "파일은 이 컴퓨터 밖으로 나가지 않아요.",
   "Falling Snow": "눈 내리기",
-  "Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.": "「눈」 테마가 켜져 있는 동안 앱 위로 눈이 내립니다. 클릭하는 곳을 가리지 않으며, 컴퓨터에서 동작 줄이기를 켜면 멈춥니다."
+  "Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.": "「눈」 테마가 켜져 있는 동안 앱 위로 눈이 내립니다. 클릭하는 곳을 가리지 않으며, 컴퓨터에서 동작 줄이기를 켜면 멈춥니다.",
+  "Admin Settings": "관리자 설정",
+  "Choose Another Folder…": "다른 폴더 선택…",
+  "Controllers And Devices": "컨트롤러 및 기기",
+  "Everything you can change, grouped into tabs.": "바꿀 수 있는 모든 것을 탭별로 모았습니다.",
+  "Falling Hearts": "하트 내리기",
+  "Games And Folders": "게임 및 폴더",
+  "Halloween, winter or Valentine's Day colors over the whole app. Your accent color, if you chose one, stays on top.": "앱 전체에 할로윈, 겨울 또는 밸런타인데이 색상을 입힙니다. 강조 색상을 골랐다면 그 색이 위에 유지됩니다.",
+  "Keep saves in step between your computers through a folder your cloud drive already syncs (iCloud Drive, OneDrive, Dropbox, Google Drive), or a folder on your NAS or a network drive. When a game closes, its saves are backed up and copied there; when another computer has a newer one, Installed Games offers it. Nothing goes to Tanooki Studios or anyone else.": "클라우드 드라이브(iCloud Drive, OneDrive, Dropbox, Google Drive)가 이미 동기화하는 폴더, 또는 NAS나 네트워크 드라이브의 폴더를 통해 컴퓨터 간 저장 데이터를 맞춥니다. 게임을 닫으면 저장 데이터가 백업되어 그곳에 복사되고, 다른 컴퓨터에 더 새로운 것이 있으면 설치된 게임에서 알려 줍니다. Tanooki Studios나 다른 누구에게도 전송되지 않습니다.",
+  "Look And Language": "모양 및 언어",
+  "Off. No cloud drive or NAS found on this computer - choose any synced folder, or a folder on your NAS.": "꺼져 있습니다. 이 컴퓨터에서 클라우드 드라이브나 NAS를 찾지 못했습니다. 동기화되는 폴더나 NAS의 폴더를 직접 고르세요.",
+  "Off. Pick your cloud drive or NAS, or choose another folder:": "꺼져 있습니다. 클라우드 드라이브나 NAS를 고르거나 다른 폴더를 선택하세요:",
+  "Only on this computer, never shown to players: the AI that plans projects without a published plan, and the lists the catalog is gathered from.": "이 컴퓨터에서만 쓰이며 플레이어에게는 보이지 않습니다: 공개된 계획이 없는 프로젝트를 계획하는 AI와 카탈로그를 모으는 목록.",
+  "Privacy And More": "개인정보 보호 및 기타",
+  "Saves And Backups": "저장 데이터 및 백업",
+  "Settings sections": "설정 섹션",
+  "Snow (or hearts, on Valentine's Day) drifts down over the app. It never covers anything you click, and it stops when your computer is set to reduce motion.": "앱 위로 눈(밸런타인데이에는 하트)이 내립니다. 클릭하는 곳을 가리지 않으며, 컴퓨터에서 동작 줄이기를 켜면 멈춥니다.",
+  "Try Valentine's Day": "밸런타인데이 테마 써 보기",
+  "Valentine's Day": "밸런타인데이",
+  "Valentine's Day Is Coming": "밸런타인데이가 다가와요",
+  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "밸런타인데이를 맞아 Decomp Buddy를 하트가 내리는 빨강과 분홍으로 바꿀까요? 설정 → 나만의 스타일 → 시즌에서 언제든 되돌릴 수 있습니다."
  }
 }

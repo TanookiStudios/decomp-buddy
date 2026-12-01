@@ -129,6 +129,10 @@ main { position:relative } #bigPicture { position:absolute; top:8px; right:28px;
 /* The bars along the top (update, offline, news) keep their own buttons clear of it: a player couldn't press Download (1 Dec 2026). */
 main > .banner, #updateBar { padding-right:190px } main > section.view.active { display:flex }
 .settings-body { display:flex; flex-direction:column; gap:14px; max-width:640px }
+.syncRow { flex-wrap:wrap; gap:8px } #syncPicks { display:contents }
+.setTabs { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 16px; border-bottom:1px solid var(--line); padding-bottom:8px }
+.setTabs button { background:transparent; color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:6px 12px } .setTabs button:hover { border-color:var(--line-strong) } .setTabs button[aria-selected="true"] { background:var(--accent); color:var(--accentfg); font-weight:600 }
+.setTab[hidden] { display:none }
 .about { max-width:640px } .about .eyebrow { font:600 11px/1.2 var(--font); text-transform:uppercase; letter-spacing:.07em; color:var(--muted); margin:0 } .about h1 { margin:2px 0 12px }
 .about p { margin:0 0 12px; line-height:1.6 } .about .sig { color:var(--fg); margin-top:10px }
 .about .support { display:inline-block; margin-top:6px } .about a { color:var(--accent) }
@@ -253,11 +257,14 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
 /* Seasonal looks (Make It Yours → Season): the same design in Halloween and winter colors, dark and light. Never on by itself. */
 :root[data-season="spooky"] { --bg:#120C16; --bg2:#2A1F30; --raised:#2A1F30; --card:#1D1424; --window:#2A1F30; --accent:#FF8A1F; --accentfg:#120C16; --pastel:#FFC48A; --pastelfg:#120C16; --focus:#C9A6FF; --log:#0C080F; --code:#2A1F30 }
 :root[data-season="snowy"] { --bg:#0B1220; --bg2:#1C2740; --raised:#1C2740; --card:#131C2E; --window:#1C2740; --accent:#8FD3FF; --accentfg:#0B1220; --pastel:#CFEAFF; --pastelfg:#0B1220; --focus:#FFFFFF; --log:#070C16; --code:#1C2740 }
+:root[data-season="valentine"] { --bg:#1A0B12; --bg2:#33141F; --raised:#33141F; --card:#24101A; --window:#33141F; --accent:#FF5C8A; --accentfg:#1A0B12; --pastel:#FFC2D4; --pastelfg:#1A0B12; --focus:#FFFFFF; --log:#12070C; --code:#33141F }
 @media (prefers-color-scheme: light) {
   :root[data-season="spooky"]:not([data-theme="dark"]) { --bg:#FFF6EE; --bg2:#F6E7DA; --raised:#F6E7DA; --card:#FFFFFF; --window:#F6E7DA; --accent:#B34700; --accentfg:#FFFFFF; --pastel:#FFD9B8; --pastelfg:#15151A; --focus:#6B2FB5; --code:#F6E7DA }
-  :root[data-season="snowy"]:not([data-theme="dark"]) { --bg:#F3F8FD; --bg2:#E3EEF8; --raised:#E3EEF8; --card:#FFFFFF; --window:#E3EEF8; --accent:#1F6FB2; --accentfg:#FFFFFF; --pastel:#D6EBFA; --pastelfg:#15151A; --focus:#0B4F8A; --code:#E3EEF8 } }
+  :root[data-season="snowy"]:not([data-theme="dark"]) { --bg:#F3F8FD; --bg2:#E3EEF8; --raised:#E3EEF8; --card:#FFFFFF; --window:#E3EEF8; --accent:#1F6FB2; --accentfg:#FFFFFF; --pastel:#D6EBFA; --pastelfg:#15151A; --focus:#0B4F8A; --code:#E3EEF8 }
+  :root[data-season="valentine"]:not([data-theme="dark"]) { --bg:#FFF4F7; --bg2:#FBE3EA; --raised:#FBE3EA; --card:#FFFFFF; --window:#FBE3EA; --accent:#C2185B; --accentfg:#FFFFFF; --pastel:#FFD1DF; --pastelfg:#15151A; --focus:#8A0F3D; --code:#FBE3EA } }
 :root[data-theme="light"][data-season="spooky"] { --bg:#FFF6EE; --bg2:#F6E7DA; --raised:#F6E7DA; --card:#FFFFFF; --window:#F6E7DA; --accent:#B34700; --accentfg:#FFFFFF; --pastel:#FFD9B8; --pastelfg:#15151A; --focus:#6B2FB5; --code:#F6E7DA }
 :root[data-theme="light"][data-season="snowy"] { --bg:#F3F8FD; --bg2:#E3EEF8; --raised:#E3EEF8; --card:#FFFFFF; --window:#E3EEF8; --accent:#1F6FB2; --accentfg:#FFFFFF; --pastel:#D6EBFA; --pastelfg:#15151A; --focus:#0B4F8A; --code:#E3EEF8 }
+:root[data-theme="light"][data-season="valentine"] { --bg:#FFF4F7; --bg2:#FBE3EA; --raised:#FBE3EA; --card:#FFFFFF; --window:#FBE3EA; --accent:#C2185B; --accentfg:#FFFFFF; --pastel:#FFD1DF; --pastelfg:#15151A; --focus:#8A0F3D; --code:#FBE3EA }
 #seasonCard { position:fixed; right:22px; bottom:22px; z-index:5; width:min(380px, calc(100vw - 44px)); box-shadow:0 12px 40px rgba(0,0,0,.45); border-color:var(--line-strong) } #seasonCard h3 { margin:0 }
 /* Mascot Moments: the mascot hops in for a moment when a set-up finishes, and hops in the 10-games note. None with reduced motion. */
 .mascotPop { position:fixed; right:28px; bottom:28px; width:110px; z-index:7; pointer-events:none; animation:mascotHop 1.8s cubic-bezier(.3,1.4,.5,1) both }
@@ -593,8 +600,9 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
   </section>
 
   <section id="settings" class="view" data-view="settings" aria-label="Settings">
-    <div><h1>Settings</h1><p class="sub">Your AI provider and how picked game files are handled.</p></div>
-    <div class="settings-body">
+    <div><h1>Settings</h1><p class="sub">Everything you can change, grouped into tabs.</p></div>
+    <div class="setTabs" role="tablist" aria-label="Settings sections"><button type="button" role="tab" id="setTabBtn-games" aria-controls="setTab-games" data-settab="games" aria-selected="true">Games And Folders</button><button type="button" role="tab" id="setTabBtn-saves" aria-controls="setTab-saves" data-settab="saves" aria-selected="false">Saves And Backups</button><button type="button" role="tab" id="setTabBtn-updates" aria-controls="setTab-updates" data-settab="updates" aria-selected="false">Updates</button><button type="button" role="tab" id="setTabBtn-look" aria-controls="setTab-look" data-settab="look" aria-selected="false">Look And Language</button><button type="button" role="tab" id="setTabBtn-devices" aria-controls="setTab-devices" data-settab="devices" aria-selected="false">Controllers And Devices</button><button type="button" role="tab" id="setTabBtn-privacy" aria-controls="setTab-privacy" data-settab="privacy" aria-selected="false">Privacy And More</button></div>
+    <div class="settings-body setTab" role="tabpanel" id="setTab-games" aria-labelledby="setTabBtn-games" data-settab="games">
       <div>
         <label for="installDir">Install Folder (games built for this computer)</label>
         <div class="row"><input id="installDir" type="text"><button id="chooseInstall" type="button">Choose…</button></div>
@@ -614,45 +622,89 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
         <p class="sub">Which one a batch lands in follows the <strong>Build For</strong> choice on Set Up.</p>
       </div>
       <div>
-        <label for="provider">AI Provider</label>
-        <select id="provider"></select>
-        <p class="sub">Uses your own account. Decomp Buddy never sees or shares your key - it stays encrypted on this computer.</p>
-      </div>
-      <div id="baseUrlRow">
-        <label for="baseUrl">API Base URL</label>
-        <input id="baseUrl" type="text" placeholder="https://example.com/v1" autocomplete="off" spellcheck="false">
-      </div>
-      <div id="keyRow">
-        <label for="apiKey">API Key</label>
-        <div class="row"><input id="apiKey" type="password" placeholder="Paste your key" autocomplete="off"><button id="saveKey" type="button">Save</button></div>
-        <p class="sub" id="keyState"></p>
-      </div>
-      <div>
-        <label for="model">Model</label>
-        <div class="row">
-          <select id="modelSelect" hidden aria-label="Model"></select>
-          <input id="model" type="text" placeholder="Hit Load Models, or type a model id" autocomplete="off" spellcheck="false">
-          <button id="loadModels" type="button">Load Models</button>
-        </div>
-        <p class="sub" id="modelState"></p>
-      </div>
-      <div id="appleBox" hidden>
-        <label>Apple Intelligence</label>
-        <p class="sub">For repos without a published plan when you have no AI key: Apple's model on this Mac writes the install steps. Free, private and offline, with no download. It reads the start of each README, so its steps are simpler than a full AI key's.</p>
-        <div class="row"><span class="sub" id="appleState" style="flex:1" role="status" aria-live="polite"></span><label class="check"><input id="appleEnable" type="checkbox"> Use When I Have No Key</label></div>
-      </div>
-      <div>
-        <label>Local Model (Optional)</label>
-        <p class="sub">For repos without a published plan when you have no AI key: a model running on this computer through <a href="#" data-ext="https://ollama.com/download">Ollama</a> (a separate free install). Slower than a key, free and offline. It has to plan a sample repo correctly before it can be switched on.</p>
-        <div class="row"><span class="sub" id="localState" style="flex:1" role="status" aria-live="polite">Checking for Ollama…</span><button id="localPull" type="button" hidden>Download Model</button><button id="localTest" type="button" hidden>Test It</button><label class="check" id="localEnableRow" hidden><input id="localEnable" type="checkbox"> Use When I Have No Key</label></div>
-      </div>
-      <div>
         <label for="ghToken">GitHub Token</label>
         <div class="row"><input id="ghToken" type="password" placeholder="Optional - paste a token" autocomplete="off"><button id="saveGhToken" type="button">Save</button><button id="clearGhToken" type="button">Remove</button></div>
         <p class="sub" id="ghRate" aria-live="polite"></p>
         <p class="sub" id="ghTokenState">Optional. Without one, GitHub allows 60 lookups an hour, which runs out fast when you add or update lots of games. A free token (github.com → Settings → Developer Settings → Fine-Grained Tokens, public repositories, read-only) raises that to 5,000 and unlocks nightly builds. Stored encrypted on this computer.</p>
       </div>
       <label class="check"><input id="moveFiles" type="checkbox" checked> Move picked game files into the game folder (untick to copy them instead)</label>
+      <div>
+        <label>Library Folders</label>
+        <p class="sub">Every folder your games live in - on another drive too. New games go into the default one; with more than one folder, Set Up asks where each batch should go. The Transfer Folder is always scanned as well. On the PC, add the folder you copied over from the Mac here.</p>
+        <div class="srcList" id="libFolders"></div>
+        <div class="row" style="margin-top:8px"><span class="status" id="libFoldersState" style="flex:1" role="status" aria-live="polite"></span><button id="libFolderAdd" type="button">Add Folder…</button></div>
+      </div>
+      <div>
+        <label>Free Up Space</label>
+        <p class="sub">Old versions kept for Roll Back, spare save backups, saved game pages, Windows setups of games you removed, and old logs - across every game. Nothing goes until you tick it, and what you tick goes to the Trash, so you can still get it back.</p>
+        <div class="srcList" id="cleanList"></div>
+        <div class="row" style="margin-top:8px"><span class="status" id="cleanState" style="flex:1" role="status" aria-live="polite"></span><button id="cleanFind" type="button">Look For Leftovers</button><button id="cleanGo" type="button" hidden>Move Ticked To Trash</button></div>
+      </div>
+      <div id="wineSection" hidden>
+        <label>Windows Games On This Mac (Experimental)</label>
+        <p class="sub">Some games only come as a Windows version. Wine can run many of those on a Mac: DirectX 9, DirectX 11 and OpenGL games often work; games that need Vulkan or DirectX 12 (most Xbox 360 recomps) usually don't. Each game gets its own Wine setup, so one can't break another. Uses Gcenx's macOS Wine builds from GitHub, checked against their published checksum.</p>
+        <div class="row"><span class="sub" id="wineState" style="flex:1" role="status" aria-live="polite"></span><button id="wineInstall" type="button">Set Up Wine</button><button id="wineCancel" type="button" hidden>Cancel</button><button id="wineRemove" type="button" hidden>Remove Wine</button></div>
+      </div>
+      <div id="protonSection" hidden>
+        <label>Windows Games On This Computer</label>
+        <p class="sub">Some games only come as a Windows version. On Linux and Steam Deck, Decomp Buddy plays those through Proton (the same thing Steam uses for Windows games) or Wine. It uses the Proton builds Steam already has: in Steam, search your Library for "Proton" and install one if none is listed. Each game gets its own Windows setup, so one can't break another, and you can pick a different Proton per game in its More… panel.</p>
+        <p class="sub" id="protonState" role="status" aria-live="polite"></p>
+      </div>
+      <div>
+        <label>System Files (BIOS Vault)</label>
+        <p class="sub">Verified console system files kept once and filled in automatically whenever a game needs one. Only files that pass verification are stored (PlayStation SCPH dumps by MD5, the GBA BIOS by checksum).</p>
+        <div class="srcList" id="vaultList"></div>
+        <div class="row" style="margin-top:8px"><span class="sub" id="vaultState" style="flex:1"></span><button id="vaultAdd" type="button">Add System File…</button></div>
+      </div>
+      <div>
+        <label>Game File Library</label>
+        <p class="sub">Folders where you keep your own dumps. Decomp Buddy fingerprints every file once (header, serial, hashes) and, after Read Repos, fills in any Choose… it can match with confidence - a published hash, the disc serial, or the exact file name. Files are copied out, never moved.</p>
+        <div class="srcList" id="romFolderList"></div>
+        <div class="row" style="margin-top:8px"><span class="sub" id="romState" style="flex:1" role="status" aria-live="polite"></span><button id="romAdd" type="button">Add Folder…</button><button id="romScan" type="button">Scan Now</button><button id="romCancel" type="button" hidden>Stop</button></div>
+        <div class="row" style="margin-top:6px"><span class="sub" id="romFound" style="flex:1" role="status" aria-live="polite"></span><button id="romShow" type="button" hidden>Show Them</button></div>
+        <label class="check"><input id="romRescan" type="checkbox"> Rescan My Game Files When Decomp Buddy Opens</label>
+      </div>
+      <div>
+        <label>DAT Files</label>
+        <p class="sub">Optional. Add No-Intro or Redump DAT files and every game file you pick is also checked byte-for-byte against them ("Matches Redump: Final Fantasy VII (USA) (Disc 1)"). Nothing is ever blocked - a mismatch is a warning.</p>
+        <div class="srcList" id="datList"></div>
+        <div class="row" style="margin-top:8px"><span class="sub" id="datState" style="flex:1" role="status" aria-live="polite"></span><button id="datAdd" type="button">Add DAT File…</button></div>
+      </div>
+    </div>
+    <div class="settings-body setTab" role="tabpanel" id="setTab-saves" aria-labelledby="setTabBtn-saves" data-settab="saves" hidden>
+      <div>
+        <label>Save Sync</label>
+        <p class="sub">Keep saves in step between your computers through a folder your cloud drive already syncs (iCloud Drive, OneDrive, Dropbox, Google Drive), or a folder on your NAS or a network drive. When a game closes, its saves are backed up and copied there; when another computer has a newer one, Installed Games offers it. Nothing goes to Tanooki Studios or anyone else.</p>
+        <p class="sub" id="syncState" role="status" aria-live="polite"></p><div class="row syncRow"><span id="syncPicks"></span><button id="syncChoose" type="button">Choose Another Folder…</button><button id="syncOff" type="button" hidden>Turn Off</button></div>
+      </div>
+      <div>
+        <label>Your Setup</label>
+        <div class="row"><span class="sub" style="flex:1">One file with your settings, pending finds, wishlist and library list - to move to another computer, or keep as a backup. AI keys and tokens are never included.</span><button id="exportSetup" type="button">Export Setup</button><button id="importSetup" type="button">Import Setup</button></div>
+        <div class="status" id="setupFileState" role="status" aria-live="polite"></div>
+        <div class="row" style="margin-top:8px"><span class="sub" style="flex:1">Back Up Everything makes one .zip with all of that plus a fresh copy of every game's saves, and each game's name, tags and play time. Restoring it on this or another computer puts saves back for games that are set up; the rest go in as soon as you set those games up. Saves here that are newer than the backup's are only replaced if you say so.</span><button id="backupMake" type="button">Back Up Everything…</button><button id="backupRestore" type="button">Restore From Backup…</button></div>
+        <div class="status" id="backupState" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="settings-body setTab" role="tabpanel" id="setTab-updates" aria-labelledby="setTabBtn-updates" data-settab="updates" hidden>
+      <div>
+        <label>Game Updates</label>
+        <p class="sub">Decomp Buddy checks your installed games for new versions. A new version shows up as soon as it has passed the malware scan.</p>
+        <div class="row" style="flex-wrap:wrap;gap:12px">
+          <div><label for="updSchedule">Check For Updates</label><select id="updSchedule" style="width:auto"><option value="off">Only When I Open Decomp Buddy</option><option value="15m">Every 15 Minutes</option><option value="1h">Every Hour</option><option value="6h">Every 6 Hours</option><option value="daily">Once A Day</option></select></div>
+        </div>
+        <div><label for="keepVersions">Keep Old Versions (for Roll Back)</label><select id="keepVersions" style="width:auto"><option value="2">The Last 2 (Default)</option><option value="1">Just The Last One</option><option value="0">None (Saves The Most Space)</option></select></div>
+        <p class="sub">Each kept version is a whole copy of the game, so a big game can use gigabytes. Your saves are still backed up before every update either way. Old copies you already have can go from a game's More… → Free Up Space.</p>
+        <label class="check"><input id="updAuto" type="checkbox"> Install updates by themselves (your saves are backed up first; you can switch this per game in its More… panel)</label>
+        <label class="check"><input id="updBackground" type="checkbox"> Keep running in the background when I close the window (an icon stays in the menu bar or system tray)</label>
+        <label class="check"><input id="updLogin" type="checkbox"> Start with my computer, hidden, so updates keep coming</label>
+        <div class="row"><span class="sub" id="updState" style="flex:1" role="status" aria-live="polite"></span><button id="updNow" type="button">Check Now</button></div>
+      </div>
+      <div>
+        <label>App Updates</label>
+        <div class="row"><span class="sub" id="updateState" style="flex:1">Checked on launch.</span><button id="updateCheck" type="button">Check Now</button></div>
+      </div>
+    </div>
+    <div class="settings-body setTab" role="tabpanel" id="setTab-look" aria-labelledby="setTabBtn-look" data-settab="look" hidden>
       <div>
         <label for="theme">Appearance</label>
         <select id="theme" style="width:auto"><option value="system">Follow The System</option><option value="light">Light</option><option value="dark">Dark</option></select>
@@ -688,10 +740,10 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
         </div>
         <div class="lookPart">
           <label for="lookSeason">Season</label>
-          <select id="lookSeason" style="width:auto" aria-describedby="lookSeasonHelp"><option value="">None</option><option value="spooky">Spooky</option><option value="snowy">Snowy</option></select>
-          <p class="sub" id="lookSeasonHelp">Halloween or winter colors over the whole app. Your accent color, if you chose one, stays on top.</p>
-          <div id="lookSnowRow" hidden><label class="check"><input id="lookSnow" type="checkbox" aria-describedby="lookSnowHelp"> Falling Snow</label>
-          <p class="sub" id="lookSnowHelp">Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.</p></div>
+          <select id="lookSeason" style="width:auto" aria-describedby="lookSeasonHelp"><option value="">None</option><option value="spooky">Spooky</option><option value="snowy">Snowy</option><option value="valentine">Valentine's Day</option></select>
+          <p class="sub" id="lookSeasonHelp">Halloween, winter or Valentine's Day colors over the whole app. Your accent color, if you chose one, stays on top.</p>
+          <div id="lookSnowRow" hidden><label class="check"><input id="lookSnow" type="checkbox" aria-describedby="lookSnowHelp"> <span id="lookSnowName">Falling Snow</span></label>
+          <p class="sub" id="lookSnowHelp">Snow (or hearts, on Valentine's Day) drifts down over the app. It never covers anything you click, and it stops when your computer is set to reduce motion.</p></div>
         </div>
         <div class="lookPart">
           <label class="check"><input id="lookFont" type="checkbox" aria-describedby="lookFontHelp"> Dyslexia-Friendly Font</label>
@@ -722,31 +774,42 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
         <p class="sub">Box art comes from the libretro thumbnail packs. A game with no box art match keeps its project's icon.</p>
       </div>
       <div>
-        <label class="check"><input id="showAdultMods" type="checkbox" aria-describedby="showAdultModsHelp"> Show Adult Mods</label>
-        <p class="sub" id="showAdultModsHelp">Mods their makers or the mod site mark as adult (nudity, sexual content) are hidden in GameBanana and Thunderstore until you tick this.</p>
-      </div>
-      <div>
         <label for="lang">Language</label>
         <select id="lang" style="width:auto" translate="no"></select>
         <p class="sub">Other languages are machine translated - corrections are welcome on GitHub. Game names are never translated.</p>
-      </div>
-      <div>
-        <label>Library Folders</label>
-        <p class="sub">Every folder your games live in - on another drive too. New games go into the default one; with more than one folder, Set Up asks where each batch should go. The Transfer Folder is always scanned as well. On the PC, add the folder you copied over from the Mac here.</p>
-        <div class="srcList" id="libFolders"></div>
-        <div class="row" style="margin-top:8px"><span class="status" id="libFoldersState" style="flex:1" role="status" aria-live="polite"></span><button id="libFolderAdd" type="button">Add Folder…</button></div>
-      </div>
-      <div>
-        <label>Free Up Space</label>
-        <p class="sub">Old versions kept for Roll Back, spare save backups, saved game pages, Windows setups of games you removed, and old logs - across every game. Nothing goes until you tick it, and what you tick goes to the Trash, so you can still get it back.</p>
-        <div class="srcList" id="cleanList"></div>
-        <div class="row" style="margin-top:8px"><span class="status" id="cleanState" style="flex:1" role="status" aria-live="polite"></span><button id="cleanFind" type="button">Look For Leftovers</button><button id="cleanGo" type="button" hidden>Move Ticked To Trash</button></div>
       </div>
       <div>
         <label>Covers For Offline</label>
         <p class="sub">Covers are saved as you see them. Save them all now so Browse still has every picture when you're offline - about 200 MB for the whole catalog, kept in Decomp Buddy's own folder.</p>
         <div class="row"><span id="coversStatus" class="sub" role="status" aria-live="polite"></span><button id="coversSave" type="button">Save All Covers For Offline</button><button id="coversCancel" type="button" hidden>Stop</button></div>
       </div>
+    </div>
+    <div class="settings-body setTab" role="tabpanel" id="setTab-devices" aria-labelledby="setTabBtn-devices" data-settab="devices" hidden>
+      <div>
+        <label>Controller</label>
+        <p class="sub">A controller works on every screen: the D-pad or left stick moves, A presses, B goes back, LB and RB switch screens, and Start opens Big Picture Mode. On a Steam Deck, pressing A on a text box opens the on-screen keyboard.</p>
+        <div class="row"><label for="padLayout" style="margin:0">Button Layout</label><select id="padLayout" style="width:auto"><option value="xbox">Xbox Style (A Is The Bottom Button)</option><option value="nintendo">Nintendo Style (A And B Swapped, X And Y Swapped)</option></select></div>
+        <div class="srcList" id="padMapList" role="group" aria-label="Controller buttons"></div>
+        <div class="row"><span class="sub" id="padState" style="flex:1" role="status" aria-live="polite"></span><button id="padReset" type="button">Reset Buttons</button></div>
+        <p class="sub">Opens straight into the full-screen, controller-friendly Installed Games - handy on a TV or a Steam Deck. Starting Decomp Buddy with --couch does the same, and on a Steam Deck in Gaming Mode it's automatic.</p>
+        <div class="row"><span class="sub" id="steamSelfState" style="flex:1" role="status" aria-live="polite">Put Decomp Buddy itself in Steam, opening in Big Picture Mode - on a Steam Deck it becomes a tile in Gaming Mode.</span><button id="steamSelf" type="button">Add Decomp Buddy To Steam</button></div>
+      </div>
+      <div>
+        <label>Phone</label>
+        <p class="sub">Control Decomp Buddy from the Decomp Buddy Remote app on your iPhone: browse the catalog on the couch, install games to this computer, update them and start them. It only works on your home network, and only phones that scanned this code can connect. Nothing goes through the internet.</p>
+        <label class="check"><input id="phoneOn" type="checkbox"> Let My Phone Control Decomp Buddy</label>
+        <div class="row" style="margin-top:6px"><label for="phoneName" style="margin:0">Name On The Phone</label><input id="phoneName" type="text" maxlength="40" placeholder="Mac" autocomplete="off" spellcheck="false" style="flex:1"></div>
+        <div id="phonePair" hidden><p class="sub">Open Decomp Buddy Remote on your iPhone, tap Pair, and point it at this code.</p><img id="phoneQr" alt="Pairing code for Decomp Buddy Remote" width="220" height="220"><p class="sub" id="phoneInfo" role="status" aria-live="polite"></p><button id="phoneForget" type="button">Forget Paired Phones</button></div>
+      </div>
+      <div id="kioskBox">
+        <label>Kiosk Mode</label>
+        <p class="sub">For an arcade cabinet or a shared computer. Decomp Buddy opens straight into Big Picture Mode, full screen, and leaving it or closing the window needs your PIN. Until then there's no Settings, no Remove Game, no Set Up and no web links. Turning it on locks the app right away.</p>
+        <div class="row"><input id="kioskPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="New PIN (4 to 8 digits)" aria-label="New PIN"><input id="kioskPin2" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="The same PIN again" aria-label="New PIN Again"><button id="kioskSave" type="button">Save PIN</button></div>
+        <label class="check" style="margin-top:8px"><input id="kioskOn" type="checkbox"> Start In Kiosk Mode</label>
+        <div class="row" style="margin-top:6px"><span class="sub" id="kioskState" style="flex:1" role="status" aria-live="polite"></span><button id="kioskOff" type="button" hidden>Turn Off Kiosk Mode</button></div>
+      </div>
+    </div>
+    <div class="settings-body setTab" role="tabpanel" id="setTab-privacy" aria-labelledby="setTabBtn-privacy" data-settab="privacy" hidden>
       <div>
         <label class="check"><input id="countSetups" type="checkbox"> Count My Set-Ups</label>
         <p class="sub">When a new game from the catalog finishes setting up, tell tanookistudios.com "+1 for this game" - just the game's name, nothing about you or your computer. Off means nothing is sent.</p>
@@ -762,96 +825,8 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
         <div><label for="startView">Open On</label><select id="startView" style="width:auto"><option value="browse">Browse Games</option><option value="library">Installed Games</option></select></div>
       </div>
       <div>
-        <label>Controller</label>
-        <p class="sub">A controller works on every screen: the D-pad or left stick moves, A presses, B goes back, LB and RB switch screens, and Start opens Big Picture Mode. On a Steam Deck, pressing A on a text box opens the on-screen keyboard.</p>
-        <div class="row"><label for="padLayout" style="margin:0">Button Layout</label><select id="padLayout" style="width:auto"><option value="xbox">Xbox Style (A Is The Bottom Button)</option><option value="nintendo">Nintendo Style (A And B Swapped, X And Y Swapped)</option></select></div>
-        <div class="srcList" id="padMapList" role="group" aria-label="Controller buttons"></div>
-        <div class="row"><span class="sub" id="padState" style="flex:1" role="status" aria-live="polite"></span><button id="padReset" type="button">Reset Buttons</button></div>
-        <p class="sub">Opens straight into the full-screen, controller-friendly Installed Games - handy on a TV or a Steam Deck. Starting Decomp Buddy with --couch does the same, and on a Steam Deck in Gaming Mode it's automatic.</p>
-        <div class="row"><span class="sub" id="steamSelfState" style="flex:1" role="status" aria-live="polite">Put Decomp Buddy itself in Steam, opening in Big Picture Mode - on a Steam Deck it becomes a tile in Gaming Mode.</span><button id="steamSelf" type="button">Add Decomp Buddy To Steam</button></div>
-      </div>
-      <div id="kioskBox">
-        <label>Kiosk Mode</label>
-        <p class="sub">For an arcade cabinet or a shared computer. Decomp Buddy opens straight into Big Picture Mode, full screen, and leaving it or closing the window needs your PIN. Until then there's no Settings, no Remove Game, no Set Up and no web links. Turning it on locks the app right away.</p>
-        <div class="row"><input id="kioskPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="New PIN (4 to 8 digits)" aria-label="New PIN"><input id="kioskPin2" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="The same PIN again" aria-label="New PIN Again"><button id="kioskSave" type="button">Save PIN</button></div>
-        <label class="check" style="margin-top:8px"><input id="kioskOn" type="checkbox"> Start In Kiosk Mode</label>
-        <div class="row" style="margin-top:6px"><span class="sub" id="kioskState" style="flex:1" role="status" aria-live="polite"></span><button id="kioskOff" type="button" hidden>Turn Off Kiosk Mode</button></div>
-      </div>
-      <div id="wineSection" hidden>
-        <label>Windows Games On This Mac (Experimental)</label>
-        <p class="sub">Some games only come as a Windows version. Wine can run many of those on a Mac: DirectX 9, DirectX 11 and OpenGL games often work; games that need Vulkan or DirectX 12 (most Xbox 360 recomps) usually don't. Each game gets its own Wine setup, so one can't break another. Uses Gcenx's macOS Wine builds from GitHub, checked against their published checksum.</p>
-        <div class="row"><span class="sub" id="wineState" style="flex:1" role="status" aria-live="polite"></span><button id="wineInstall" type="button">Set Up Wine</button><button id="wineCancel" type="button" hidden>Cancel</button><button id="wineRemove" type="button" hidden>Remove Wine</button></div>
-      </div>
-      <div>
-        <label>Game Updates</label>
-        <p class="sub">Decomp Buddy checks your installed games for new versions. A new version shows up as soon as it has passed the malware scan.</p>
-        <div class="row" style="flex-wrap:wrap;gap:12px">
-          <div><label for="updSchedule">Check For Updates</label><select id="updSchedule" style="width:auto"><option value="off">Only When I Open Decomp Buddy</option><option value="15m">Every 15 Minutes</option><option value="1h">Every Hour</option><option value="6h">Every 6 Hours</option><option value="daily">Once A Day</option></select></div>
-        </div>
-        <div><label for="keepVersions">Keep Old Versions (for Roll Back)</label><select id="keepVersions" style="width:auto"><option value="2">The Last 2 (Default)</option><option value="1">Just The Last One</option><option value="0">None (Saves The Most Space)</option></select></div>
-        <p class="sub">Each kept version is a whole copy of the game, so a big game can use gigabytes. Your saves are still backed up before every update either way. Old copies you already have can go from a game's More… → Free Up Space.</p>
-        <label class="check"><input id="updAuto" type="checkbox"> Install updates by themselves (your saves are backed up first; you can switch this per game in its More… panel)</label>
-        <label class="check"><input id="updBackground" type="checkbox"> Keep running in the background when I close the window (an icon stays in the menu bar or system tray)</label>
-        <label class="check"><input id="updLogin" type="checkbox"> Start with my computer, hidden, so updates keep coming</label>
-        <div class="row"><span class="sub" id="updState" style="flex:1" role="status" aria-live="polite"></span><button id="updNow" type="button">Check Now</button></div>
-      </div>
-      <div id="protonSection" hidden>
-        <label>Windows Games On This Computer</label>
-        <p class="sub">Some games only come as a Windows version. On Linux and Steam Deck, Decomp Buddy plays those through Proton (the same thing Steam uses for Windows games) or Wine. It uses the Proton builds Steam already has: in Steam, search your Library for "Proton" and install one if none is listed. Each game gets its own Windows setup, so one can't break another, and you can pick a different Proton per game in its More… panel.</p>
-        <p class="sub" id="protonState" role="status" aria-live="polite"></p>
-      </div>
-      <div>
-        <label>Save Sync</label>
-        <p class="sub">Keep saves in step between your computers through a folder your cloud drive already syncs (iCloud Drive, OneDrive, Dropbox, Google Drive). When a game closes, its saves are backed up and copied there; when another computer has a newer one, Installed Games offers it. Nothing goes to Tanooki Studios or anyone else.</p>
-        <div class="row"><span class="sub" id="syncState" style="flex:1" role="status" aria-live="polite"></span><span id="syncPicks"></span><button id="syncChoose" type="button">Choose Folder…</button><button id="syncOff" type="button" hidden>Turn Off</button></div>
-      </div>
-      <div>
-        <label>System Files (BIOS Vault)</label>
-        <p class="sub">Verified console system files kept once and filled in automatically whenever a game needs one. Only files that pass verification are stored (PlayStation SCPH dumps by MD5, the GBA BIOS by checksum).</p>
-        <div class="srcList" id="vaultList"></div>
-        <div class="row" style="margin-top:8px"><span class="sub" id="vaultState" style="flex:1"></span><button id="vaultAdd" type="button">Add System File…</button></div>
-      </div>
-      <div>
-        <label>Phone</label>
-        <p class="sub">Control Decomp Buddy from the Decomp Buddy Remote app on your iPhone: browse the catalog on the couch, install games to this computer, update them and start them. It only works on your home network, and only phones that scanned this code can connect. Nothing goes through the internet.</p>
-        <label class="check"><input id="phoneOn" type="checkbox"> Let My Phone Control Decomp Buddy</label>
-        <div class="row" style="margin-top:6px"><label for="phoneName" style="margin:0">Name On The Phone</label><input id="phoneName" type="text" maxlength="40" placeholder="Mac" autocomplete="off" spellcheck="false" style="flex:1"></div>
-        <div id="phonePair" hidden><p class="sub">Open Decomp Buddy Remote on your iPhone, tap Pair, and point it at this code.</p><img id="phoneQr" alt="Pairing code for Decomp Buddy Remote" width="220" height="220"><p class="sub" id="phoneInfo" role="status" aria-live="polite"></p><button id="phoneForget" type="button">Forget Paired Phones</button></div>
-      </div>
-      <div>
-        <label>Game File Library</label>
-        <p class="sub">Folders where you keep your own dumps. Decomp Buddy fingerprints every file once (header, serial, hashes) and, after Read Repos, fills in any Choose… it can match with confidence - a published hash, the disc serial, or the exact file name. Files are copied out, never moved.</p>
-        <div class="srcList" id="romFolderList"></div>
-        <div class="row" style="margin-top:8px"><span class="sub" id="romState" style="flex:1" role="status" aria-live="polite"></span><button id="romAdd" type="button">Add Folder…</button><button id="romScan" type="button">Scan Now</button><button id="romCancel" type="button" hidden>Stop</button></div>
-        <div class="row" style="margin-top:6px"><span class="sub" id="romFound" style="flex:1" role="status" aria-live="polite"></span><button id="romShow" type="button" hidden>Show Them</button></div>
-        <label class="check"><input id="romRescan" type="checkbox"> Rescan My Game Files When Decomp Buddy Opens</label>
-      </div>
-      <div>
-        <label>DAT Files</label>
-        <p class="sub">Optional. Add No-Intro or Redump DAT files and every game file you pick is also checked byte-for-byte against them ("Matches Redump: Final Fantasy VII (USA) (Disc 1)"). Nothing is ever blocked - a mismatch is a warning.</p>
-        <div class="srcList" id="datList"></div>
-        <div class="row" style="margin-top:8px"><span class="sub" id="datState" style="flex:1" role="status" aria-live="polite"></span><button id="datAdd" type="button">Add DAT File…</button></div>
-      </div>
-      <div>
-        <label>Catalog Sources</label>
-        <p class="sub">Where Browse Games gets its list. Built-in sites are parsed directly; shared sources come from the maintained list and update live; you can add your own GitHub user/org or a page listing repositories. Merged by repository, so nothing shows twice.</p>
-        <div class="srcList" id="srcList"></div>
-        <div class="addSrc" style="margin-top:8px">
-          <select id="srcType" aria-label="Source type"><option value="github-user">GitHub user / org</option><option value="list">Page or file with repo links</option></select>
-          <input id="srcValue" type="text" placeholder="e.g. Alexbeav, or https://…" autocomplete="off" spellcheck="false" aria-label="Source">
-          <button id="srcAdd" type="button">Add Source</button>
-        </div>
-      </div>
-      <div>
-        <label>App Updates</label>
-        <div class="row"><span class="sub" id="updateState" style="flex:1">Checked on launch.</span><button id="updateCheck" type="button">Check Now</button></div>
-      </div>
-      <div>
-        <label>Your Setup</label>
-        <div class="row"><span class="sub" style="flex:1">One file with your settings, pending finds, wishlist and library list - to move to another computer, or keep as a backup. AI keys and tokens are never included.</span><button id="exportSetup" type="button">Export Setup</button><button id="importSetup" type="button">Import Setup</button></div>
-        <div class="status" id="setupFileState" role="status" aria-live="polite"></div>
-        <div class="row" style="margin-top:8px"><span class="sub" style="flex:1">Back Up Everything makes one .zip with all of that plus a fresh copy of every game's saves, and each game's name, tags and play time. Restoring it on this or another computer puts saves back for games that are set up; the rest go in as soon as you set those games up. Saves here that are newer than the backup's are only replaced if you say so.</span><button id="backupMake" type="button">Back Up Everything…</button><button id="backupRestore" type="button">Restore From Backup…</button></div>
-        <div class="status" id="backupState" role="status" aria-live="polite"></div>
+        <label class="check"><input id="showAdultMods" type="checkbox" aria-describedby="showAdultModsHelp"> Show Adult Mods</label>
+        <p class="sub" id="showAdultModsHelp">Mods their makers or the mod site mark as adult (nudity, sexual content) are hidden in GameBanana and Thunderstore until you tick this.</p>
       </div>
       <div>
         <label>Log</label>
@@ -863,6 +838,54 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
 
   <section id="admin" class="view" data-view="admin" aria-label="Admin">
     <div><h1>Admin</h1><p class="sub">The shared <strong>Individual Finds</strong> list: repos found by hand that no catalog lists yet. Add one, Publish writes <code>finds.json</code> into the site, Deploy pushes the site live - everyone gets it on their next Browse refresh. Duplicates are impossible: the GitHub repo is the key.</p></div>
+      <details class="addGame" id="adminSettings"><summary>Admin Settings</summary>
+      <p class="sub">Only on this computer, never shown to players: the AI that plans projects without a published plan, and the lists the catalog is gathered from.</p>
+      <div class="settings-body">
+      <div>
+        <label for="provider">AI Provider</label>
+        <select id="provider"></select>
+        <p class="sub">Uses your own account. Decomp Buddy never sees or shares your key - it stays encrypted on this computer.</p>
+      </div>
+      <div id="baseUrlRow">
+        <label for="baseUrl">API Base URL</label>
+        <input id="baseUrl" type="text" placeholder="https://example.com/v1" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="keyRow">
+        <label for="apiKey">API Key</label>
+        <div class="row"><input id="apiKey" type="password" placeholder="Paste your key" autocomplete="off"><button id="saveKey" type="button">Save</button></div>
+        <p class="sub" id="keyState"></p>
+      </div>
+      <div>
+        <label for="model">Model</label>
+        <div class="row">
+          <select id="modelSelect" hidden aria-label="Model"></select>
+          <input id="model" type="text" placeholder="Hit Load Models, or type a model id" autocomplete="off" spellcheck="false">
+          <button id="loadModels" type="button">Load Models</button>
+        </div>
+        <p class="sub" id="modelState"></p>
+      </div>
+      <div id="appleBox" hidden>
+        <label>Apple Intelligence</label>
+        <p class="sub">For repos without a published plan when you have no AI key: Apple's model on this Mac writes the install steps. Free, private and offline, with no download. It reads the start of each README, so its steps are simpler than a full AI key's.</p>
+        <div class="row"><span class="sub" id="appleState" style="flex:1" role="status" aria-live="polite"></span><label class="check"><input id="appleEnable" type="checkbox"> Use When I Have No Key</label></div>
+      </div>
+      <div>
+        <label>Local Model (Optional)</label>
+        <p class="sub">For repos without a published plan when you have no AI key: a model running on this computer through <a href="#" data-ext="https://ollama.com/download">Ollama</a> (a separate free install). Slower than a key, free and offline. It has to plan a sample repo correctly before it can be switched on.</p>
+        <div class="row"><span class="sub" id="localState" style="flex:1" role="status" aria-live="polite">Checking for Ollama…</span><button id="localPull" type="button" hidden>Download Model</button><button id="localTest" type="button" hidden>Test It</button><label class="check" id="localEnableRow" hidden><input id="localEnable" type="checkbox"> Use When I Have No Key</label></div>
+      </div>
+      <div>
+        <label>Catalog Sources</label>
+        <p class="sub">Where Browse Games gets its list. Built-in sites are parsed directly; shared sources come from the maintained list and update live; you can add your own GitHub user/org or a page listing repositories. Merged by repository, so nothing shows twice.</p>
+        <div class="srcList" id="srcList"></div>
+        <div class="addSrc" style="margin-top:8px">
+          <select id="srcType" aria-label="Source type"><option value="github-user">GitHub user / org</option><option value="list">Page or file with repo links</option></select>
+          <input id="srcValue" type="text" placeholder="e.g. Alexbeav, or https://…" autocomplete="off" spellcheck="false" aria-label="Source">
+          <button id="srcAdd" type="button">Add Source</button>
+        </div>
+      </div>
+      </div>
+      </details>
     <div class="addGame">
       <div class="row"><label style="flex:1;margin:0">Published Plans <span class="sub" id="plansMeta"></span></label><button id="plansGen" class="primary" type="button">Generate Missing</button><button id="plansCancel" type="button" hidden>Cancel</button></div>
       <p class="sub">The AI's answer for each catalog entry, generated here with your key and published for everyone - so nobody else needs a key for anything in the catalog. Runs per platform the project builds for. Publish & Deploy pushes it live with finds and sources.</p>

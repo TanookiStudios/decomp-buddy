@@ -38,6 +38,9 @@ async function dialog(id, open, { opener = null, grabs = true } = {}) {
 }
 await refresh();
 for (const v of ["browse", "new", "foryou", "library", "setup", "settings"]) { showView(v); await wait(v === "browse" ? 2500 : 700); sweep(v); steps.push(v); }
+// Every Settings tab, not just the one that happens to be open.
+for (const b of document.querySelectorAll(".setTabs [data-settab]")) { settingsTab(b.dataset.settab); await wait(300); sweep(`settings: ${b.textContent}`); steps.push(`settings: ${b.textContent}`); }
+settingsTab("games");
 // Wave 1: the Free Up Space list, and Where Should This Go? on the simple Set Up screen (shown with 2+ game folders).
 showView("settings"); $("cleanFind").click(); await wait(1500); sweep("free up space"); steps.push("free up space");
 showView("setup"); setSimple(true); await wait(300); sweep("setup (simple)"); setSimple(false);

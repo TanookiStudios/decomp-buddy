@@ -1806,6 +1806,26 @@
   "You have some of the files these games need. Add the missing ones to a scanned folder and scan again.": "これらのゲームに必要なファイルの一部をお持ちです。足りないファイルをスキャン済みのフォルダーに追加して、もう一度スキャンしてください。",
   "Your files never leave this computer.": "ファイルがこのコンピューターの外に出ることはありません。",
   "Falling Snow": "雪を降らせる",
-  "Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.": "「雪景色」がオンのあいだ、アプリ全体に雪が降ります。クリックする場所を隠すことはなく、パソコンで視差効果を減らす設定にしていると止まります。"
+  "Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.": "「雪景色」がオンのあいだ、アプリ全体に雪が降ります。クリックする場所を隠すことはなく、パソコンで視差効果を減らす設定にしていると止まります。",
+  "Admin Settings": "管理者設定",
+  "Choose Another Folder…": "別のフォルダを選択…",
+  "Controllers And Devices": "コントローラーとデバイス",
+  "Everything you can change, grouped into tabs.": "変更できる項目をタブごとにまとめています。",
+  "Falling Hearts": "ハートを降らせる",
+  "Games And Folders": "ゲームとフォルダ",
+  "Halloween, winter or Valentine's Day colors over the whole app. Your accent color, if you chose one, stays on top.": "アプリ全体をハロウィン、冬、またはバレンタインデーの色にします。アクセントカラーを選んでいる場合は、そちらが優先されます。",
+  "Keep saves in step between your computers through a folder your cloud drive already syncs (iCloud Drive, OneDrive, Dropbox, Google Drive), or a folder on your NAS or a network drive. When a game closes, its saves are backed up and copied there; when another computer has a newer one, Installed Games offers it. Nothing goes to Tanooki Studios or anyone else.": "クラウドドライブがすでに同期しているフォルダ(iCloud Drive、OneDrive、Dropbox、Google Drive)、または NAS やネットワークドライブ上のフォルダを通じて、コンピューター間でセーブを同期します。ゲームが閉じるとセーブがバックアップされてそこにコピーされ、別のコンピューターにより新しいセーブがあるとインストール済みゲームで提供されます。Tanooki Studiosや他の誰にもデータは送信されません。",
+  "Look And Language": "外観と言語",
+  "Off. No cloud drive or NAS found on this computer - choose any synced folder, or a folder on your NAS.": "オフ。このコンピューターにクラウドドライブも NAS も見つかりません - 同期するフォルダか、NAS 上のフォルダを選択してください。",
+  "Off. Pick your cloud drive or NAS, or choose another folder:": "オフ。クラウドドライブか NAS を選ぶか、別のフォルダを選択してください:",
+  "Only on this computer, never shown to players: the AI that plans projects without a published plan, and the lists the catalog is gathered from.": "このコンピューターだけで使われ、プレイヤーには表示されません: 公開プランのないプロジェクトを計画する AI と、カタログの収集元のリスト。",
+  "Privacy And More": "プライバシーとその他",
+  "Saves And Backups": "セーブとバックアップ",
+  "Settings sections": "設定のセクション",
+  "Snow (or hearts, on Valentine's Day) drifts down over the app. It never covers anything you click, and it stops when your computer is set to reduce motion.": "アプリ全体に雪(バレンタインデーにはハート)が降ります。クリックする場所を隠すことはなく、パソコンで視差効果を減らす設定にしていると止まります。",
+  "Try Valentine's Day": "バレンタインデーを試す",
+  "Valentine's Day": "バレンタインデー",
+  "Valentine's Day Is Coming": "もうすぐバレンタインデーです",
+  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "バレンタインデーは、ハートが降る赤とピンクの Decomp Buddy にしませんか？ 設定 → 自分好みに → シーズン から、いつでも元に戻せます。"
  }
 }

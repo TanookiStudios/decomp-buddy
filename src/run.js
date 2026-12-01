@@ -61,7 +61,7 @@ export async function analyzeOne(url, { provider, log, planner = planFromContext
       log(`Published plan is for ${pub.tag}; this repo has moved on${provider ? " - asking the AI" : ""}.`);
       if (!provider) { planSource = "published-stale"; return pub.analysis; }
     }
-    if (!provider) throw new Error("No published plan for this repo yet. Suggest it from Browse so Maddie can add one, or add your own AI key in Settings.");
+    if (!provider) throw new Error("This project isn't in Decomp Buddy yet. Press Suggest A Decomp on Browse Games and we'll look at adding it.");
     const out = await planner(ctx, { provider, log, preferredTag, preferredAsset, target, hints });
     return out.games ? out : { redirect_repo: out.redirect_repo ?? null, games: [out] }; // canned single plans
   };

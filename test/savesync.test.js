@@ -53,3 +53,32 @@ test("a save made on another computer restores into this computer's folder", asy
   assert.equal(fs.readFileSync(path.join(macSaves, "file1.sav"), "utf8"), "from the PC");
   assert.ok(fs.readdirSync(path.join(macGame, "Saves Backup")).some((n) => /before-restore/.test(n)), "the Mac's old save was backed up first");
 });
+
+test("NAS: network drives from each system's own list, and nothing else", async () => {
+  const { parseNetworkMounts, onNetwork } = await import("../src/savesync.js");
+  const mac = `/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)
+//maddie@DiskStation._smb._tcp.local/Games on /Volumes/Games (smbfs, nodev, nosuid, mounted by maddie)
+nas.local:/volume1/saves on /Volumes/saves (nfs, nodev, nosuid, mounted by maddie)
+/dev/disk5s1 on /Volumes/USB Stick (msdos, local, nodev, nosuid, noowners)`;
+  assert.deepEqual(parseNetworkMounts(mac, "darwin").map((m) => m.path), ["/Volumes/Games", "/Volumes/saves"]);
+  assert.equal(parseNetworkMounts(mac, "darwin")[0].label, "NAS: Games");
+  const linux = `/dev/nvme0n1p2 / ext4 rw 0 0
+//nas/My\\040Saves /mnt/my\\040saves cifs rw 0 0
+nas:/export /mnt/nfs nfs4 rw 0 0
+tmpfs /tmp tmpfs rw 0 0`;
+  assert.deepEqual(parseNetworkMounts(linux, "linux").map((m) => m.path), ["/mnt/my saves", "/mnt/nfs"]);
+  const win = `New connections will be remembered.
+
+Status       Local     Remote                    Network
+-------------------------------------------------------------------------------
+OK           Z:        \\\\DISKSTATION\\Games         Microsoft Windows Network
+Unavailable  Y:        \\\\OLDNAS\\stuff             Microsoft Windows Network
+The command completed successfully.`;
+  assert.deepEqual(parseNetworkMounts(win, "win32").map((m) => m.path), ["Z:\\"]);
+  assert.deepEqual(parseNetworkMounts("", "darwin"), []);
+  const mounts = parseNetworkMounts(mac, "darwin");
+  assert.equal(onNetwork("/Volumes/Games/Decomp", mounts), true);
+  assert.equal(onNetwork("/Volumes/Games", mounts), true);
+  assert.equal(onNetwork("/Volumes/GamesExtra", mounts), false);
+  assert.equal(onNetwork("/Users/me/Dropbox", mounts), false);
+});

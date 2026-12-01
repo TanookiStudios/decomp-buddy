@@ -1728,6 +1728,26 @@
   "You have some of the files these games need. Add the missing ones to a scanned folder and scan again.": "你已有这些游戏所需的部分文件。把缺少的文件添加到已扫描的文件夹，然后再次扫描。",
   "Your files never leave this computer.": "你的文件绝不会离开这台电脑。",
   "Falling Snow": "飘雪",
-  "Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.": "开启「下雪」外观时，雪花会在应用上飘落。它不会挡住你要点击的任何东西，电脑设置为减少动态效果时会停止。"
+  "Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.": "开启「下雪」外观时，雪花会在应用上飘落。它不会挡住你要点击的任何东西，电脑设置为减少动态效果时会停止。",
+  "Admin Settings": "管理员设置",
+  "Choose Another Folder…": "选择其他文件夹…",
+  "Controllers And Devices": "手柄和设备",
+  "Everything you can change, grouped into tabs.": "所有可更改的内容，按标签页分组。",
+  "Falling Hearts": "飘爱心",
+  "Games And Folders": "游戏和文件夹",
+  "Halloween, winter or Valentine's Day colors over the whole app. Your accent color, if you chose one, stays on top.": "整个应用换上万圣节、冬季或情人节配色。如果你选了强调色，它仍会显示在最上层。",
+  "Keep saves in step between your computers through a folder your cloud drive already syncs (iCloud Drive, OneDrive, Dropbox, Google Drive), or a folder on your NAS or a network drive. When a game closes, its saves are backed up and copied there; when another computer has a newer one, Installed Games offers it. Nothing goes to Tanooki Studios or anyone else.": "通过你的云盘已同步的文件夹（iCloud Drive、OneDrive、Dropbox、Google Drive），或 NAS、网络驱动器上的文件夹，让各台电脑的存档保持同步。游戏关闭时，它的存档会被备份并复制到那里；当另一台电脑有更新的存档时，“已安装的游戏”会提示你。不会有任何数据发送给 Tanooki Studios 或其他任何人。",
+  "Look And Language": "外观和语言",
+  "Off. No cloud drive or NAS found on this computer - choose any synced folder, or a folder on your NAS.": "已关闭。这台电脑上没有找到云盘或 NAS——请选择任意已同步的文件夹，或 NAS 上的文件夹。",
+  "Off. Pick your cloud drive or NAS, or choose another folder:": "已关闭。请选择你的云盘或 NAS，或选择其他文件夹：",
+  "Only on this computer, never shown to players: the AI that plans projects without a published plan, and the lists the catalog is gathered from.": "仅在这台电脑上使用，从不向玩家显示：为没有公开方案的项目制定方案的 AI，以及汇集目录所用的列表。",
+  "Privacy And More": "隐私及其他",
+  "Saves And Backups": "存档和备份",
+  "Settings sections": "设置分区",
+  "Snow (or hearts, on Valentine's Day) drifts down over the app. It never covers anything you click, and it stops when your computer is set to reduce motion.": "雪花（情人节时是爱心）会在应用上飘落。它不会挡住你要点击的任何东西，电脑设置为减少动态效果时会停止。",
+  "Try Valentine's Day": "试试情人节风",
+  "Valentine's Day": "情人节",
+  "Valentine's Day Is Coming": "情人节快到了",
+  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "想在情人节让 Decomp Buddy 换上红粉配色，飘落爱心吗？你随时可以在“设置 → 打造你的专属风格 → 季节”中切换回去。"
  }
 }

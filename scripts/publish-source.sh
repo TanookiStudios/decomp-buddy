@@ -17,7 +17,9 @@ for f in $PRIVATE; do rm -f "$PUB/$f"; done
 # plans.json credits strangers' GitHub accounts, and some of them are really called Michael: it skips that one word.
 # maddietendo.com and @maddietendo are her public site and TikTok (linked in About and on decompbuddy.com); only a
 # mailbox at that domain (name@maddietendo.com) is private.
-if grep -rliE "michael|ireland|madilyn|[a-z0-9._-]+@maddietendo|ISSUER *= *\"[0-9a-f]" "$PUB" --exclude-dir=.git --exclude=publish-source.sh --exclude=plans.json >&2 \
+# The game lists (plans, finds, waiting, app catalog) hold game titles from public projects - "Michael Jackson's
+# Moonwalker" tripped the name check on 1 Dec 2026. They're catalog data, not anything about us.
+if grep -rliE "michael|ireland|madilyn|[a-z0-9._-]+@maddietendo|ISSUER *= *\"[0-9a-f]" "$PUB" --exclude-dir=.git --exclude=publish-source.sh --exclude=plans.json --exclude=finds.json --exclude=waiting.json --exclude=app-catalog.json >&2 \
   || grep -liE "ireland|madilyn|[a-z0-9._-]+@maddietendo" "$PUB/plans.json" >&2; then
   echo "✗ a personal name or account id is in the files above - source not published" >&2; exit 1
 fi

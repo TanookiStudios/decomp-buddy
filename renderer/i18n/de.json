@@ -1806,6 +1806,26 @@
   "You have some of the files these games need. Add the missing ones to a scanned folder and scan again.": "Du hast einige der Dateien, die diese Spiele brauchen. Füge die fehlenden zu einem gescannten Ordner hinzu und scanne erneut.",
   "Your files never leave this computer.": "Deine Dateien verlassen diesen Computer nie.",
   "Falling Snow": "Fallender Schnee",
-  "Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.": "Schnee rieselt über die App, solange „Verschneit“ an ist. Er verdeckt nie etwas, das du anklickst, und hört auf, wenn dein Computer auf „Bewegung reduzieren“ eingestellt ist."
+  "Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.": "Schnee rieselt über die App, solange „Verschneit“ an ist. Er verdeckt nie etwas, das du anklickst, und hört auf, wenn dein Computer auf „Bewegung reduzieren“ eingestellt ist.",
+  "Admin Settings": "Administrator-Einstellungen",
+  "Choose Another Folder…": "Anderen Ordner Wählen…",
+  "Controllers And Devices": "Controller Und Geräte",
+  "Everything you can change, grouped into tabs.": "Alles, was du ändern kannst, in Tabs gruppiert.",
+  "Falling Hearts": "Fallende Herzen",
+  "Games And Folders": "Spiele Und Ordner",
+  "Halloween, winter or Valentine's Day colors over the whole app. Your accent color, if you chose one, stays on top.": "Halloween-, Winter- oder Valentinstagsfarben für die ganze App. Deine Akzentfarbe, falls du eine gewählt hast, bleibt oben.",
+  "Keep saves in step between your computers through a folder your cloud drive already syncs (iCloud Drive, OneDrive, Dropbox, Google Drive), or a folder on your NAS or a network drive. When a game closes, its saves are backed up and copied there; when another computer has a newer one, Installed Games offers it. Nothing goes to Tanooki Studios or anyone else.": "Speicherdateien zwischen deinen Computern synchron halten durch einen Ordner, den dein Cloud-Laufwerk bereits synct (iCloud Drive, OneDrive, Dropbox, Google Drive), oder einen Ordner auf deinem NAS oder einem Netzlaufwerk. Wenn ein Spiel geschlossen wird, werden seine Speicherdateien gesichert und dorthin kopiert; wenn ein anderer Computer eine neuere Version hat, bietet Installierte Spiele sie an. Nichts geht an Tanooki Studios oder sonst jemanden.",
+  "Look And Language": "Aussehen Und Sprache",
+  "Off. No cloud drive or NAS found on this computer - choose any synced folder, or a folder on your NAS.": "Aus. Kein Cloud-Laufwerk und kein NAS auf diesem Computer gefunden – wähle einen beliebigen synchronisierten Ordner oder einen Ordner auf deinem NAS.",
+  "Off. Pick your cloud drive or NAS, or choose another folder:": "Aus. Wähle dein Cloud-Laufwerk oder NAS, oder einen anderen Ordner:",
+  "Only on this computer, never shown to players: the AI that plans projects without a published plan, and the lists the catalog is gathered from.": "Nur auf diesem Computer, nie für Spieler sichtbar: die KI, die Projekte ohne veröffentlichten Plan plant, und die Listen, aus denen der Katalog zusammengestellt wird.",
+  "Privacy And More": "Datenschutz Und Mehr",
+  "Saves And Backups": "Speicherdateien Und Backups",
+  "Settings sections": "Einstellungsbereiche",
+  "Snow (or hearts, on Valentine's Day) drifts down over the app. It never covers anything you click, and it stops when your computer is set to reduce motion.": "Schnee (oder am Valentinstag Herzen) rieselt über die App. Er verdeckt nie etwas, das du anklickst, und hört auf, wenn dein Computer auf „Bewegung reduzieren“ eingestellt ist.",
+  "Try Valentine's Day": "Valentinstag ausprobieren",
+  "Valentine's Day": "Valentinstag",
+  "Valentine's Day Is Coming": "Bald ist Valentinstag",
+  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "Möchtest du Decomp Buddy zum Valentinstag in Rot und Rosa, mit herabrieselnden Herzen? Du kannst jederzeit zurückwechseln unter Einstellungen → Nach Deinem Geschmack → Jahreszeit."
  }
 }

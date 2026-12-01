@@ -1806,6 +1806,26 @@
   "You have some of the files these games need. Add the missing ones to a scanned folder and scan again.": "Você tem alguns dos arquivos de que esses jogos precisam. Adicione os que faltam a uma pasta escaneada e escaneie de novo.",
   "Your files never leave this computer.": "Seus arquivos nunca saem deste computador.",
   "Falling Snow": "Neve Caindo",
-  "Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.": "A neve cai sobre o app enquanto o visual Nevado está ativo. Ela nunca cobre nada em que você clica e para quando o computador está configurado para reduzir o movimento."
+  "Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.": "A neve cai sobre o app enquanto o visual Nevado está ativo. Ela nunca cobre nada em que você clica e para quando o computador está configurado para reduzir o movimento.",
+  "Admin Settings": "Configurações De Admin",
+  "Choose Another Folder…": "Escolher Outra Pasta…",
+  "Controllers And Devices": "Controles E Dispositivos",
+  "Everything you can change, grouped into tabs.": "Tudo o que você pode mudar, organizado em abas.",
+  "Falling Hearts": "Corações Caindo",
+  "Games And Folders": "Jogos E Pastas",
+  "Halloween, winter or Valentine's Day colors over the whole app. Your accent color, if you chose one, stays on top.": "Cores de Halloween, de inverno ou do Dia de São Valentim em todo o app. Sua cor de destaque, se você escolheu uma, continua por cima.",
+  "Keep saves in step between your computers through a folder your cloud drive already syncs (iCloud Drive, OneDrive, Dropbox, Google Drive), or a folder on your NAS or a network drive. When a game closes, its saves are backed up and copied there; when another computer has a newer one, Installed Games offers it. Nothing goes to Tanooki Studios or anyone else.": "Mantenha saves em sincronia entre seus computadores através de uma pasta que seu serviço de nuvem já sincroniza (iCloud Drive, OneDrive, Dropbox, Google Drive), ou de uma pasta no seu NAS ou em uma unidade de rede. Quando um jogo fecha, seus saves são copiados para um backup e para lá; quando outro computador tem um mais recente, Jogos Instalados oferece. Nada vai para Tanooki Studios nem para mais ninguém.",
+  "Look And Language": "Visual E Idioma",
+  "Off. No cloud drive or NAS found on this computer - choose any synced folder, or a folder on your NAS.": "Desligado. Nenhuma unidade em nuvem ou NAS encontrada neste computador - escolha qualquer pasta sincronizada ou uma pasta no seu NAS.",
+  "Off. Pick your cloud drive or NAS, or choose another folder:": "Desligado. Escolha sua unidade em nuvem ou NAS, ou escolha outra pasta:",
+  "Only on this computer, never shown to players: the AI that plans projects without a published plan, and the lists the catalog is gathered from.": "Só neste computador, nunca mostrado aos jogadores: a IA que planeja projetos sem um plano publicado e as listas de onde o catálogo é reunido.",
+  "Privacy And More": "Privacidade E Mais",
+  "Saves And Backups": "Saves E Backups",
+  "Settings sections": "Seções das configurações",
+  "Snow (or hearts, on Valentine's Day) drifts down over the app. It never covers anything you click, and it stops when your computer is set to reduce motion.": "A neve (ou corações, no Dia de São Valentim) cai sobre o app. Ela nunca cobre nada em que você clica e para quando o computador está configurado para reduzir o movimento.",
+  "Try Valentine's Day": "Experimentar Dia de São Valentim",
+  "Valentine's Day": "Dia de São Valentim",
+  "Valentine's Day Is Coming": "O Dia de São Valentim Está Chegando",
+  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "Quer o Decomp Buddy em vermelho e rosa, com corações caindo, para o Dia de São Valentim? Você pode voltar quando quiser em Configurações → Do Seu Jeito → Temporada."
  }
 }

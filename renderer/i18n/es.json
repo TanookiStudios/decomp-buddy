@@ -1806,6 +1806,26 @@
   "You have some of the files these games need. Add the missing ones to a scanned folder and scan again.": "Tienes algunos de los archivos que necesitan estos juegos. Añade los que faltan a una carpeta escaneada y escanea de nuevo.",
   "Your files never leave this computer.": "Tus archivos nunca salen de esta computadora.",
   "Falling Snow": "Nieve Cayendo",
-  "Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.": "La nieve cae sobre la app mientras el aspecto Nevado está activo. Nunca tapa nada en lo que hagas clic y se detiene cuando tu equipo está configurado para reducir el movimiento."
+  "Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.": "La nieve cae sobre la app mientras el aspecto Nevado está activo. Nunca tapa nada en lo que hagas clic y se detiene cuando tu equipo está configurado para reducir el movimiento.",
+  "Admin Settings": "Ajustes De Administrador",
+  "Choose Another Folder…": "Elegir Otra Carpeta…",
+  "Controllers And Devices": "Controles Y Dispositivos",
+  "Everything you can change, grouped into tabs.": "Todo lo que puedes cambiar, agrupado en pestañas.",
+  "Falling Hearts": "Corazones Cayendo",
+  "Games And Folders": "Juegos Y Carpetas",
+  "Halloween, winter or Valentine's Day colors over the whole app. Your accent color, if you chose one, stays on top.": "Colores de Halloween, de invierno o de San Valentín en toda la app. Tu color de acento, si elegiste uno, se mantiene por encima.",
+  "Keep saves in step between your computers through a folder your cloud drive already syncs (iCloud Drive, OneDrive, Dropbox, Google Drive), or a folder on your NAS or a network drive. When a game closes, its saves are backed up and copied there; when another computer has a newer one, Installed Games offers it. Nothing goes to Tanooki Studios or anyone else.": "Mantén guardados en sincronía entre tus computadoras a través de una carpeta que tu unidad en la nube ya sincroniza (iCloud Drive, OneDrive, Dropbox, Google Drive), o de una carpeta en tu NAS o en una unidad de red. Cuando un juego se cierra, sus guardados se respaldan y se copian ahí; cuando otra computadora tiene uno más reciente, Juegos Instalados lo ofrece. Nada va a Tanooki Studios ni a nadie más.",
+  "Look And Language": "Aspecto E Idioma",
+  "Off. No cloud drive or NAS found on this computer - choose any synced folder, or a folder on your NAS.": "Apagado. No se encontró unidad en la nube ni NAS en esta computadora - elige cualquier carpeta sincronizada o una carpeta en tu NAS.",
+  "Off. Pick your cloud drive or NAS, or choose another folder:": "Apagado. Elige tu unidad en la nube o NAS, o elige otra carpeta:",
+  "Only on this computer, never shown to players: the AI that plans projects without a published plan, and the lists the catalog is gathered from.": "Solo en esta computadora, nunca se muestra a los jugadores: la IA que planifica proyectos sin un plan publicado y las listas de las que se reúne el catálogo.",
+  "Privacy And More": "Privacidad Y Más",
+  "Saves And Backups": "Guardados Y Respaldos",
+  "Settings sections": "Secciones de ajustes",
+  "Snow (or hearts, on Valentine's Day) drifts down over the app. It never covers anything you click, and it stops when your computer is set to reduce motion.": "La nieve (o corazones, en San Valentín) cae sobre la app. Nunca tapa nada en lo que hagas clic y se detiene cuando tu equipo está configurado para reducir el movimiento.",
+  "Try Valentine's Day": "Probar San Valentín",
+  "Valentine's Day": "San Valentín",
+  "Valentine's Day Is Coming": "Ya Llega San Valentín",
+  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "¿Quieres Decomp Buddy en rojo y rosa, con corazones cayendo, para San Valentín? Puedes volver cuando quieras en Ajustes → A Tu Manera → Temporada."
  }
 }

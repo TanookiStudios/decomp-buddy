@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { folderUsage, detectTarget, adoptManifest, checkFolder, shortcutFor, splitArgs, moveGame } from "../gametools.js";
-import { cloudCandidates, gameKey, listCloud, pushToCloud, newerFromElsewhere, mapSavePaths } from "../savesync.js";
+import { cloudCandidates, gameKey, listCloud, pushToCloud, newerFromElsewhere, mapSavePaths, parseNetworkMounts, onNetwork, SYNC_DIR } from "../savesync.js";
 import { learnSaves } from "../savelearn.js";
 import { newPhotos, photoDirs, copyPhotos } from "../photos.js";
 import { backupSaves, restoreSaves } from "../saves.js";
@@ -315,17 +315,30 @@ async function missingLinuxParts(exe, tail) {
 const MACHINE = () => { const s = loadSettings(); if (!s.deviceId) { s.deviceId = crypto.randomBytes(2).toString("hex"); saveSettings(s); } return `${process.platform === "darwin" ? "Mac" : process.platform === "win32" ? "PC" : "Linux"}-${s.deviceId}`; };
 const keyOf = (m) => gameKey(m.repo, m.plan?.game_title);
 const HOST_PLATFORM = process.platform === "win32" ? "windows" : process.platform === "darwin" ? "macos" : "linux";
-ipcMain.handle("sync:status", () => { const s = loadSettings(); return { dir: s.syncDir || null, candidates: cloudCandidates(), machine: MACHINE() }; });
+// NAS and network drives connected right now (empty if the system won't say, within 3 seconds).
+async function networkMounts() {
+  const [cmd, args] = process.platform === "darwin" ? ["/sbin/mount", []] : process.platform === "win32" ? ["net", ["use"]] : [null, null];
+  try { return parseNetworkMounts(cmd ? (await run(cmd, args, { timeout: 3000 })).stdout : fs.readFileSync("/proc/mounts", "utf8")); } catch { return []; }
+}
+ipcMain.handle("sync:status", async () => { const s = loadSettings(); return { dir: s.syncDir || null, network: !!s.syncNetwork, candidates: [...cloudCandidates(), ...(await networkMounts())], machine: MACHINE() }; });
 ipcMain.handle("sync:set", async (e, { dir, choose, off } = {}) => {
   const s = loadSettings();
-  if (off) s.syncDir = null;
-  else if (choose) { const r = await showOpen(e, { title: "A folder your cloud drive syncs", properties: ["openDirectory", "createDirectory"] }); if (r.canceled) return s.syncDir || null; s.syncDir = r.filePaths[0]; }
-  else if (dir && fs.existsSync(dir)) s.syncDir = dir;
+  if (off) { s.syncDir = null; s.syncNetwork = false; }
+  else {
+    if (choose) { const r = await showOpen(e, { title: "A folder your cloud drive syncs, or a folder on your NAS", properties: ["openDirectory", "createDirectory"] }); if (r.canceled) return s.syncDir || null; dir = r.filePaths[0]; }
+    if (!dir || !fs.existsSync(dir)) return s.syncDir || null;
+    s.syncDir = dir; s.syncNetwork = onNetwork(dir, await networkMounts());
+    // Made now, while the drive is certainly connected: a NAS folder is only written to when this is there (pushSaves).
+    try { fs.mkdirSync(path.join(dir, SYNC_DIR), { recursive: true }); } catch (err) { throw new Error(`Decomp Buddy can't write in that folder: ${err.message}`); }
+  }
   saveSettings(s); return s.syncDir || null;
 });
 // Back the saves up and copy that backup into the sync folder.
 export async function pushSaves(folder, { reason = "sync", log = () => {} } = {}) {
   const s = loadSettings(); if (!s.syncDir) return null;
+  // A NAS that isn't connected: its folder is missing (or an empty mount point). Never write onto this computer's own
+  // disk in its place; the saves stay backed up here and go up next time.
+  if (s.syncNetwork && !fs.existsSync(path.join(s.syncDir, SYNC_DIR))) { log("Your NAS or network drive isn't connected, so the saves stayed on this computer. They'll be copied next time."); return null; }
   const m = readM(folder); if (!targetIsHost(m.target || "windows")) return null;
   const sv = await savesOf(folder); if (!sv.paths.length) return null;
   const b = await backupSaves(folder, sv.paths, { reason, log }); if (!b) return null;

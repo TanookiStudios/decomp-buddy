@@ -1806,6 +1806,26 @@
   "You have some of the files these games need. Add the missing ones to a scanned folder and scan again.": "Vous avez certains des fichiers dont ces jeux ont besoin. Ajoutez ceux qui manquent à un dossier scanné et relancez un scan.",
   "Your files never leave this computer.": "Vos fichiers ne quittent jamais cet ordinateur.",
   "Falling Snow": "Chute de neige",
-  "Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.": "La neige tombe sur l'app quand le thème Enneigé est activé. Elle ne cache jamais ce sur quoi vous cliquez et s'arrête si votre ordinateur est réglé pour réduire les animations."
+  "Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.": "La neige tombe sur l'app quand le thème Enneigé est activé. Elle ne cache jamais ce sur quoi vous cliquez et s'arrête si votre ordinateur est réglé pour réduire les animations.",
+  "Admin Settings": "Paramètres Admin",
+  "Choose Another Folder…": "Choisir Un Autre Dossier…",
+  "Controllers And Devices": "Manettes Et Appareils",
+  "Everything you can change, grouped into tabs.": "Tout ce que vous pouvez modifier, regroupé en onglets.",
+  "Falling Hearts": "Chute de cœurs",
+  "Games And Folders": "Jeux Et Dossiers",
+  "Halloween, winter or Valentine's Day colors over the whole app. Your accent color, if you chose one, stays on top.": "Des couleurs d'Halloween, d'hiver ou de la Saint-Valentin sur toute l'application. Votre couleur d'accent, si vous en avez choisi une, reste prioritaire.",
+  "Keep saves in step between your computers through a folder your cloud drive already syncs (iCloud Drive, OneDrive, Dropbox, Google Drive), or a folder on your NAS or a network drive. When a game closes, its saves are backed up and copied there; when another computer has a newer one, Installed Games offers it. Nothing goes to Tanooki Studios or anyone else.": "Gardez les sauvegardes synchronisées entre vos ordinateurs via un dossier que votre cloud synchronise déjà (iCloud Drive, OneDrive, Dropbox, Google Drive), ou un dossier sur votre NAS ou un lecteur réseau. Quand un jeu se ferme, ses sauvegardes sont copiées en lieu sûr puis là-bas ; quand un autre ordinateur en a une plus récente, Jeux Installés la propose. Rien ne va à Tanooki Studios ni à personne d'autre.",
+  "Look And Language": "Apparence Et Langue",
+  "Off. No cloud drive or NAS found on this computer - choose any synced folder, or a folder on your NAS.": "Arrêt. Aucun cloud ni NAS trouvé sur cet ordinateur - choisissez n'importe quel dossier synchronisé, ou un dossier sur votre NAS.",
+  "Off. Pick your cloud drive or NAS, or choose another folder:": "Arrêt. Choisissez votre cloud ou votre NAS, ou un autre dossier :",
+  "Only on this computer, never shown to players: the AI that plans projects without a published plan, and the lists the catalog is gathered from.": "Uniquement sur cet ordinateur, jamais montré aux joueurs : l'IA qui planifie les projets sans plan publié, et les listes à partir desquelles le catalogue est constitué.",
+  "Privacy And More": "Confidentialité Et Plus",
+  "Saves And Backups": "Sauvegardes Et Copies De Sécurité",
+  "Settings sections": "Sections des paramètres",
+  "Snow (or hearts, on Valentine's Day) drifts down over the app. It never covers anything you click, and it stops when your computer is set to reduce motion.": "La neige (ou des cœurs, à la Saint-Valentin) tombe sur l'app. Elle ne cache jamais ce sur quoi vous cliquez et s'arrête si votre ordinateur est réglé pour réduire les animations.",
+  "Try Valentine's Day": "Essayer Saint-Valentin",
+  "Valentine's Day": "Saint-Valentin",
+  "Valentine's Day Is Coming": "La Saint-Valentin approche",
+  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "Envie de Decomp Buddy en rouge et rose, avec des cœurs qui tombent, pour la Saint-Valentin ? Vous pouvez revenir en arrière à tout moment dans Paramètres → À Votre Goût → Saison."
  }
 }

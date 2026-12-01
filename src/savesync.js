@@ -25,6 +25,21 @@ export function cloudCandidates({ home = os.homedir(), env = process.env, platfo
   return out;
 }
 
+// NAS and network drives that are connected right now, from the system's own list of mounts:
+// macOS `mount`, Linux /proc/mounts, Windows `net use`. Pure, so it can be tested with sample text.
+const NET_FS = /^(smbfs|afpfs|nfs|nfs4|cifs|smb3|webdav|davfs|fuse\.sshfs)$/;
+export function parseNetworkMounts(text, platform = process.platform) {
+  const out = [], add = (label, p) => { if (p && !out.some((o) => o.path === p)) out.push({ label, path: p, network: true }); };
+  for (const line of String(text || "").split(/\r?\n/)) {
+    if (platform === "darwin") { const m = line.match(/^\S+ on (.+?) \(([a-z0-9]+)[,)]/); if (m && NET_FS.test(m[2])) add(`NAS: ${path.basename(m[1])}`, m[1]); }
+    else if (platform === "win32") { const m = line.match(/^\s*(?:OK|Disconnected|Unavailable)?\s*([A-Z]:)\s+(\\\\\S+)/i); if (m && /^\s*OK/i.test(line)) add(`NAS: ${m[1]} (${m[2]})`, `${m[1].toUpperCase()}\\`); }
+    else { const f = line.split(" "); if (f.length > 2 && NET_FS.test(f[2])) { const p = f[1].replace(/\\040/g, " "); add(`NAS: ${path.basename(p) || p}`, p); } }
+  }
+  return out;
+}
+// Is this folder on one of those network mounts?
+export const onNetwork = (dir, mounts) => mounts.some((m) => dir === m.path || dir.startsWith(m.path.endsWith(path.sep) ? m.path : m.path + path.sep));
+
 // One folder per game: repo, plus the game's title for one-repo-many-games collections.
 export const gameKey = (repo, title) => String(repo || "").toLowerCase().replace(/[^a-z0-9._-]+/g, "_") + (title ? `__${String(title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}` : "");
 export const cloudDir = (syncRoot, key) => path.join(syncRoot, SYNC_DIR, key);

@@ -304,7 +304,7 @@ $("libAdopt").onclick = async () => {
 // ---- Settings → Save Sync
 async function renderSyncSettings() {
   const st = await window.buddy.syncStatus();
-  $("syncState").textContent = st.dir ? `On: ${st.dir} (this computer is ${st.machine}).` : st.candidates.length ? "Off. Pick your cloud drive:" : "Off. No cloud drive found on this computer - choose any synced folder.";
+  $("syncState").textContent = st.dir ? `On: ${st.dir} (this computer is ${st.machine}).` : st.candidates.length ? "Off. Pick your cloud drive or NAS, or choose another folder:" : "Off. No cloud drive or NAS found on this computer - choose any synced folder, or a folder on your NAS.";
   $("syncOff").hidden = !st.dir;
   $("syncPicks").innerHTML = st.dir ? "" : st.candidates.map((c) => `<button type="button" data-syncdir="${esc(c.path)}" title="${esc(c.path)}">${esc(c.label)}</button>`).join("");
   $("syncPicks").querySelectorAll("[data-syncdir]").forEach((b) => (b.onclick = async () => { await window.buddy.syncSet({ dir: b.dataset.syncdir }); renderSyncSettings(); }));

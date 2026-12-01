@@ -18,6 +18,21 @@ function setSimple(on) {
   renderLibFolders();
 }
 
+// Settings tabs: click, or the arrow keys / Home / End on the tab row. The last one picked stays picked next time.
+function settingsTab(key, focus = false) {
+  const btn = document.querySelector(`.setTabs [data-settab="${key}"]`); if (!btn) return;
+  document.querySelectorAll(".setTabs [data-settab]").forEach((b) => { const on = b === btn; b.setAttribute("aria-selected", on); });
+  document.querySelectorAll(".setTab").forEach((p) => (p.hidden = p.dataset.settab !== key));
+  if (focus) btn.focus();
+  try { localStorage.setItem("settingsTab", key); } catch {}
+}
+document.querySelector(".setTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-settab]"); if (b) settingsTab(b.dataset.settab); });
+document.querySelector(".setTabs").addEventListener("keydown", (e) => {
+  const tabs = [...document.querySelectorAll(".setTabs [data-settab]")], i = tabs.indexOf(document.activeElement); if (i < 0) return;
+  const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: tabs.length - 1 }[e.key]; if (to === undefined) return;
+  e.preventDefault(); settingsTab(tabs[(to + tabs.length) % tabs.length].dataset.settab, true);
+});
+try { const t = localStorage.getItem("settingsTab"); if (t) settingsTab(t); } catch {}
 function showView(name) {
   document.querySelectorAll("main > section.view").forEach((v) => v.classList.toggle("active", v.dataset.view === name));
   document.querySelectorAll("nav.side button[data-nav]").forEach((b) => b.classList.toggle("active", b.dataset.nav === name));

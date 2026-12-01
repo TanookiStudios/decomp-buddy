@@ -28,5 +28,8 @@ test("seasonal looks are offered in season only, once per season", () => {
   assert.deepEqual(on(2026, 12, 24), { id: "snowy", key: "snowy-2026" });
   assert.deepEqual(on(2027, 1, 15), { id: "snowy", key: "snowy-2026" }); // the same winter: not asked again
   assert.equal(on(2027, 1, 16), null);
+  assert.deepEqual(on(2027, 2, 1), { id: "valentine", key: "valentine-2027" });
+  assert.deepEqual(on(2027, 2, 14), { id: "valentine", key: "valentine-2027" });
+  assert.equal(on(2027, 2, 15), null);
   assert.equal(on(2026, 7, 4), null);
 });

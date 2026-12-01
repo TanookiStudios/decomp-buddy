@@ -10,7 +10,7 @@ export const LAYOUTS = ["grid", "list", "compact"];
 // Reading font: "" is the app's own; "dyslexic" is OpenDyslexic (renderer/fonts, SIL Open Font License).
 export const FONTS = ["", "dyslexic"];
 // Seasonal looks: color presets over the house colors. Only ever switched on by the player.
-export const SEASONS = ["", "spooky", "snowy"];
+export const SEASONS = ["", "spooky", "snowy", "valentine"];
 
 const extOf = (name) => String(name).toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || "";
 // A stored name: letters, digits, - and _, then one allowed extension - never a path.
@@ -25,17 +25,18 @@ export function cleanLook(l = {}) {
     layout: LAYOUTS.includes(l.layout) ? l.layout : "grid", cardSize: Math.round(num(l.cardSize, 100, 240, 150)),
     font: FONTS.includes(l.font) ? l.font : "", season: SEASONS.includes(l.season) ? l.season : "",
     mascot: l.mascot !== false, startSound: !!l.startSound, // Mascot Moments on, Startup Sound off, to start
-    snow: l.snow !== false, // Falling Snow: on with the Snowy look until switched off
+    snow: l.snow !== false, // Falling Snow / Falling Hearts: on with the Snowy or Valentine's Day look until switched off
   };
 }
 
 // The seasonal look that's in season on a day, and the key its one-time card is remembered by:
-// Spooky through October, Snowy from December 1 to January 15 (keyed by December's year).
+// Spooky through October, Snowy from December 1 to January 15 (keyed by December's year), Valentine's Day February 1-14.
 export function seasonFor(d = new Date()) {
   const m = d.getMonth() + 1, day = d.getDate(), y = d.getFullYear();
   if (m === 10) return { id: "spooky", key: `spooky-${y}` };
   if (m === 12) return { id: "snowy", key: `snowy-${y}` };
   if (m === 1 && day <= 15) return { id: "snowy", key: `snowy-${y - 1}` };
+  if (m === 2 && day <= 14) return { id: "valentine", key: `valentine-${y}` };
   return null;
 }
 

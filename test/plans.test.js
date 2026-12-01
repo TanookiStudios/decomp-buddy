@@ -28,7 +28,7 @@ test("analyzeOne: a published plan means no AI and no key; without either it say
   // Plan names an asset the repo no longer has and there's no AI to re-plan: use it anyway, but say it's older.
   const stale = await analyzeOne("https://github.com/mchughalex/skate3recomp", { log: () => {}, published, fetchContext: async () => ({ releases: [{ tag_name: "v3", assets: [{ name: "Skate3Recomp-Windows-v3.zip" }] }] }) });
   assert.equal(stale[0].planSource, "published-stale");
-  await assert.rejects(analyzeOne("https://github.com/mchughalex/skate3recomp", { log: () => {}, published: { plans: {} }, fetchContext }), /No published plan/);
+  await assert.rejects(analyzeOne("https://github.com/mchughalex/skate3recomp", { log: () => {}, published: { plans: {} }, fetchContext }), /isn.t in Decomp Buddy yet. Press Suggest A Decomp/);
   // Listed, but not for this computer: it says so and names the ones it does run on.
   await assert.rejects(analyzeOne("https://github.com/mchughalex/skate3recomp", { log: () => {}, published, fetchContext, target: "macos-arm64" }), /no Mac \(Apple Silicon\) version.*Windows PC/);
 });

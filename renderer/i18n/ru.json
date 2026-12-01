@@ -1728,6 +1728,26 @@
   "You have some of the files these games need. Add the missing ones to a scanned folder and scan again.": "У вас есть часть файлов, нужных этим играм. Добавьте недостающие в просканированную папку и просканируйте снова.",
   "Your files never leave this computer.": "Ваши файлы никогда не покидают этот компьютер.",
   "Falling Snow": "Падающий снег",
-  "Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.": "Пока включено оформление «Снежный», над приложением падает снег. Он никогда не закрывает то, на что вы нажимаете, и останавливается, если на компьютере включено уменьшение движения."
+  "Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.": "Пока включено оформление «Снежный», над приложением падает снег. Он никогда не закрывает то, на что вы нажимаете, и останавливается, если на компьютере включено уменьшение движения.",
+  "Admin Settings": "Настройки админа",
+  "Choose Another Folder…": "Выбрать другую папку…",
+  "Controllers And Devices": "Геймпады и устройства",
+  "Everything you can change, grouped into tabs.": "Всё, что можно изменить, разложено по вкладкам.",
+  "Falling Hearts": "Падающие сердца",
+  "Games And Folders": "Игры и папки",
+  "Halloween, winter or Valentine's Day colors over the whole app. Your accent color, if you chose one, stays on top.": "Цвета Хеллоуина, зимы или Дня святого Валентина по всему приложению. Ваш цвет акцента, если вы его выбрали, остаётся сверху.",
+  "Keep saves in step between your computers through a folder your cloud drive already syncs (iCloud Drive, OneDrive, Dropbox, Google Drive), or a folder on your NAS or a network drive. When a game closes, its saves are backed up and copied there; when another computer has a newer one, Installed Games offers it. Nothing goes to Tanooki Studios or anyone else.": "Синхронизируйте сохранения между компьютерами через папку, которую уже синхронизирует ваше облачное хранилище (iCloud Drive, OneDrive, Dropbox, Google Drive), или папку на вашем NAS или сетевом диске. При закрытии игры её сохранения попадают в резервную копию и копируются туда, а если на другом компьютере есть более новое, «Установленные игры» предложат его. Ничего не уходит в Tanooki Studios или кому-либо ещё.",
+  "Look And Language": "Оформление и язык",
+  "Off. No cloud drive or NAS found on this computer - choose any synced folder, or a folder on your NAS.": "Выкл. На этом компьютере не найдено ни облачного диска, ни NAS: выберите любую синхронизируемую папку или папку на вашем NAS.",
+  "Off. Pick your cloud drive or NAS, or choose another folder:": "Выкл. Выберите своё облачное хранилище или NAS либо другую папку:",
+  "Only on this computer, never shown to players: the AI that plans projects without a published plan, and the lists the catalog is gathered from.": "Только на этом компьютере и никогда не показывается игрокам: ИИ, который планирует проекты без опубликованного плана, и списки, из которых собирается каталог.",
+  "Privacy And More": "Конфиденциальность и другое",
+  "Saves And Backups": "Сохранения и резервные копии",
+  "Settings sections": "Разделы настроек",
+  "Snow (or hearts, on Valentine's Day) drifts down over the app. It never covers anything you click, and it stops when your computer is set to reduce motion.": "Над приложением падает снег (а в День святого Валентина — сердца). Он никогда не закрывает то, на что вы нажимаете, и останавливается, если на компьютере включено уменьшение движения.",
+  "Try Valentine's Day": "Попробовать «День святого Валентина»",
+  "Valentine's Day": "День святого Валентина",
+  "Valentine's Day Is Coming": "Скоро День святого Валентина",
+  "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.": "Хотите, чтобы Decomp Buddy на День святого Валентина был в красных и розовых тонах, с падающими сердцами? Вернуть как было можно в любой момент: «Настройки» → «Сделайте это своим» → «Сезон»."
  }
 }
