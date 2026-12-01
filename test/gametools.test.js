@@ -89,3 +89,31 @@ test("Move To Another Folder: same drive, another drive, and a failed copy never
   try { await assert.rejects(moveGame(c, path.join(root, "drive3"), () => {}, { rename: exdev }), /Nothing was moved/); } finally { fs.promises.cp = realCp; }
   assert.ok(fs.existsSync(path.join(c, "saves", "slot1.sav")) && !fs.existsSync(path.join(root, "drive3", "Game C")));
 });
+
+test("preferFastGpu: sets High Performance for a program once, and never overrides the player's own choice", async () => {
+  const { preferFastGpu, GPU_KEY } = await import("../src/gametools.js");
+  assert.equal(GPU_KEY, "HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences");
+  const calls = [], exe = "C:\\Games\\Zelda\\soh.exe";
+  const none = async (cmd, args) => { calls.push(args); if (args[0] === "query") throw new Error("value not found"); };
+  assert.equal(await preferFastGpu(exe, none), true);
+  assert.deepEqual(calls.at(-1), ["add", GPU_KEY, "/v", exe, "/t", "REG_SZ", "/d", "GpuPreference=2;", "/f"]);
+  calls.length = 0;
+  assert.equal(await preferFastGpu(exe, async (cmd, args) => { calls.push(args); }), false, "already chosen: left alone");
+  assert.deepEqual(calls.map((a) => a[0]), ["query"]);
+});
+
+test("a game folder must be a real folder, not a file or one game's own folder", async () => {
+  const { checkGameFolder, gameFolders } = await import("../src/gametools.js");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "db-gf-"));
+  fs.mkdirSync(path.join(root, "Games", "Mario - N64"), { recursive: true });
+  fs.writeFileSync(path.join(root, "Games", "Mario - N64", "decomp-buddy.json"), "{}");
+  fs.writeFileSync(path.join(root, "file.txt"), "x");
+  assert.equal(checkGameFolder(path.join(root, "Games")), null);
+  assert.match(checkGameFolder(path.join(root, "Games", "Mario - N64")), /one game's own folder/);
+  assert.match(checkGameFolder(path.join(root, "file.txt")), /a file, not a folder/);
+  assert.match(checkGameFolder(path.join(root, "nope")), /isn't there/);
+  assert.equal(checkGameFolder("relative/dir"), "Pick a folder.");
+  // The Install Folder first, each folder once.
+  assert.deepEqual(gameFolders(path.join(root, "A"), [path.join(root, "B"), path.join(root, "A") + "/", null]), [path.join(root, "A"), path.join(root, "B")]);
+  fs.rmSync(root, { recursive: true, force: true });
+});

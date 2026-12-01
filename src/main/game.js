@@ -6,10 +6,12 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { folderUsage, detectTarget, adoptManifest, checkFolder, shortcutFor, splitArgs, moveGame } from "../gametools.js";
 import { cloudCandidates, gameKey, listCloud, pushToCloud, newerFromElsewhere, mapSavePaths } from "../savesync.js";
+import { learnSaves } from "../savelearn.js";
+import { newPhotos, photoDirs, copyPhotos } from "../photos.js";
 import { backupSaves, restoreSaves } from "../saves.js";
 import { verifyPick } from "../verify.js";
 import { checkRuntimes, installRuntimes, RUNTIMES } from "../winruntimes.js";
-import { download, freeBytes } from "../setup.js";
+import { download, freeBytes, safeName } from "../setup.js";
 import { kiosk } from "./window.js";
 import { makePack, packSize } from "../offlinepack.js";
 import { applyPatchFile, patchedName, describePatch } from "../patch.js";
@@ -17,13 +19,20 @@ import { UPDATE_URL } from "../updates.js";
 import { readManifests, upgradeManifest, writeInstallHtml } from "../installhtml.js";
 import { targetIsHost } from "../targets.js";
 import { findExecutable, runningGames } from "./library.js";
-import { execFile } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { promisify } from "node:util";
 import { logHint, lacksExecBit } from "../doctor.js";
+import { parseLdd, missingFromLog, partsAdvice, packageQuery } from "../linuxlibs.js";
 import { moveRomsOut } from "../uninstall.js";
-import { reportBody, issueUrl } from "../bugreport.js";
+import { reportBody, issueUrl, crashFiles, crashZipName } from "../bugreport.js";
+import { launchLogs, tailText } from "../logs.js";
+import { findLeftovers } from "../cleanup.js";
+import { prefixName } from "../wine.js";
+import AdmZip from "adm-zip";
+import os from "node:os";
 import { savesOf } from "./files.js";
-import { logTo, loadSettings, saveSettings, libraryDirs, state, romKeepDir } from "./core.js";
+import { logTo, loadSettings, saveSettings, libraryDirs, state, romKeepDir, logFile, VERSION } from "./core.js";
+import { showOpen } from "./picker.js";
 
 const MANIFEST = "decomp-buddy.json";
 export const readM = (folder) => upgradeManifest(JSON.parse(fs.readFileSync(path.join(folder, MANIFEST), "utf8")));
@@ -100,7 +109,7 @@ ipcMain.handle("game:move", async (e, { folder }) => {
   if (state.busy) throw new Error("Wait for the set-up that's running to finish, then move it.");
   // Test harness: the folder comes from DECOMP_MOVE_TO instead of a dialog that would land on screen.
   const pick = process.env.DECOMP_HEADLESS ? { canceled: !process.env.DECOMP_MOVE_TO, filePaths: [process.env.DECOMP_MOVE_TO] }
-    : await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: "Move The Game To Which Folder?", buttonLabel: "Move Here", properties: ["openDirectory", "createDirectory"] });
+    : await showOpen(e, { title: "Move The Game To Which Folder?", buttonLabel: "Move Here", properties: ["openDirectory", "createDirectory"] });
   if (pick.canceled || !pick.filePaths[0]) return null;
   const dir = path.resolve(pick.filePaths[0]), name = m.displayName || m.plan?.game_title || path.basename(f);
   state.busy = true;
@@ -136,17 +145,43 @@ ipcMain.handle("game:setOptions", (_e, { folder, launchArgs }) => { stamp(librar
 
 // ---- Disk use + Free Up Space (to the Trash, never a hard delete)
 ipcMain.handle("game:usage", (_e, { folder }) => folderUsage(libraryFolder(folder)));
+// To the Trash. Test harness only: a throwaway "Trash" folder, so a smoke run never puts anything in the real one.
+async function trash(p) {
+  if (!(process.env.DECOMP_HEADLESS && process.env.DECOMP_TRASH_DIR)) return shell.trashItem(p);
+  const dir = process.env.DECOMP_TRASH_DIR; fs.mkdirSync(dir, { recursive: true });
+  fs.renameSync(p, path.join(dir, `${Date.now()}-${crypto.randomBytes(3).toString("hex")}-${path.basename(p)}`));
+}
 ipcMain.handle("game:reclaim", async (e, { folder, kinds }) => {
   const f = libraryFolder(folder);
   const u = folderUsage(f); let freed = 0; const failed = [];
   for (const r of u.reclaim.filter((x) => kinds.includes(x.kind))) {
     for (const p of r.paths) {
       if (!path.resolve(p).startsWith(f + path.sep)) continue;
-      try { await shell.trashItem(p); } catch (err) { failed.push(`${path.basename(p)}: ${err.message}`); continue; }
+      try { await trash(p); } catch (err) { failed.push(`${path.basename(p)}: ${err.message}`); continue; }
     }
     freed += r.bytes;
   }
   logTo(e.sender, `Free Up Space (${path.basename(f)}): moved ${kinds.join(", ")} to the Trash${failed.length ? `; couldn't move ${failed.join("; ")}` : ""}.`);
+  return { freed, failed };
+});
+// Settings → Free Up Space: the same, across every game and Decomp Buddy's own folders (src/cleanup.js). The list is
+// worked out again here, so only paths it lists can go - never one the page names.
+function leftovers() {
+  const s = loadSettings(), userData = app.getPath("userData"), prefixes = path.join(userData, "wine", "prefixes");
+  const games = libraryDirs(s).flatMap((dir) => readManifests(dir).map((m) => ({ folder: path.join(dir, m.folder), title: m.displayName || m.plan?.game_title || m.folder })));
+  const unplugged = (s.libraryFolders || []).some((d) => !fs.existsSync(d));
+  return findLeftovers({ games, running: [...runningGames], userData, tmp: os.tmpdir(), prefixes: unplugged ? null : prefixes, livePrefixes: games.map((g) => path.join(prefixes, prefixName(g.folder))), appLog: logFile() });
+}
+ipcMain.handle("cleanup:list", () => leftovers().map(({ id, label, why, bytes, paths }) => ({ id, label, why, bytes, count: paths.length })));
+ipcMain.handle("cleanup:run", async (e, { ids }) => {
+  if (kiosk.locked) throw new Error("That is switched off in Kiosk Mode.");
+  const want = new Set(Array.isArray(ids) ? ids : []); let freed = 0; const failed = [], done = [];
+  for (const it of leftovers().filter((x) => want.has(x.id))) {
+    let ok = true;
+    for (const p of it.paths) try { await trash(p); } catch (err) { ok = false; failed.push(`${path.basename(p)}: ${err.message}`); }
+    if (ok) { freed += it.bytes; done.push(it.label); }
+  }
+  logTo(e.sender, `Free Up Space: moved to the Trash: ${done.join("; ") || "nothing"}${failed.length ? `. Couldn't move ${failed.join("; ")}` : ""}.`);
   return { freed, failed };
 });
 
@@ -160,7 +195,7 @@ function guesses(folder) {
     .map(({ g }) => ({ id: g.id, title: g.title, console: g.console, repo: `${g.owner}/${g.repo}` }));
 }
 ipcMain.handle("game:adoptPick", async (e) => {
-  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: "A game folder you set up yourself", properties: ["openDirectory"] });
+  const r = await showOpen(e, { title: "A game folder you set up yourself", properties: ["openDirectory"] });
   if (r.canceled) return null;
   const folder = r.filePaths[0];
   if (fs.existsSync(path.join(folder, MANIFEST))) throw new Error("Decomp Buddy already knows this folder - it's in Installed Games (add its parent under Settings → Library Folders if it isn't showing).");
@@ -209,14 +244,33 @@ ipcMain.handle("doctor:fix", async (e, { folder, what }) => {
 });
 
 // One-Click Bug Report (src/bugreport.js): the project's new-issue page, filled in, for the player to read and send.
-ipcMain.handle("bug:url", (_e, { folder, exit } = {}) => {
+ipcMain.handle("bug:url", (_e, { folder, exit, attach } = {}) => {
   const f = libraryFolder(folder), m = readM(f);
-  let tail = ""; try { tail = fs.readFileSync(path.join(f, "decomp-buddy-launch.log"), "utf8"); } catch {}
+  const tail = tailText(path.join(f, "decomp-buddy-launch.log"), 20_000);
   const title = m.displayName || m.plan?.game_title || path.basename(f);
-  const body = reportBody({ title, tag: m.release?.tag, platform: process.platform, arch: process.arch, appVersion: app.getVersion(), exit: exit ? String(exit).slice(0, 60) : null, tail, home: app.getPath("home") });
+  const body = reportBody({ title, tag: m.release?.tag, platform: process.platform, arch: process.arch, appVersion: app.getVersion(), exit: exit ? String(exit).slice(0, 60) : null, tail, home: app.getPath("home"), attach: attach ? path.basename(String(attach)).slice(0, 120) : null });
   const url = issueUrl(m.repoUrl, `${title} closes right away on ${{ darwin: "macOS", win32: "Windows", linux: "Linux" }[process.platform] || process.platform}`, body);
   if (!url) throw new Error("This game's project isn't on GitHub, GitLab or Codeberg, so there's no page to report it on.");
   return url;
+});
+
+// Collect Crash Report: the last five launch logs, the computer and versions, and the end of the app's log, every
+// file with home-folder paths turned into "~" (src/bugreport.js scrub). Saved to Downloads and shown in its folder.
+ipcMain.handle("bug:bundle", async (_e, { folder }) => {
+  const f = libraryFolder(folder), m = readM(f), title = m.displayName || m.plan?.game_title || path.basename(f);
+  const { computerInfo } = await import("./reports.js");
+  const files = crashFiles({
+    title, tag: m.release?.tag, target: m.target || "windows", home: app.getPath("home"),
+    launchLogs: launchLogs(path.join(f, "decomp-buddy-launch.log")).map((p) => ({ name: path.basename(p), text: tailText(p) })),
+    computer: await computerInfo().catch(() => ({})), appLog: tailText(logFile(), 300_000),
+    versions: { "Decomp Buddy": VERSION, Electron: process.versions.electron, System: `${{ darwin: "macOS", win32: "Windows", linux: "Linux" }[process.platform] || process.platform} ${os.release()} (${process.arch})` },
+  });
+  const dir = process.env.DECOMP_HEADLESS ? path.join(app.getPath("userData"), "crash-reports") : app.getPath("downloads"); // test runs: never in your Downloads
+  fs.mkdirSync(dir, { recursive: true });
+  const zip = new AdmZip(); for (const x of files) zip.addFile(x.name, Buffer.from(x.text, "utf8"));
+  const out = path.join(dir, crashZipName(title)); zip.writeZip(out);
+  if (!process.env.DECOMP_HEADLESS) shell.showItemInFolder(out);
+  return { file: out, name: path.basename(out), files: files.map((x) => x.name) };
 });
 
 // ---- Check Game: files still there, game files still the right ones, the program findable.
@@ -239,20 +293,33 @@ ipcMain.handle("game:check", async (e, { folder }) => {
   const quarantined = !!exe && here && process.platform === "darwin" && await run("xattr", ["-p", "com.apple.quarantine", exe]).then(() => true, () => false);
   const logPath = path.join(f, "decomp-buddy-launch.log");
   const tail = (() => { try { return fs.readFileSync(logPath, "utf8").split(/\r?\n/).filter(Boolean).slice(-8).join("\n"); } catch { return ""; } })();
-  const problems = r.missing.length + verified.filter((v) => v.status === "missing" || v.status === "mismatch").length + (exe ? 0 : 1) + (runtimes?.missing?.length || 0) + cantRun + quarantined;
+  const linuxParts = (process.platform === "linux" || process.env.DECOMP_FAKE_LDD) && exe && here ? await missingLinuxParts(exe, tail) : null;
+  const problems = r.missing.length + verified.filter((v) => v.status === "missing" || v.status === "mismatch").length + (exe ? 0 : 1) + (runtimes?.missing?.length || 0) + cantRun + quarantined + (linuxParts ? 1 : 0);
   log(`Check ${m.plan?.game_title}: ${problems ? `${problems} problem(s)` : "all good"}.`);
   return { missingFiles: r.missing, placed: verified, needed: r.needed, exe: exe ? path.relative(f, exe) : null, runtimes, adopted: !!m.adopted, tag: m.release?.tag || null, problems,
-    cantRun, quarantined, scanned: !!m.plan?.build?.scanned?.sha256, hint: logHint(tail), tail, logPath: tail ? logPath : null };
+    cantRun, quarantined, scanned: !!m.plan?.build?.scanned?.sha256, hint: logHint(tail), linuxParts, tail, logPath: tail ? logPath : null };
 });
+
+// Linux Parts Installer: the shared libraries the program can't find (ldd, run on the real system when we're a Flatpak,
+// plus what it printed last time) and the command that installs them, for the player to copy. Never runs sudo.
+async function missingLinuxParts(exe, tail) {
+  const flatpak = !!(process.env.FLATPAK_ID || process.env.DECOMP_FLATPAK), fake = process.env.DECOMP_FAKE_LDD; // test harness: ldd's output from a file
+  if (fake) return partsAdvice([...new Set([...parseLdd(fs.readFileSync(fake, "utf8")), ...missingFromLog(tail)])], fs.readFileSync(`${fake}.os-release`, "utf8"));
+  const ldd = await run(...(flatpak ? ["flatpak-spawn", ["--host", "ldd", exe]] : ["ldd", [exe]])).then((r) => r.stdout, (err) => err.stdout || "");
+  let osRelease = ""; try { osRelease = fs.readFileSync(flatpak ? "/run/host/os-release" : "/etc/os-release", "utf8"); } catch {}
+  const has = (pkg) => { const q = packageQuery(osRelease, pkg); if (!q) return false; const [c, a] = flatpak ? ["flatpak-spawn", ["--host", q[0], ...q[1]]] : q; return spawnSync(c, a, { stdio: "ignore", timeout: 15000 }).status === 0; };
+  return partsAdvice([...new Set([...parseLdd(ldd), ...missingFromLog(tail)])], osRelease, { has });
+}
 
 // ---- Save sync through a cloud folder
 const MACHINE = () => { const s = loadSettings(); if (!s.deviceId) { s.deviceId = crypto.randomBytes(2).toString("hex"); saveSettings(s); } return `${process.platform === "darwin" ? "Mac" : process.platform === "win32" ? "PC" : "Linux"}-${s.deviceId}`; };
 const keyOf = (m) => gameKey(m.repo, m.plan?.game_title);
+const HOST_PLATFORM = process.platform === "win32" ? "windows" : process.platform === "darwin" ? "macos" : "linux";
 ipcMain.handle("sync:status", () => { const s = loadSettings(); return { dir: s.syncDir || null, candidates: cloudCandidates(), machine: MACHINE() }; });
 ipcMain.handle("sync:set", async (e, { dir, choose, off } = {}) => {
   const s = loadSettings();
   if (off) s.syncDir = null;
-  else if (choose) { const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: "A folder your cloud drive syncs", properties: ["openDirectory", "createDirectory"] }); if (r.canceled) return s.syncDir || null; s.syncDir = r.filePaths[0]; }
+  else if (choose) { const r = await showOpen(e, { title: "A folder your cloud drive syncs", properties: ["openDirectory", "createDirectory"] }); if (r.canceled) return s.syncDir || null; s.syncDir = r.filePaths[0]; }
   else if (dir && fs.existsSync(dir)) s.syncDir = dir;
   saveSettings(s); return s.syncDir || null;
 });
@@ -267,6 +334,42 @@ export async function pushSaves(folder, { reason = "sync", log = () => {} } = {}
   log(`Saves copied to your sync folder: ${path.basename(up)}`);
   return up;
 }
+// After a play session: when the save folders aren't known (or hold nothing), learn them from what the
+// game just wrote. Then sync is on -> copy the saves up; off and never asked -> ask, once, in the app.
+export async function afterPlay(folder, sender, since) {
+  const log = (x) => logTo(sender, x);
+  const m = readM(folder); if (!targetIsHost(m.target || "windows")) return;
+  copySessionPhotos(folder, m, since, log);
+  const has = (sv) => sv.paths.some((p) => fs.existsSync(p.path));
+  let sv = await savesOf(folder);
+  if (!has(sv)) {
+    const found = learnSaves({ gameDir: folder, since, names: [m.plan?.game_title, m.displayName, m.repo, m.plan?.build?.executable, m.folder] });
+    if (found.length) { stamp(folder, { learnedSaves: found }); log(`Found where ${m.plan?.game_title || m.folder} keeps its saves: ${found.map((p) => p.path).join(", ")}`); sv = await savesOf(folder); }
+  }
+  if (!has(sv)) return;
+  const s = loadSettings();
+  if (s.syncDir) return pushSaves(folder, { reason: "after-play", log });
+  if (!s.syncAsked && !sender.isDestroyed()) sender.send("saves:found", { folder, title: m.displayName || m.plan?.game_title || m.folder });
+}
+// Photo Mode Folder (Settings, on to start): pictures the game saved while it ran are copied into
+// Pictures/Decomp Buddy/<Game>/. The count kept in the manifest shows the game page's Photos button.
+export const photosDir = (m) => path.join(process.env.DECOMP_HEADLESS && process.env.DECOMP_PICTURES_DIR || app.getPath("pictures"), "Decomp Buddy", safeName(m.displayName || m.plan?.game_title || m.folder));
+function copySessionPhotos(folder, m, since, log) {
+  if (loadSettings().copyPhotos === false) return;
+  try {
+    const names = [m.plan?.game_title, m.displayName, m.repo, m.plan?.build?.executable, m.folder];
+    const copied = copyPhotos(newPhotos(photoDirs({ gameDir: folder, names }), since), photosDir(m));
+    if (!copied.length) return;
+    stamp(folder, { photos: (m.photos || 0) + copied.length });
+    log(`Copied ${copied.length} new picture(s) to ${photosDir(m)} (the originals are where the game saved them).`);
+  } catch (err) { log(`Couldn't copy the game's pictures: ${err.message}`); }
+}
+ipcMain.handle("photos:open", async (_e, { folder }) => {
+  const dir = photosDir(readM(libraryFolder(folder)));
+  if (!fs.existsSync(dir)) throw new Error("No pictures yet. Take a screenshot in the game and they'll show up here after you play.");
+  if (!process.env.DECOMP_HEADLESS) await shell.openPath(dir); // the test harness never opens a window
+  return dir;
+});
 ipcMain.handle("sync:push", async (e, { folder }) => { const f = libraryFolder(folder); const up = await pushSaves(f, { log: (x) => logTo(e.sender, x) }); if (!up) throw new Error("Nothing to sync - no sync folder set, or no save files in the documented folders yet."); return { file: path.basename(up) }; });
 // Every installed game (playable here) with a newer save made on another computer.
 ipcMain.handle("sync:check", async () => {
@@ -282,8 +385,11 @@ ipcMain.handle("sync:check", async () => {
 ipcMain.handle("sync:pull", async (e, { folder, file }) => {
   const f = libraryFolder(folder); const s = loadSettings(); const m = readM(f);
   const ok = listCloud(s.syncDir, keyOf(m)).find((c) => c.file === file); if (!ok) throw new Error("That save isn't in the sync folder any more.");
-  const sv = await savesOf(f);
-  const r = await restoreSaves(f, file, { log: (x) => logTo(e.sender, x), mapTo: (rec) => mapSavePaths(rec, sv.paths) });
+  const sv = await savesOf(f), sameOS = ok.machine.split("-")[0] === MACHINE().split("-")[0];
+  let used = null;
+  const r = await restoreSaves(f, file, { log: (x) => logTo(e.sender, x), mapTo: (rec) => (used = mapSavePaths(rec, sv.paths, { gameDir: f, sameOS })) });
+  // Learned from the other computer: this one now knows where the game saves, too.
+  if (!sv.paths.length && used) stamp(f, { learnedSaves: used.map((p) => ({ platform: p.documented.startsWith("~") ? HOST_PLATFORM : "any", path: p.documented })) });
   // "Seen up to" is the pulled save's own time when that's later (clocks differ between computers).
   const now = new Date().toISOString();
   stamp(f, { saveSync: { at: ok.at && ok.at > now ? ok.at : now, pulled: path.basename(file) } });
@@ -304,7 +410,7 @@ ipcMain.handle("runtimes:fix", async (e, { folder } = {}) => {
 ipcMain.handle("pack:size", (_e, { folders }) => packSize(folders.map(libraryFolder)));
 ipcMain.handle("pack:make", async (e, { folders, includeApp, includeRuntimes }) => {
   const fs2 = folders.map(libraryFolder); if (!fs2.length) throw new Error("Tick at least one game.");
-  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: "Where should the Offline Pack go? (an SD card or USB stick is fine)", properties: ["openDirectory", "createDirectory"] });
+  const r = await showOpen(e, { title: "Where should the Offline Pack go? (an SD card or USB stick is fine)", properties: ["openDirectory", "createDirectory"] });
   if (r.canceled) return null;
   const dest = r.filePaths[0];
   const need = packSize(fs2) + (includeApp ? 130e6 : 0) + (includeRuntimes ? 200e6 : 0);
@@ -320,10 +426,9 @@ ipcMain.handle("pack:make", async (e, { folders, includeApp, includeRuntimes }) 
 // ---- ROM patches (IPS / BPS / UPS / PPF / APS / xdelta). The original is never changed.
 const PATCH_FILTERS = [{ name: "Patch", extensions: ["ips", "bps", "ups", "ppf", "aps", "rup", "bdf", "xdelta", "vcdiff", "delta"] }, { name: "All Files", extensions: ["*"] }];
 ipcMain.handle("patch:standalone", async (e) => {
-  const win = BrowserWindow.fromWebContents(e.sender);
-  const rom = await dialog.showOpenDialog(win, { title: "The ROM to patch (it isn't changed - a patched copy is made beside it)", properties: ["openFile"] });
+  const rom = await showOpen(e, { title: "The ROM to patch (it isn't changed - a patched copy is made beside it)", properties: ["openFile"] });
   if (rom.canceled) return null;
-  const p = await dialog.showOpenDialog(win, { title: "The patch", properties: ["openFile"], filters: PATCH_FILTERS });
+  const p = await showOpen(e, { title: "The patch", properties: ["openFile"], filters: PATCH_FILTERS });
   if (p.canceled) return null;
   const r = applyPatchFile(rom.filePaths[0], p.filePaths[0], patchedName(rom.filePaths[0]));
   logTo(e.sender, `Patched: ${r.out} (${describePatch(r, p.filePaths[0])})`);
@@ -332,7 +437,7 @@ ipcMain.handle("patch:standalone", async (e) => {
 // Set Up: patch the file picked for a game-file row, into staging, then verify the result for that row.
 ipcMain.handle("patch:pick", async (e, { path: file, gameFile, outDir }) => {
   if (!file || !fs.existsSync(file) || fs.statSync(file).isDirectory()) throw new Error("Choose the game file first, then patch it.");
-  const p = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: `Patch for ${gameFile?.label || "this file"}`, properties: ["openFile"], filters: PATCH_FILTERS });
+  const p = await showOpen(e, { title: `Patch for ${gameFile?.label || "this file"}`, properties: ["openFile"], filters: PATCH_FILTERS });
   if (p.canceled) return null;
   const s = loadSettings();
   const { outDirFor, currentTarget } = await import("./core.js");

@@ -144,3 +144,15 @@ export function setModEnabled(gameFolder, mods, name, enabled) {
   if (src.startsWith(modsDir(gameFolder))) fs.cpSync(src, dest, { recursive: true }); else fs.renameSync(src, dest);
   return true;
 }
+
+// Texture Packs tab: the hand-picked list kept on tanookistudios.com (DATA/texturepacks.json), shaped
+// { "<owner/repo>": [{ name, page, url?, by?, note? }] }. Only https links survive; we link and install from the
+// source and never host a pack ourselves.
+export const TEXTUREPACKS_URL = "https://tanookistudios.com/decomp-buddy/texturepacks.json";
+export function curatedPacks(doc, repo) {
+  const list = doc && typeof doc === "object" ? doc[String(repo || "").toLowerCase()] : null;
+  const https = (u) => typeof u === "string" && /^https:\/\/[^\s]+$/.test(u);
+  return (Array.isArray(list) ? list : []).filter((p) => p && typeof p.name === "string" && https(p.page) && (p.url === undefined || https(p.url)))
+    .map((p) => ({ name: p.name.slice(0, 120), page: p.page, url: p.url || null, by: typeof p.by === "string" ? p.by.slice(0, 80) : null, note: typeof p.note === "string" ? p.note.slice(0, 300) : null }));
+}
+

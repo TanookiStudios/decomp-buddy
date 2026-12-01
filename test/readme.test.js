@@ -16,3 +16,8 @@ test("markdown renders and screenshots are collected (badges excluded)", () => {
   assert.match(html, /<h1>Title<\/h1>/); assert.match(html, /<li>a<\/li>/);
   assert.deepEqual(imagesIn(md, { base: "https://github.com/o/r/blob/main/README.md" }), ["https://raw.githubusercontent.com/o/r/main/shots/1.png"]);
 });
+
+test("imagesIn: YouTube thumbnails aren't screenshots (they'd contact YouTube before Play)", () => {
+  const md = "[![Watch](https://img.youtube.com/vi/abcdefghijk/0.jpg)](https://youtu.be/abcdefghijk)\n![a](https://i.ytimg.com/vi/x/hq.jpg)\n![b](https://example.com/shot.png)";
+  assert.deepEqual(imagesIn(md), ["https://example.com/shot.png"]);
+});

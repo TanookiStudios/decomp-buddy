@@ -1,10 +1,20 @@
 {
-  "updatedAt": "2026-10-18T04:22:53.000Z",
+  "updatedAt": "2026-11-19T07:30:57.318Z",
   "sources": [
     {
       "type": "list",
       "value": "https://tanookistudios.com/decomp-buddy/gitlab.json",
       "label": "GitLab Finds"
+    },
+    {
+      "type": "list",
+      "value": "https://tanookistudios.com/decomp-buddy/magicbean.json",
+      "label": "git.magicbean.dev Finds"
+    },
+    {
+      "type": "list",
+      "value": "https://tanookistudios.com/decomp-buddy/notrexed.json",
+      "label": "git.notrexed.dev Finds"
     }
   ]
 }

@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Machine-translate renderer/i18n/en.json into the other languages with the configured model.
 // Every translation must keep its {0}-style placeholders; any that doesn't stays English.
-//   ANTHROPIC_API_KEY=… node scripts/i18n-translate.mjs [pt-BR es fr de ja]
+//   ANTHROPIC_API_KEY=… node scripts/i18n-translate.mjs [pt-BR es fr de ja it pl ko zh-CN ru]
 import fs from "node:fs";
 import { z } from "zod";
 import { askStructured } from "../src/plan.js";
 import { resolveProvider } from "../src/providers.js";
 
-const NAMES = { "pt-BR": "Brazilian Portuguese", es: "Spanish (neutral Latin American)", fr: "French", de: "German", ja: "Japanese" };
+const NAMES = { "pt-BR": "Brazilian Portuguese", es: "Spanish (neutral Latin American)", fr: "French", de: "German", ja: "Japanese", it: "Italian", pl: "Polish", ko: "Korean", "zh-CN": "Simplified Chinese (Mainland China)", ru: "Russian" };
 const langs = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(NAMES);
 const provider = resolveProvider(process.env.DECOMP_PROVIDER || "claude", { model: process.env.DECOMP_MODEL || "claude-haiku-5-5" });
 const en = Object.keys(JSON.parse(fs.readFileSync("renderer/i18n/en.json", "utf8")).strings);

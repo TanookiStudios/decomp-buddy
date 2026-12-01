@@ -24,3 +24,13 @@ test("each list follows its rule, and never lists a game that isn't playable yet
   const two = buildLists([g("Kart (Port A)", { facts: { completeness: "playable", features: { coop: 1, hd: 1 } } }), g("Kart", { facts: { completeness: "mostly", features: { coop: 1 } } })], now);
   assert.deepEqual(two["play-together"].map((x) => x.title), ["Kart (Port A)"]);
 });
+
+test("Hidden Gems: complete, scanned, not archived, under the median stars, and not mostly broken by reports", () => {
+  const h = (title, extra) => g(title, { id: title, stars: 1, scan: { at: "2026-01-01" }, facts: { completeness: "playable" }, ...extra });
+  const games = [h("Gem"), h("Mostly Gem", { facts: { completeness: "mostly" } }), ...Array.from({ length: 10 }, (_, i) => h(`Popular ${i}`, { stars: 500 })),
+    h("Unscanned", { scan: null }), h("Flagged", { scan: { at: "x", flagged: true } }), h("Archived", { facts: { completeness: "playable", archived: true } }),
+    h("Archived App", { facts: { completeness: "playable", health: { archived: true } } }), h("Partial", { facts: { completeness: "partial" } }), h("No Stars", { stars: null }), h("Broken")];
+  const l = buildLists(games, now, { reports: { broken: { "windows-x64": [1, 0, 3] }, gem: { deck: [0, 1, 1] } } });
+  assert.deepEqual(l["hidden-gems"].map((x) => x.title).sort(), ["Gem", "Mostly Gem"]);
+  assert.deepEqual(buildLists(games, now)["hidden-gems"].map((x) => x.title).sort(), ["Broken", "Gem", "Mostly Gem"]); // no reports: nothing held back
+});

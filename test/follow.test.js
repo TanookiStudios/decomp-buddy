@@ -101,3 +101,14 @@ test("nextStep follows a rolling release that keeps its tag and renames its file
   assert.equal(step.action, "advance"); assert.equal(step.asset.name, "3SX-6187364-windows.zip");
   assert.equal(nextStep(build, [{ tag: "rolling", assets: [{ name: "Unrelated.7z" }] }], { owner: "owner" }).action, "replan");
 });
+
+test("nextStep: a project that only publishes pre-releases moves to its newer betas, never to a rolling nightly", () => {
+  const build = { release_tag: "v0.1.0-alpha.1", release_asset: "SavageWind-0.1.0-alpha.1-windows.zip" };
+  const pre = (tag) => ({ tag, prerelease: true, assets: [{ name: `SavageWind-${tag.replace(/^v/, "")}-windows.zip`, uploader: "Revivedx" }] });
+  const releases = [{ tag: "nightly", prerelease: true, assets: [{ name: "SavageWind-0.7.0-beta.1-nightly.202611301904-windows.zip", uploader: "Revivedx" }] }, pre("v0.7.0-beta.1"), pre("v0.6.0-alpha.6"), pre("v0.1.0-alpha.1")];
+  const s = nextStep(build, releases, { owner: "Revivedx" });
+  assert.equal(s.action, "advance"); assert.equal(s.release.tag, "v0.7.0-beta.1"); assert.equal(s.asset.name, "SavageWind-0.7.0-beta.1-windows.zip");
+  // A stable build still never moves to a pre-release.
+  const stable = { release_tag: "v1.0", release_asset: "G-v1.0-win.zip" };
+  assert.equal(nextStep(stable, [{ tag: "v1.1-beta", prerelease: true, assets: [{ name: "G-v1.1-beta-win.zip", uploader: "o" }] }, { tag: "v1.0", assets: [{ name: "G-v1.0-win.zip", uploader: "o" }] }], { owner: "o" }).action, "current");
+});

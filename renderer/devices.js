@@ -3,7 +3,7 @@
 // Shares app.js's globals ($, esc, settings, TARGET_LABEL, renderLibrary).
 
 let devTimer = null, devData = null, devDrawn = "", devBusy = false, devConfirm = null, devPolling = false;
-const DEV_KIND = { quest: "Meta Quest", android: "Android Phone Or Handheld" };
+const DEV_KIND = { quest: "Meta Quest", pico: "Pico Headset", android: "Android Phone Or Handheld" };
 const DEV_STATE = { device: "Ready", unauthorized: "Waiting For You To Allow It", offline: "Offline", "no permissions": "No Permission" };
 const devTell = (m, cls = "") => { $("devState").textContent = m; $("devState").className = `status ${cls}`; };
 const devErr = (err) => devTell(String(err.message || err).replace(/^.*Error: /, ""), "bad");
@@ -25,6 +25,7 @@ function devRender() {
   const ready = (kind) => d.devices.some((x) => x.state === "device" && x.kind === kind);
   const waiting = d.devices.some((x) => x.state === "unauthorized");
   $("devQuestState").textContent = !d.adb ? "Download Platform-Tools First" : ready("quest") ? "Ready" : waiting ? "Put On The Headset And Allow" : "Not Seen";
+  $("devPicoState").textContent = !d.adb ? "Download Platform-Tools First" : ready("pico") ? "Ready" : waiting ? "Put On The Headset And Allow" : "Not Seen";
   $("devPhoneState").textContent = !d.adb ? "Download Platform-Tools First" : ready("android") ? "Ready" : waiting ? "Unlock The Phone And Allow" : "Not Seen";
   // Redraw only when something changed, so a button isn't swapped out from under the pointer.
   const key = JSON.stringify([d.devices, d.games, devBusy, devConfirm]);

@@ -31,9 +31,14 @@ function moveFocus(items, dir) {
 }
 
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-// What the controller can reach now: the open panel if there is one, else the side menu and the current screen.
+// The open modal window on top (the file browser, Kirby, What's New, Uninstall, How Did It Run, ...), or null.
+// Big Picture Mode and its PIN pad drive themselves (couch.js), so they don't count here.
+function padModal() {
+  return [...document.querySelectorAll('[role="dialog"]:not([hidden]):not(#couch):not(#kioskPad), dialog[open]')].filter((el) => el.getClientRects().length && !el.closest("[hidden]")).pop() || null;
+}
+// What the controller can reach now: the modal on top, else the open panel, else the side menu and the current screen.
 function padTargets() {
-  const panel = !$("gamePanel").hidden ? $("gamePanel") : null;
+  const panel = padModal() || (!$("gamePanel").hidden ? $("gamePanel") : null);
   const scopes = panel ? [panel] : [document.querySelector("nav.side"), document.querySelector("main > section.view.active"), ...document.querySelectorAll("main > .banner:not([hidden]), #updateBar")].filter(Boolean);
   return scopes.flatMap((s) => [...s.querySelectorAll(FOCUSABLE)]).filter((el) => el.offsetParent !== null && !el.closest("[hidden],[inert]"));
 }
@@ -47,12 +52,17 @@ function padAction(a) {
     return moveFocus(padTargets(), a);
   }
   if (a === "a") {
-    if (!el || el === document.body) return padTargets()[0]?.focus();
+    if (!el || el === document.body || (padModal() && !padModal().contains(el))) return padTargets()[0]?.focus(); // never press something behind a modal
     if (el.matches('input[type="text"], input[type="search"], input[type="password"], input:not([type]), textarea')) { el.focus(); window.buddy.deckKeyboard?.(); return; } // Steam Deck: its on-screen keyboard
     el.click();
   } else if (a === "b") {
-    if (!$("gamePanel").hidden) { $("gamePanelClose")?.click(); if (!$("gamePanel").hidden) $("gamePanel").hidden = true; }
+    const modal = padModal();
+    // A modal's own Cancel / Close (marked data-pad-back), so whatever it does on close still happens.
+    if (modal) { const back = [...modal.querySelectorAll("[data-pad-back]")].find((x) => x.getClientRects().length); if (back) back.click(); else if (modal.tagName === "DIALOG") modal.close(); else modal.hidden = true; }
+    else if (!$("gamePanel").hidden) { $("gamePanelClose")?.click(); if (!$("gamePanel").hidden) $("gamePanel").hidden = true; }
     else document.activeElement?.blur();
+  } else if (padModal()) {
+    // LB / RB / Start would act on the screen behind a modal: ignored while one is open.
   } else if (a === "lb" || a === "rb") {
     const navs = [...document.querySelectorAll("nav.side button[data-nav]")].filter((b) => b.offsetParent !== null);
     const at = navs.findIndex((b) => b.classList.contains("active") || b.getAttribute("aria-current") === "page");
@@ -62,10 +72,12 @@ function padAction(a) {
 
 // One loop for every screen: Big Picture Mode and Kiosk Mode have their own (couch.js), so this stays out of their way.
 let padPrev = [], padRepeat = { dir: null, next: 0 }, padRaf = 0, padCapture = null;
+let padUsedAt = 0; // the last time a controller was touched: the app's own file browser stands in for the system's while it's recent
 function padLoop(t) {
   const pad = [...(navigator.getGamepads?.() || [])].find(Boolean);
   if (!pad) { padRaf = 0; return; }
   const btn = (i) => !!pad.buttons[i]?.pressed, pressed = (i) => btn(i) && !padPrev[i];
+  if (pad.buttons.some((b) => b.pressed) || pad.axes.some((v) => Math.abs(v) > 0.5)) padUsedAt = Date.now();
   if (padCapture) { const i = pad.buttons.findIndex((b, k) => b.pressed && !padPrev[k]); if (i >= 0) { padCapture(i); padCapture = null; } }
   else if (!couchOn && document.hasFocus()) {
     for (const [n, a] of [["A", "a"], ["B", "b"], ["LB", "lb"], ["RB", "rb"], ["START", "start"]]) if (pressed(padIndex(n))) padAction(a);

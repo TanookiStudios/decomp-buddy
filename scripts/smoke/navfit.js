@@ -10,5 +10,5 @@ const check = (lang) => {
 };
 const navEl = document.querySelector("nav.side"), english = navEl.innerHTML;
 const out = [check("en")];
-for (const l of ["es", "pt-BR", "fr", "de", "ja"]) { navEl.innerHTML = english; $("adminNav").hidden = false; $("adminSep").hidden = false; await I18N.use(l); await wait(300); out.push(check(l)); }
+for (const l of ["es", "pt-BR", "fr", "de", "ja", "it", "pl", "ko", "zh-CN", "ru"]) { navEl.innerHTML = english; $("adminNav").hidden = false; $("adminSep").hidden = false; await I18N.use(l); await wait(300); out.push(check(l)); }
 return { ok: out.every((r) => !r.wrapped.length), windowWidth: innerWidth, out };

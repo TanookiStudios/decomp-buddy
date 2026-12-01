@@ -5,6 +5,7 @@
 //   node scripts/triage.mjs check  <batch id>
 //   node scripts/triage.mjs import [--site <TanookiStudios-Site>]
 //   node scripts/triage.mjs suggestions   players' pending suggestions: closes the filed ones, lists the rest
+//   node scripts/triage.mjs backfill-rejects [--site <TanookiStudios-Site>]   fills in old hidden entries' platforms/console/date
 //
 // prep: every repo in the app's Discover queue (settings.json "discovered") that isn't already in the
 // catalog, finds.json or waiting.json gets GitHub's facts (release files, stars, description) plus the
@@ -22,6 +23,7 @@ import { FORGEJO, forgejoOf, anyRefFromUrl } from "../src/forges.js";
 import { readWaiting, excludedKeys } from "../src/waiting.js";
 import { CONSOLES as CONSOLE_TARGETS, CONSOLE_PLATFORMS } from "../src/targets.js";
 import { CONSOLE_NAMES as CONSOLES } from "../src/renames.js";
+import { hiddenFacts } from "../src/rejects.js";
 import { scanReddit, scanBluesky, scanGitHub, scanGitHubTopics, scanRecompHaven, scanUnbaked, scanAwesomeLists, scanRecompFyi } from "../src/discover.js";
 
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
@@ -32,22 +34,23 @@ const WORK = path.join(os.homedir(), ".decomp-buddy-triage");
 const J = (...p) => path.join(WORK, ...p);
 const readJSON = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 const idOf = (repo) => repo.toLowerCase().replace(/[^a-z0-9]+/g, "_");
-// Where Decomp Buddy can install a game: computers, plus Android phones/handhelds and Meta Quest headsets (over USB),
-// plus consoles running homebrew (downloaded and unpacked for you to copy over - src/targets.js CONSOLES).
-const DESKTOP = ["Windows", "macOS", "Linux", "Android", "Meta Quest"];
-const PLAYABLE = [...DESKTOP, ...CONSOLE_PLATFORMS];
-const SAID = { Windows: /windows/i, macOS: /mac ?os|macintosh|\bmac\b/i, Linux: /linux/i, Android: /android/i, "Meta Quest": /quest|oculus/i,
+// Where Decomp Buddy can install a game: computers, plus Android phones/handhelds and Meta Quest / Pico headsets (over USB),
+// plus consoles running homebrew, iPhones/iPads and Vision Pro (downloaded for you to copy over or sideload - src/targets.js
+// CONSOLES), plus "Browser": a web port played at its own address (Play In Your Browser), nothing installed.
+const DESKTOP = ["Windows", "macOS", "Linux", "Android", "Meta Quest", "Pico"];
+const PLAYABLE = [...DESKTOP, ...CONSOLE_PLATFORMS, "Browser"];
+const SAID = { Windows: /windows/i, macOS: /mac ?os|macintosh|\bmac\b/i, Linux: /linux/i, Android: /android/i, "Meta Quest": /quest|oculus/i, Pico: /pico/i,
   ...Object.fromEntries(Object.values(CONSOLE_TARGETS).map((c) => [c.platform, new RegExp(`${c.name.source}|${c.label.replace(/[^A-Za-z0-9 ]/g, ".")}`, "i")])) };
 export const VERDICTS = ["play", "soon", "hide", "unsure"];
 
 const RULES = `# Sorting Decomp Buddy's Discover queue
 
-Decomp Buddy lists games people can PLAY from their own copy - on a computer, an Android phone or handheld, a Meta Quest headset, or a console running homebrew (${CONSOLE_PLATFORMS.join(", ")}): decompilations, static recompilations, native ports, engine reimplementations, and emulators built to run on a console. Each batch file lists repos found by automatic searches; most are noise. For EVERY repo in the batch decide one verdict:
+Decomp Buddy lists games people can PLAY from their own copy - on a computer, an Android phone or handheld, a Meta Quest or Pico headset, in a web browser, or on a console, handheld or device running homebrew or a sideloaded app (${CONSOLE_PLATFORMS.join(", ")}): decompilations, static recompilations, native ports, engine reimplementations, and emulators built to run on a console. Each batch file lists repos found by automatic searches; most are noise. For EVERY repo in the batch decide one verdict:
 
-- "play": a game you can play on one of those, AND the job's "Download" line names at least one of them (an .apk counts for Android / Meta Quest). Ports, recomps, decomp builds, engine reimplementations that run one specific game with the player's files, fan remakes, open-source releases of commercial games, homebrew ports of a game to a console (e.g. Balatro on a modded Xbox 360), emulators built to run ON a console (e.g. SwanStation for Xbox 360) and single-game emulation wrappers (one game packaged with its own emulator) all count.
+- "play": a game you can play on one of those, AND the job's "Download" line names at least one of them (an .apk counts for Android / Meta Quest / Pico, an .ipa for iOS / Vision Pro), or it plays in a web browser (see "play_url" below). Ports, recomps, decomp builds, engine reimplementations that run one specific game with the player's files, fan remakes, open-source releases of commercial games, homebrew ports of a game to a console (e.g. Balatro on a modded Xbox 360), emulators built to run ON a console (e.g. SwanStation for Xbox 360) and single-game emulation wrappers (one game packaged with its own emulator) all count.
 - "soon": a decompilation, recompilation or port of one specific game that has no download for any of those yet (including matching ROM decomps that rebuild the original cartridge or disc).
 - "hide": copies and copycats - forks, re-uploads, or a repo with the same name as a known project under an unrelated account (the job warns you when Decomp Buddy already lists that name), unless the README clearly says it's a distinct, maintained port with its own downloads. Also anything that looks like malware bait: a random-looking account name, a README pushing a download link, zip or archive password, "crack", "free download", or "full version". When in doubt about a copy, "hide".
-- "hide" also: tools, libraries, SDKs, general emulators for computers or phones (RetroArch, Dolphin, PCSX2, DuckStation and the like - not one game, and not built for a console), launchers, mod managers, mods, ROM hacks, randomizers, texture or translation patches, save editors, ports that only run on another VR headset (PSVR...) or a console not in the list above, homework and tutorials, empty or placeholder repos, forks with no changes, awesome-lists, piracy, and repos unrelated to games (search noise).
+- "hide" also: tools, libraries, SDKs, general emulators for computers or phones (RetroArch, Dolphin, PCSX2, DuckStation and the like - not one game, and not built for a console), launchers, mod managers, mods, ROM hacks, randomizers, texture or translation patches, save editors, ports that only run on a VR headset or console not in the list above, homework and tutorials, empty or placeholder repos, forks with no changes, awesome-lists, piracy, and repos unrelated to games (search noise).
 - Never judge a project by how old its GitHub account or organization is, or by its star count alone: a new account is not a reason to hide, hold or doubt anything. Maddie's own account is new.
 - AI-made projects are judged exactly like any other: never hide, doubt or mark a project "unsure" because AI wrote some or all of it (that only becomes a neutral label later).
 - "unsure": only when the text really doesn't let you tell. Maddie reviews these by hand.
@@ -59,12 +62,13 @@ Also give:
 
 Our own test: TanookiStudios/decomp-buddy-pipeline-test is Tanooki Test Run, Decomp Buddy's pipeline test game. When it has a desktop download it is always "play" (title "Tanooki Test Run", console "PC (Windows)").
 
-Use only what the job text says. Never guess a download exists: "play" requires the Download line to name one of those platforms.
+Use only what the job text says. Never guess a download exists: "play" requires the Download line to name one of those platforms, or a "play_url".
+Browser ports: a game that runs in a web browser at the project's own address (GitHub Pages, the project's site) is "play" when the job text shows that address: add "play_url": the https address where the game itself runs, copied exactly from the Website line or the README. Never the repository, a download page, a video or an address the job doesn't show.
 One exception: when the release has files but their names don't say the computer (e.g. "Game-v1.0.zip"), and the README clearly says which computer that download is for, you may answer "play" with "platforms": ["Windows"] (or macOS / Linux) and "platform_quote": the README sentence that says so, copied word for word (it must name that computer).
 Consoles: a file NAME that mentions a console proves nothing by itself - PC recomps of Xbox 360 or PSP games name the original console all the time ("Spider-Man.3.Xbox.360.Recomp.zip" is a Windows download). The job lists those under "File names also mention". Add such a console to "platforms" (e.g. ["Xbox 360"], beside any computer ones) only when the README says that download runs ON that console, with "platform_quote": that README sentence copied word for word. Use the platform names exactly as listed above.
 
 Answer file: out/<batch id>.json, raw JSON only:
-{ "results": [ { "repo": "owner/name", "verdict": "play|soon|hide|unsure", "title": "...", "console": "...", "reason": "...", "platforms": [...] and "platform_quote": "..." only when a rule above asks for them }, ... one per repo in the batch ] }
+{ "results": [ { "repo": "owner/name", "verdict": "play|soon|hide|unsure", "title": "...", "console": "...", "reason": "...", "platforms": [...] and "platform_quote": "..." and "play_url": "..." only when a rule above asks for them }, ... one per repo in the batch ] }
 
 Then run: node ~/Documents/GitHub/DecompBuddy/scripts/triage.mjs check <batch id>   and fix anything it reports.
 `;
@@ -170,16 +174,18 @@ const aKey = (r) => (forgeOf(r) ? r : `github:${r}`).toLowerCase(); // sorter ke
 const qKey = (k) => (k.startsWith("github:") ? k.slice(7) : k); // the admin page's key -> sorter key
 const urlOf = (r) => { const h = forgeOf(r); return h ? `${forge(h).site}/${r.slice(h.length + 1)}` : `https://github.com/${r}`; };
 const ctxOfRepo = (r) => { const f = J("ctx", `${idOf(r)}.json`); return fs.existsSync(f) ? readJSON(f) : null; };
-async function ctxFor(r) {
-  const have = ctxOfRepo(r); if (have) return have;
+// fresh: ask GitHub again even when a job context is cached (an approve of something turned away weeks ago must see
+// the downloads it has now, not the ones it had then); a failed fetch falls back to the cached one.
+async function ctxFor(r, fresh = false) {
+  const have = ctxOfRepo(r); if (have && !fresh) return have;
   const host = forgeOf(r);
   try {
     const e = host ? await forge(host).enrich(r.slice(host.length + 1)) : [...(await enrichMany([r])).values()][0];
-    if (!e || e instanceof Error) return null;
+    if (!e || e instanceof Error) return have;
     const c = { queued: r, ...e, ...(host ? { host, repo: `${host}:${e.repo}` } : {}) };
     c.readme = e.exists ? await readme(c.repo) : "";
     fs.writeFileSync(J("ctx", `${idOf(r)}.json`), JSON.stringify(c)); return c;
-  } catch { return null; }
+  } catch { return have; }
 }
 // The robot's newest answer per repo (its title and console guess), oldest answer files first.
 function answersByRepo() {
@@ -212,17 +218,21 @@ function fastTrack(repo) {
   m[aKey(repo)] = new Date().toISOString().slice(0, 10);
   fs.writeFileSync(f, JSON.stringify(m, null, 2) + "\n");
 }
-async function adminActions() {
+export async function adminActions() {
   const rows = d1("SELECT id, action, repo_key, title, reason, notify FROM decomp_admin_actions WHERE done_at IS NULL ORDER BY id");
   if (!rows.length) return 0;
   const wf = path.join(DIR, "waiting.json");
   if (rows.some((a) => a.action === "remove" || a.action === "restore")) fs.writeFileSync(wf, JSON.stringify(applyAdminActions(readJSON(wf), rows), null, 2) + "\n");
   const answers = answersByRepo(), now = new Date().toISOString(), via = "Approved by Maddie";
   for (const a of rows.filter((x) => x.action !== "remove" && x.action !== "restore")) {
-    const r = qKey(String(a.repo_key)), c = await ctxFor(r), robot = answers.get(r.toLowerCase()) || {};
+    // Delete on the Rejected list: the admin page hides it from that list; nothing changes here.
+    if (a.action === "dismiss") { a.result = "Taken off the Rejected list."; continue; }
+    const r = qKey(String(a.repo_key)), c = await ctxFor(r, a.action.startsWith("approve")), robot = answers.get(r.toLowerCase()) || {};
     const repo = c?.repo || r, title = a.title || robot.title || repo.split("/").pop(), con = robot.console || "Unknown";
     if (a.action === "approve" || a.action === "approve_full") {
-      if (!c?.exists) { a.result = "The project couldn't be read (deleted or private), so nothing was added."; continue; }
+      // No answer at all (GitHub refused: rate limit, outage) isn't "deleted": leave it waiting for the next run.
+      if (!c) { a.retry = true; continue; }
+      if (!c.exists) { a.result = "The project couldn't be read (deleted or private), so nothing was added."; continue; }
       fs.appendFileSync(J("maddie-approves.jsonl"), JSON.stringify({ repo, title, at: now }) + "\n");
       if (!(c.releases || []).some((x) => x.files.length)) {
         fileDecisions({ soon: [{ repo, title, console: con, notes: c.notes || "", website: c.website || "", addedAt: now, via }] }, new Set([r.toLowerCase()]));
@@ -232,12 +242,14 @@ async function adminActions() {
       if (a.action === "approve_full") fastTrack(repo);
       a.result = a.action === "approve_full" ? "Approved: it's listed as soon as its install steps are written; the malware scan runs straight after." : "Approved: install steps, then the malware scan, then it's backed up and listed.";
     } else if (a.action === "reject") {
-      fileDecisions({ hide: [{ repo, title, reason: `Rejected by Maddie: ${a.reason || "not a fit"}` }] }, new Set([r.toLowerCase()]));
+      fileDecisions({ hide: [{ repo, title, reason: `Rejected by Maddie: ${a.reason || "not a fit"}`, ...hiddenFacts(c, { console: con, at: now }) }] }, new Set([r.toLowerCase()]));
       fs.appendFileSync(J("maddie-rejects.jsonl"), JSON.stringify({ repo, title, reason: a.reason || "", at: now }) + "\n");
       a.result = `Rejected.${a.notify === "issue" ? ` ${tellAuthor(repo, a.reason)}` : a.notify === "emailed" ? " The author was emailed." : a.notify === "unreachable" ? " The author couldn't be reached." : ""}`;
     } else a.result = `"${a.action}" isn't something this script knows, so nothing was done.`;
   }
-  d1File(rows.map((a) => `UPDATE decomp_admin_actions SET done_at = datetime('now'), result = ${sq(a.result || "Done.")} WHERE id = ${Number(a.id)};`).join("\n"));
+  const done = rows.filter((a) => !a.retry);
+  if (rows.length > done.length) console.log(`admin actions: ${rows.length - done.length} wait for the next run (GitHub didn't answer)`);
+  if (done.length) d1File(done.map((a) => `UPDATE decomp_admin_actions SET done_at = datetime('now'), result = ${sq(a.result || "Done.")} WHERE id = ${Number(a.id)};`).join("\n"));
   console.log(`admin actions: ${rows.map((r) => `${r.action} ${r.title || r.repo_key}`).join(", ")}`);
   return rows.length;
 }
@@ -361,6 +373,11 @@ const batchRepos = (id) => readJSON(J("jobs", `${id}.repos.json`));
 // Which computers a "play" answer installs on: what the release file names say, or - when the files don't
 // name one (e.g. "Game-v1.0.zip") - the agent's "platforms", backed by a README sentence copied word for word.
 // A console a file name only mentions counts once the README quote names it (a PC recomp's zip names the original console).
+// A browser port's address: https, and shown in the job text (the Website line or the README) exactly as given.
+export function playUrlOf(r, c) {
+  const u = String(r?.play_url || "").trim();
+  return /^https:\/\/[^\s"'<>]+$/i.test(u) && (c?.website === u || String(c?.readme || "").includes(u)) && !/^https:\/\/(www\.)?(github|gitlab|codeberg)\.(com|org)\//i.test(u) ? u : null;
+}
 export function desktopOf(r, c) {
   const named = (c?.platforms || []).filter((p) => PLAYABLE.includes(p));
   const hasFiles = (c?.releases || []).some((x) => x.files.length), q = String(r.platform_quote || "").trim();
@@ -368,17 +385,30 @@ export function desktopOf(r, c) {
   const asked = (Array.isArray(r.platforms) ? r.platforms : []).filter((p) => quoted && SAID[p]?.test(q) && !named.includes(p));
   const consoles = asked.filter((p) => CONSOLE_PLATFORMS.includes(p) && (c?.consolesNamed || []).includes(p));
   const computers = named.length ? [] : asked.filter((p) => DESKTOP.includes(p));
-  return [...named, ...computers, ...consoles];
+  return [...named, ...computers, ...consoles, ...(playUrlOf(r, c) ? ["Browser"] : [])];
 }
 
 // The same checks import makes; agents run it on their own answer.
+// Maddie, 30 Nov 2026: low stars and a new, small or unknown author never count against a project ("nothing vouching
+// for it", "can't verify" are the same guess). The malware scan is what keeps players safe. A "hide" whose reason is only
+// those is refused, so it gets a real reason or the project goes through. 37 games had been turned away this way.
+const TRUST_GUESS = /\b(zero|no|only|just|\d+)[- ]stars?\b|\bstars?\b|\b(new|brand-new|small|unknown|unfamiliar|random(-looking| looking)?|young|fresh)\s+(github\s+)?(account|author|repo|uploader|developer)s?\b|no known (author|developer)|nothing (else )?(to )?vouch(ing)?( for it)?|vouch(es|ing)? for|can.?t (be )?verif(y|ied)|cannot (be )?verif(y|ied)|tiny repo|near-empty repo|no visible source|ready-made (program|exe|windows program)|held for safety:?/gi;
+const REAL_PROBLEM = /cop(y|ies|ycat)|duplicate|already (lists|listed)|same[- ]named|same (repo|name)|re-?upload|repack|re-?packag|fork|mirror|framework|library|\btools?\b|\bsdk\b|not (a|one) (playable )?game|isn.t a game|not playable|can.?t be played|cannot be played|\bmods?\b|patch|rom hack|randomizer|empty|placeholder|no readme|unrelated|homework|tutorial|template|emulator|launcher|password|crack|free download|full version|mediafire|mega\.nz|linkvertise|download link|pushes|pushing|bundles|game files|\brom\b|\biso\b|leaked|piracy|deleted|moved|no download|nothing to (download|play)|web app|browser|only runs|another console|ios|vr headset|not in the list|ships the original|original [\w' ]*files|copyrighted|twin account|impersonat/i;
+// With real downloads, a thin README is no reason either (the planner reads the release; the scan checks it).
+const THIN_README = /(no|empty|bare|one-line|placeholder|claims-only|generic) readme|near-empty placeholder repo|placeholder repo|with no source|no visible source|nothing (else )?in the readme/gi;
+export const trustGuessOnly = (reason, { hasDownload = false } = {}) => {
+  const r = String(reason || ""), rest = r.replace(TRUST_GUESS, " ");
+  return new RegExp(TRUST_GUESS.source, "i").test(r) && !REAL_PROBLEM.test(hasDownload ? rest.replace(THIN_README, " ") : rest);
+};
 export function problems(answer, repos, ctxOf) {
   const out = [], got = new Map();
   for (const r of answer?.results || []) {
     if (!VERDICTS.includes(r.verdict)) out.push(`${r.repo}: verdict must be one of ${VERDICTS.join("/")}`);
     if (r.verdict !== "hide" && !CONSOLES.includes(r.console)) out.push(`${r.repo}: console "${r.console}" isn't in the list`);
     if (!String(r.title || "").trim()) out.push(`${r.repo}: title is empty`);
-    if (r.verdict === "play" && !desktopOf(r, ctxOf(r.repo)).length) out.push(`${r.repo}: "play" needs a download for a computer, Android, Meta Quest or a listed console: the job lists none, and no "platforms" + verbatim "platform_quote" from the README backs one - use "soon" or "unsure"`);
+    if (r.verdict === "hide" && trustGuessOnly(r.reason, { hasDownload: (ctxOf(r.repo)?.releases || []).some((x) => x.files?.length) })) out.push(`${r.repo}: hidden only for stars or who the author is ("${String(r.reason).slice(0, 80)}") - those never count (Maddie, 30 Nov 2026). Give a real reason or let it through; the malware scan keeps players safe`);
+    if (r.play_url && !playUrlOf(r, ctxOf(r.repo))) out.push(`${r.repo}: play_url "${String(r.play_url).slice(0, 80)}" must be an https address copied exactly from the Website line or the README (not the repository itself)`);
+    if (r.verdict === "play" && !desktopOf(r, ctxOf(r.repo)).length) out.push(`${r.repo}: "play" needs a download for a computer, Android, Meta Quest, Pico or a listed console, or a "play_url" for a browser port: the job lists none, and no "platforms" + verbatim "platform_quote" from the README backs one - use "soon" or "unsure"`);
     got.set(String(r.repo).toLowerCase(), r);
   }
   for (const r of repos) if (!got.has(r.toLowerCase())) out.push(`${r}: missing from results`);
@@ -439,9 +469,9 @@ function importAnswers() {
     for (const r of a.results) {
       const c = ctxOf(r.repo), repo = c?.repo || r.repo;
       if (have.has(repo.toLowerCase())) continue; have.add(repo.toLowerCase());
-      if (r.verdict === "play") finds.push({ repo, title: r.title, console: r.console, platforms: desktopOf(r, c), version: c.version, status: c.status, updatedAt: c.updatedAt, notes: c.notes || "", website: c.website || "", addedAt: now, via });
+      if (r.verdict === "play") finds.push({ repo, title: r.title, console: r.console, platforms: desktopOf(r, c), version: c.version, status: c.status, updatedAt: c.updatedAt, notes: c.notes || "", website: c.website || "", ...(playUrlOf(r, c) ? { playUrl: playUrlOf(r, c) } : {}), addedAt: now, via });
       else if (r.verdict === "soon") soon.push({ repo, title: r.title, console: r.console, notes: c?.notes || "", website: c?.website || "", addedAt: now, via });
-      else if (r.verdict === "hide") hide.push({ repo, title: r.title, reason: r.reason });
+      else if (r.verdict === "hide") hide.push({ repo, title: r.title, reason: r.reason, ...hiddenFacts(c, { console: r.console, at: now }) });
       else unsure.push({ repo, title: r.title, reason: r.reason });
     }
     // Batch ids restart at t001 every run: keep each answer file, or the record of what was sorted shrinks to the last run.
@@ -453,9 +483,32 @@ function importAnswers() {
   for (const g of finds) console.log(`  + ${g.title} [${g.console}] ${g.repo}`);
 }
 
+// One-off for entries hidden before 30 Nov 2026: what each one plays on, its console and when it was decided, from the
+// job contexts and answers already cached here. Never overwrites a fact an entry has. Returns how many it filled in.
+export function backfillHidden(w, ctxOf, answerOf) {
+  let n = 0;
+  for (const g of w.hidden || []) {
+    if (!g.repo) continue;
+    const k = forge(g.host) ? `${g.host}:${g.repo}` : g.repo, c = ctxOf(k), a = answerOf(k);
+    if (!c && !a) continue;
+    const facts = hiddenFacts(c, { console: a?.console, at: a?.at ? new Date(a.at).toISOString() : null });
+    let added = false;
+    for (const [f, v] of Object.entries(facts)) if (g[f] === undefined) { g[f] = v; added = true; }
+    n += added;
+  }
+  return n;
+}
+function backfillRejects() {
+  const wf = path.join(DIR, "waiting.json"), w = readJSON(wf), answers = answersByRepo();
+  const n = backfillHidden(w, ctxByRepo(), (k) => answers.get(k.toLowerCase()));
+  fs.writeFileSync(`${wf}.tmp`, JSON.stringify(w, null, 2) + "\n"); fs.renameSync(`${wf}.tmp`, wf);
+  console.log(`backfill-rejects: ${n} of ${w.hidden.length} hidden entries got their platforms, console or date - rebuild the catalog to refresh rejects.json`);
+}
+
 const cmd = process.argv[2];
 if (import.meta.url === `file://${process.argv[1]}`) {
   if (cmd === "prep") await prep(); else if (cmd === "check") check(process.argv[3]); else if (cmd === "import") importAnswers();
   else if (cmd === "suggestions") { adminActions(); for (const r of suggestions(known())) console.log(`  new: ${r.repo}`); }
-  else { console.log("usage: triage.mjs prep|check <batch>|import|suggestions"); process.exit(1); }
+  else if (cmd === "backfill-rejects") backfillRejects();
+  else { console.log("usage: triage.mjs prep|check <batch>|import|suggestions|backfill-rejects"); process.exit(1); }
 }

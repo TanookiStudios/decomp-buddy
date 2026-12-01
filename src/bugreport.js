@@ -11,10 +11,13 @@ export function scrub(text, home = "") {
   return t.replace(/[A-Za-z]:\\Users\\[^\\\s"']+/gi, "~").replace(/\/(?:Users|home)\/[^/\s"']+/g, "~");
 }
 
-export function reportBody({ title, tag, platform, arch, appVersion, exit, tail, home }) {
+// attach: the Collect Crash Report zip's file name, when the player made one; the text tells them to add it.
+export function reportBody({ title, tag, platform, arch, appVersion, exit, tail, home, attach = null }) {
   const lines = scrub(tail, home).split(/\r?\n/).filter(Boolean).slice(-15).join("\n").slice(-2500);
   return [`**Game:** ${title}${tag ? ` (${tag})` : ""}`, `**Computer:** ${OS[platform] || platform}${arch ? ` (${arch})` : ""}`,
     `**What happened:** it closed right away${exit ? ` (${exit})` : ""}.`, "", "**The last lines it printed:**", "```", lines || "(nothing)", "```", "",
+    ...(attach ? [`**Crash report:** \`${scrub(attach, home)}\` (up to five launch logs, the computer's details and the end of Decomp Buddy's log, home folder paths replaced with ~).`,
+      `_Player: drag ${scrub(attach, home)} from the folder Decomp Buddy just opened into this box before you submit._`, ""] : []),
     `_Filled in by Decomp Buddy ${appVersion}. The player read this before posting it; nothing was sent automatically._`].join("\n");
 }
 
@@ -28,3 +31,12 @@ export function issueUrl(repoUrl, title, body) {
   if (u.hostname === "gitlab.com") return `https://gitlab.com/${repo}/-/issues/new?${q({ "issue[title]": title, "issue[description]": body })}`;
   return null;
 }
+
+// Collect Crash Report: the files that go in the zip, every one through scrub(). launchLogs: [{ name, text }] newest first.
+export function crashFiles({ title, tag, target, launchLogs = [], computer = {}, versions = {}, appLog = "", home = "" }) {
+  const about = [`Game: ${title}${tag ? ` (${tag})` : ""}`, target ? `Built for: ${target}` : "", ...Object.entries(versions).map(([k, v]) => `${k}: ${v}`),
+    ...Object.entries(computer).filter(([, v]) => v !== "" && v != null).map(([k, v]) => `Computer ${k}: ${v}`), "", `Launch logs: ${launchLogs.length ? launchLogs.map((l) => l.name).join(", ") : "none yet"}`].filter((x) => x !== "").join("\n");
+  return [{ name: "about.txt", text: scrub(about, home) }, ...launchLogs.map((l) => ({ name: l.name, text: scrub(l.text, home) })),
+    { name: "decomp-buddy-log-end.txt", text: scrub(String(appLog).split(/\r?\n/).slice(-300).join("\n"), home) }];
+}
+export const crashZipName = (title, now = new Date()) => `Crash Report - ${String(title || "Game").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60)} - ${now.toISOString().slice(0, 16).replace(/[T:]/g, "-")}.zip`;

@@ -2,7 +2,7 @@
 // game, and each card carries the published facts for its repo.
 import { planKey } from "./plans.js";
 import { canonConsole } from "./renames.js";
-import { scanSummary } from "./scan.js";
+import { scanSummary, pendingArm } from "./scan.js";
 import { PLATFORM_OF_TARGET, PLAN_FALLBACK } from "./targets.js";
 import { hostOf } from "./hosts.js";
 
@@ -78,7 +78,7 @@ export function attachFacts(games, pub) {
     if (tag) g.publishedTag = tag;
     if (tag && tag !== g.version) { g.latestVersion = g.version; g.version = tag; }
     if (tag) { const tt = targetTags(entry); if (Object.values(tt).some((x) => x !== tag)) g.targetTags = tt; }
-    const planned = Object.entries(entry?.targets || {}).filter(([, t]) => !(t?.games?.length && t.games.every((gm) => gm.build?.gone && !gm.build.mirror))).map(([t]) => PLATFORM_OF_TARGET[t]).filter(Boolean);
+    const planned = Object.entries(entry?.targets || {}).filter(([, t]) => !(t?.games?.length && t.games.every((gm) => (gm.build?.gone && !gm.build.mirror) || pendingArm(t, gm)))).map(([t]) => PLATFORM_OF_TARGET[t]).filter(Boolean);
     if (planned.length) g.platforms = [...new Set([...(g.platforms || []), ...planned])];
   }
   return games;

@@ -9,8 +9,14 @@ import { fetchPublished, planKey } from "../plans.js";
 import { loadSettings, saveSettings, defaultFindsFile, plansFileFor, appCatalogFileFor, libraryDirs, state, isNetworkError } from "./core.js";
 import { expandMultiGame, attachFacts } from "../expand.js";
 import { sampleStat } from "./core.js";
-import { pickGames } from "../pick.js";
+import { pickGames, dailyPick } from "../pick.js";
 import { buildLists, LISTS } from "../lists.js";
+import { parseQuery } from "../searchquery.js";
+import { CONSOLE_NICKNAMES } from "../renames.js";
+import { cachedReportCounts } from "./reports.js";
+import { installedGames, matchInstalls } from "../stores.js";
+import { scanFiles } from "../scan.js";
+import { hostTarget } from "../targets.js";
 
 // --- portsdr.com catalog
 // A repo that ships several games (a "10 PSX games" collection) is one repo but ten games: once its
@@ -39,9 +45,32 @@ async function liveTagsFor(repoKeys) {
 
 ipcMain.handle("catalog:get", (_e, opts = {}) => loadCatalog(opts));
 // Lists (src/lists.js) over the catalog Browse last loaded; the two that need the website's data are left out.
-ipcMain.handle("lists:get", () => { const l = buildLists(state.catalogGames); return LISTS.filter((x) => !x.needs).map((x) => ({ slug: x.slug, title: x.title, ids: l[x.slug].map((g) => g.id) })); });
+ipcMain.handle("lists:get", () => { const l = buildLists(state.catalogGames, Date.now(), { reports: cachedReportCounts() }); return LISTS.filter((x) => !x.needs).map((x) => ({ slug: x.slug, title: x.title, ids: l[x.slug].map((g) => g.id) })); });
 // What Should I Play? (src/pick.js) over the catalog Browse last loaded.
 ipcMain.handle("pick:games", (_e, answers = {}) => { const r = pickGames(state.catalogGames, answers); return { relaxed: r.relaxed, ids: r.picks.map((g) => g.id) }; });
+// Surprise Me: one game from the same picker, never one already installed here.
+ipcMain.handle("pick:surprise", (_e, { exclude = [] } = {}) => { const skip = new Set(exclude); return pickGames(state.catalogGames.filter((g) => !skip.has(g.id)), {}, { n: 1 }).picks[0]?.id || null; });
+// Today's Pick (src/pick.js dailyPick): the player's own calendar day.
+ipcMain.handle("pick:daily", (_e, { date } = {}) => { const d = dailyPick(state.catalogGames, /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : new Date().toISOString().slice(0, 10)); return d && { id: d.game.id, why: d.why }; });
+// Search By Feature (src/searchquery.js): Browse asks once per new search.
+ipcMain.handle("search:parse", (_e, q) => parseQuery(String(q || "").slice(0, 200), CONSOLE_NICKNAMES));
+// Uses A Game You Have Installed: PC games in the catalog (they run on the original PC game's files) whose game Steam,
+// GOG or Epic installed on this computer. Only what's installed here: no store sign-in, so owned-but-not-installed is unknown.
+const PC_CONSOLES = new Set(["PC (Windows)", "IBM PC (MS-DOS)", "Mac"]);
+let installsSeen = null;
+ipcMain.handle("stores:matches", (_e, { fresh = false } = {}) => {
+  if (!installsSeen || fresh) { try { installsSeen = installedGames(); } catch { installsSeen = []; } }
+  const matches = [];
+  for (const g of state.catalogGames) { const m = PC_CONSOLES.has(g.console) && matchInstalls(g.title, installsSeen)[0]; if (m) matches.push({ id: g.id, store: m.store, name: m.name }); }
+  return { installs: installsSeen.length, matches };
+});
+// Scan Report on a game's page: the files this computer would install and what the malware scan said about each.
+ipcMain.handle("scan:report", async (_e, { id } = {}) => {
+  const g = state.catalogGames.find((x) => x.id === id); if (!g?.owner) return null;
+  const pub = await fetchPublished({ file: plansFileFor(loadSettings()), cacheDir: app.getPath("userData") }).catch(() => null);
+  const entry = pub?.plans?.[planKey(g.repoHost || "github", g.owner, g.repo)]; if (!entry) return null;
+  return scanFiles(entry, { target: hostTarget(), gameTitle: g.gameTitle || "" });
+});
 // The merged catalog as Browse shows it (also used by the background update check, with no window open).
 export async function loadCatalog({ refresh = true, checkInstalled = false, savedOnly = false } = {}) {
   // The published catalog: the copy on disk (or built into the app) at once; savedOnly never touches the network,

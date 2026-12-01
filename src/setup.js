@@ -22,7 +22,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 
 // Manifest fields owned by the player (or stamped after set-up): an update copies them over.
-export const USER_FIELDS = ["lastPlayed", "steamAppId", "launchArgs", "modOrder", "modSources", "adopted", "saveSync", "displayName", "tags", "hidden", "runner", "autoUpdate", "skipTag", "device", "playMinutes", "thanked"];
+export const USER_FIELDS = ["lastPlayed", "steamAppId", "launchArgs", "modOrder", "modSources", "adopted", "saveSync", "displayName", "tags", "hidden", "runner", "autoUpdate", "skipTag", "device", "playMinutes", "playByDay", "thanked", "learnedSaves", "offline", "photos"];
 export const MANIFEST = "decomp-buddy.json";
 
 export function safeName(s) {
@@ -48,7 +48,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Streams to <dest>.part, resuming after a dropped connection (up to `retries` times, backing off),
 // then checks the digest ("sha256:…", what GitHub publishes per asset) over the whole file: a mismatch
 // deletes it and throws. Returns { verified: true|false|null }.
-export async function download(url, dest, log, { digest = null, fetchImpl = fetch, ctrl = null, retries = 4, backoff = 1000, scanned = false } = {}) {
+export async function download(url, dest, log, { digest = null, fetchImpl = fetch, ctrl = null, retries = 4, backoff = 1000, scanned = false, onProgress } = {}) {
   const part = `${dest}.part`;
   const [algo, want] = digest && /^(sha256|sha1|md5):([0-9a-f]+)$/i.test(digest) ? digest.split(":") : [null, null];
   let failures = 0, lastPct = -1, total = 0;
@@ -59,33 +59,47 @@ export async function download(url, dest, log, { digest = null, fetchImpl = fetc
     const have = fs.existsSync(part) ? fs.statSync(part).size : 0;
     const ac = new AbortController(); ctrl?.inflight.add(ac);
     try {
+      onProgress?.({ stage: "connecting" });
       const res = await fetchImpl(url, { headers: { "User-Agent": "decomp-buddy", ...(have ? { Range: `bytes=${have}-` } : {}) }, signal: ac.signal });
       if (!res.ok || !res.body) throw Object.assign(new Error(`Download failed (${res.status}): ${url}`), { fatal: res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429 });
       const resumed = have && res.status === 206;
       if (have && !resumed) fs.truncateSync(part, 0); // server ignored the Range: start over
-      total = (resumed ? have : 0) + (Number(res.headers.get("content-length")) || 0);
+      const length = Number(res.headers.get("content-length"));
+      const encoding = res.headers.get("content-encoding");
+      total = Number.isSafeInteger(length) && length > 0 && (!encoding || encoding === "identity") ? (resumed ? have : 0) + length : 0;
       if (resumed) log(`  resuming at ${Math.round(have / 1_048_576)} MB`);
       let got = resumed ? have : 0;
+      let nextReport = 0;
+      const report = () => onProgress?.({ stage: "downloading", received: got, total: total || null });
+      report();
       const progress = new TransformStream({
         transform(chunk, controller) {
           got += chunk.length;
+          if (got > total) total = 0;
+          if (onProgress && Date.now() >= nextReport) {
+            report();
+            nextReport = Date.now() + 250;
+          }
           const pct = total ? Math.floor((got / total) * 100) : -1;
           if (pct !== lastPct && pct % 10 === 0) { lastPct = pct; log(`  ${pct}% of ${Math.round(total / 1_048_576)} MB`); }
           controller.enqueue(chunk);
         },
       });
       await pipeline(Readable.fromWeb(res.body.pipeThrough(progress)), fs.createWriteStream(part, { flags: resumed ? "a" : "w" }));
+      report();
       break;
     } catch (err) {
       if (ctrl?.cancelled) { fs.rmSync(part, { force: true }); throw new Error("Cancelled."); }
       if (ctrl?.paused) { log("  paused"); continue; }
       if (err.fatal || ++failures > retries) { fs.rmSync(part, { force: true }); throw err; }
       const wait = backoff * 2 ** (failures - 1);
+      onProgress?.({ stage: "retrying" });
       log(`  connection dropped (${err.message.slice(0, 80)}) - trying again in ${Math.round(wait / 1000)}s`);
       await sleep(wait);
     } finally { ctrl?.inflight.delete(ac); }
   }
   if (!algo) { fs.renameSync(part, dest); if (digest === null) log("  (no checksum published for this file)"); return { verified: null }; }
+  onProgress?.({ stage: "verifying" });
   const got = await hashFile(part, [algo.toLowerCase()]);
   if (got[algo.toLowerCase()] !== want.toLowerCase()) {
     fs.rmSync(part, { force: true });
@@ -135,6 +149,21 @@ export const INSTALLER = /(setup|install(er)?)[^/\\]*\.(exe|msi)$|\.(pkg|flatpak
 export const unpackable = (name, platform = process.platform) =>
   /\.(zip|7z|tar|tgz|tar\.gz|tar\.xz|tar\.bz2|tar\.zst|dmg|deb|appimage)$/i.test(name) || (/\.exe$/i.test(name) && !INSTALLER.test(name))
   || (/\.run$/i.test(name) && platform !== "win32") || (/\.msi$/i.test(name) && platform === "win32");
+// Some projects publish a portable program or an archive without a filename extension.
+function releaseFormat(file, target) {
+  const name = path.basename(file);
+  if (unpackable(name)) return "archive";
+  if (target.kind !== "desktop" || INSTALLER.test(name)) return null;
+  const header = Buffer.alloc(64);
+  const fd = fs.openSync(file, "r");
+  let bytes;
+  try { bytes = fs.readSync(fd, header, 0, header.length, 0); } finally { fs.closeSync(fd); }
+  if (bytes >= 6 && (header.readUInt32BE(0) === 0x504b0304 || header.toString("hex", 0, 6) === "377abcaf271c")) return "archive";
+  if (target.os === "macos" && bytes >= 32 && header.readUInt32LE(0) === 0xfeedfacf
+    && header.readUInt32LE(4) === (target.arch === "arm64" ? 0x0100000c : 0x01000007)
+    && header.readUInt32LE(12) === 2) return "program"; // 64-bit Mach-O, MH_EXECUTE
+  return null;
+}
 // The members of a Unix "ar" archive (what a .deb is): "!<arch>\n", then a 60-byte header per file.
 export function readAr(buf) {
   if (buf.subarray(0, 8).toString("latin1") !== "!<arch>\n") throw new Error("Not an ar archive.");
@@ -340,33 +369,43 @@ export async function setupGame({ plan, ctx, outDir, picks = {}, verifications =
       apk = asset.name;
       status = "staged";
       statusDetail = `Ready to copy to ${T.where} - plug it in and open Phones And Headsets.`;
-    } else if (!unpackable(asset.name)) {
-      const dest = path.join(dir, asset.name);
-      log(`Downloading ${asset.name}…`);
-      downloadVerified = (await downloadFrom(from, dest, log, { digest, ctrl, scanned: !!scannedHere })).verified;
-      if (T.kind === "console") status = "console"; // an .nro, .vpk, .cia... goes onto the console as it is
-      else status = "needs_attention";
-      statusDetail = T.kind === "console" ? "" : INSTALLER.test(asset.name)
-        ? `Downloaded ${asset.name}, an installer. Run it on ${T.where} to finish - Decomp Buddy doesn't run installers for you.`
-        : `Downloaded ${asset.name} but that format isn't auto-extracted. Unpack it by hand on ${T.where}.`;
     } else {
-      const dest = path.join(dir, asset.name);
-      log(`Downloading ${asset.name}…`);
-      downloadVerified = (await downloadFrom(from, dest, log, { digest, ctrl, scanned: !!scannedHere })).verified;
-      // Updating: keep the old release for Roll Back, and keep your game files out of the swap.
-      const placedBefore = (previous?.plan?.game_files || []).filter((f) => f.placed).map((f) => path.join(dir, f.drop_into || "Game Files", f.placed.name));
-      const unstash = stashPlaced(dir, placedBefore);
+      if (!asset.name || /[\\/]/.test(asset.name) || asset.name === "." || asset.name === "..") throw new Error("Invalid release filename.");
+      const staging = fs.mkdtempSync(path.join(dir, ".release-"));
+      const dest = path.join(staging, asset.name);
       try {
-        if (previous?.release?.tag && previous.release.tag !== release.tag) {
-          if (previous.release.files?.length) keepVersion(dir, previous.release.tag, previous.release.files, { log });
-          else log(`(${previous.release.tag} was set up before versions were kept - it can't be rolled back to.)`);
+        log(`Downloading ${asset.name}…`);
+        downloadVerified = (await downloadFrom(from, dest, log, { digest, ctrl, scanned: !!scannedHere })).verified;
+        const format = releaseFormat(dest, T);
+        if (format) {
+          const placedBefore = (previous?.plan?.game_files || []).filter((f) => f.placed).map((f) => path.join(dir, f.drop_into || "Game Files", f.placed.name));
+          const unstash = stashPlaced(dir, placedBefore);
+          try {
+            if (previous?.release?.tag && previous.release.tag !== release.tag) {
+              if (previous.release.files?.length) keepVersion(dir, previous.release.tag, previous.release.files, { log });
+              else log(`(${previous.release.tag} was set up before versions were kept - it can't be rolled back to.)`);
+            }
+            if (format === "program") {
+              fs.chmodSync(dest, 0o755);
+              fs.renameSync(dest, path.join(dir, asset.name));
+              releaseEntries.push(asset.name);
+              w.executable = asset.name;
+              log(`Installed ${asset.name}.`);
+            } else {
+              log("Extracting…");
+              const n = await extractZip(dest, dir, { entries: releaseEntries });
+              log(`Extracted ${n} entries.`);
+            }
+          } finally { unstash(); }
+        } else {
+          fs.renameSync(dest, path.join(dir, asset.name));
+          status = "needs_attention";
+          statusDetail = INSTALLER.test(asset.name)
+            ? `Downloaded ${asset.name}, an installer. Run it on ${T.where} to finish - Decomp Buddy doesn't run installers for you.`
+            : `Downloaded ${asset.name}. Decomp Buddy couldn't identify a supported build for ${T.label} in this file.`;
         }
-        log(`Extracting…`);
-        const n = await extractZip(dest, dir, { entries: releaseEntries });
-        log(`Extracted ${n} entries.`);
-      // A single-program release (an AppImage, a portable .exe) unpacks onto the very path it was downloaded to: that's the game, not leftovers.
-      } finally { unstash(); if (!releaseEntries.includes(asset.name)) fs.rmSync(dest, { force: true }); }
-      if (T.kind === "console") status = "console";
+        if (T.kind === "console") status = "console";
+      } finally { fs.rmSync(staging, { recursive: true, force: true }); }
     }
     if (status === "console") statusDetail = `Ready to copy to ${T.where} - see ${T.buildDoc}.`;
   } else if (w.method === "source" && T.kind === "device") {
@@ -433,9 +472,11 @@ export async function setupGame({ plan, ctx, outDir, picks = {}, verifications =
   if (status === "console") fs.writeFileSync(path.join(dir, T.buildDoc), [
     `${plan.game_title} for ${T.label}`,
     ``,
-    `This runs on ${CONSOLES[target].how}. Decomp Buddy downloaded and unpacked it here; it can't install onto a console for you.`,
+    `This runs on ${CONSOLES[target].how}. Decomp Buddy downloaded and unpacked it here; it can't install onto ${T.where} for you.`,
     ``,
-    ...(w.build_steps?.length ? ["How to put it on your console, from the project:", ...w.build_steps.map((x, i) => `${i + 1}. ${x}`)] : ["The project doesn't spell out how to copy it over - its page (below) says what goes where."]),
+    ...(w.build_steps?.length ? ["How to put it on your console, from the project:", ...w.build_steps.map((x, i) => `${i + 1}. ${x}`)] : CONSOLES[target].steps ? [] : ["The project doesn't spell out how to copy it over - its page (below) says what goes where."]),
+    // iPhone, iPad, Vision Pro: the same sideloading steps for every game, from zero.
+    ...(CONSOLES[target].steps ? [...(w.build_steps?.length ? [""] : []), `How to put it on ${T.where}, step by step:`, ...CONSOLES[target].steps.map((x, i) => `${i + 1}. ${x}`)] : []),
     ...(plan.game_files.some((f) => f.kind !== "bios") ? ["", "Your game files are in the folders this game asked for (see Game Files) - copy them over with it."] : []),
     ``,
     `Project: ${ctx.url}`,

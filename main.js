@@ -27,6 +27,8 @@ import "./src/main/look.js";
 import "./src/main/devices.js";
 import "./src/main/whatsnew.js";
 import "./src/main/kirby.js";
+import "./src/main/sdcard.js";
+import "./src/main/milestones.js";
 import { startWatch } from "./src/main/watch.js";
 import { startPhoneLink } from "./src/main/phonelink.js";
 import { createWindow } from "./src/main/window.js";
@@ -34,6 +36,17 @@ import { BrowserWindow } from "electron";
 import { parseDeepLink } from "./src/deeplink.js";
 import { playFromShortcut } from "./src/main/library.js";
 import { startBackground, keepRunning } from "./src/main/background.js";
+
+// --cli: the command line (cli.js) from the installed app, no window - the Steam Deck plugin calls
+// `decomp-buddy --cli --list-json` and friends. It uses the app's own game folder, then quits.
+if (process.argv.includes("--cli")) {
+  process.env.DECOMP_CLI_SETTINGS = path.join(app.getPath("userData"), "settings.json");
+  app.dock?.hide();
+  process.on("uncaughtException", (err) => { console.error(err?.stack || err); app.exit(1); }); // never an error box on screen
+  try { await import("./cli.js"); } catch (err) { console.error(err?.stack || err); app.exit(1); }
+  await new Promise((r) => process.stdout.write("", r)); // a long answer (the catalog) must reach the pipe before quitting
+  app.exit(process.exitCode ?? 0);
+}
 
 // "Open In Decomp Buddy" links from the website. Only the installed app claims the scheme - a dev or
 // test run must never take over the system's handler.

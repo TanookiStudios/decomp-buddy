@@ -53,16 +53,18 @@ function playButton(g, attr) {
 
 // ---- The More panel
 let moreGame = null;
-const fmtSize = (n) => n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
 async function openMore(g) {
   moreGame = g; $("gamePanel").hidden = false; $("gamePanelTitle").textContent = `More - ${g.title}`; panelState("");
   $("gamePanelBody").innerHTML = `
     <div class="more-sec"><h4>Launch Options</h4>
       <p class="sub">Extra words added after the program's name every time you press Play (and in Steam, if you add it there). The project's README lists what it accepts.</p>
       <div class="row"><input id="moreArgs" type="text" value="${esc(g.launchArgs || "")}" placeholder="for example: --fullscreen" aria-label="Launch options" spellcheck="false"><button id="moreArgsSave" type="button">Save</button></div></div>
+    <div class="more-sec"><h4>Play Without Internet</h4>
+      <label class="check"><input id="moreOffline" type="checkbox" aria-describedby="moreOfflineWhy"> Play Without Internet</label>
+      <p class="sub" id="moreOfflineWhy">Fences this game off from the internet every time you press Play, so it can't send or fetch anything. Playing on your own is unaffected; online play and update checks inside the game stop working.</p></div>
     <div class="more-sec"><h4>Disk Space</h4><div id="moreUsage"><p class="sub">Measuring…</p></div></div>
     <div class="more-sec" id="moreDoctor"><h4>${DOCTOR_EMBLEM}Install Doctor</h4><p class="sub">Won't start? This checks the usual reasons: files that went missing, the wrong game file, a program that isn't allowed to run, missing Windows parts, and what the game printed last time. Every fix is a button - nothing changes until you press it.</p>
-      <button id="moreCheck" type="button">Check Now</button><div id="moreCheckOut"></div></div>
+      <div class="row"><button id="moreCheck" type="button">Check Now</button><button id="moreCrash" type="button">Collect Crash Report</button></div><div id="moreCheckOut"></div></div>
     <div class="more-sec"><h4>Save Sync</h4><div id="moreSync"></div></div>
     ${g.canWine && settings.platform === "linux" ? `<div class="more-sec"><h4>Runs With</h4><p class="sub">The Proton (or Wine) this Windows version starts with. If a game won't start, another Proton often fixes it.</p>
       <div class="row"><select id="moreRunner" aria-label="Proton or Wine for this game"><option value="">Newest Proton (recommended)</option></select></div></div>` : ""}
@@ -137,8 +139,48 @@ async function openMore(g) {
   $("moreRemove").onclick = () => openUninstall(g); // the same Uninstall Game questions as the tile
   $("moreArgsSave").onclick = async () => { try { await window.buddy.gameSetOptions(g.folder, $("moreArgs").value); g.launchArgs = $("moreArgs").value.trim(); panelState("Launch options saved.", "ok"); } catch (err) { panelState(err.message.replace(/^.*Error: /, ""), "bad"); } };
   $("moreCheck").onclick = () => runCheck(g);
+  renderOffline(g);
+  $("moreCrash").onclick = async () => { $("moreCrash").disabled = true; try { const r = await window.buddy.bugBundle(g.folder); panelState(`Saved ${r.name} in your Downloads folder and opened the folder. It has the game's last launch logs and your computer's details, with your name taken out of every path. Attach it when you report a problem.`, "ok"); } catch (err) { panelState(err.message.replace(/^.*Error: /, ""), "bad"); } finally { $("moreCrash").disabled = false; } };
   renderUsage(g); renderMoreSync(g);
   $("gamePanel").scrollIntoView({ block: "nearest" });
+}
+// Copy To SD Card (src/sdcard.js): pick the card, then the game goes into the folders its console expects.
+async function openSdCard(g) {
+  moreGame = g; $("gamePanel").hidden = false; $("gamePanelTitle").textContent = `Copy To SD Card - ${g.title}`; panelState("");
+  $("gamePanelBody").innerHTML = `<div class="more-sec"><p class="sub">Put the ${esc(g.consoleLabel)}'s SD card in this computer, then choose it below. The game goes into the folders the ${esc(g.consoleLabel)} looks in, with its steps file beside it. Nothing on the card is deleted.</p>
+    <div id="sdDrives" class="srcList" role="group" aria-label="SD cards and USB drives"><p class="sub">Looking for SD cards…</p></div>
+    <div class="row"><button id="sdRefresh" type="button">Look Again</button></div></div>`;
+  const list = async () => {
+    const drives = await window.buddy.sdDrives().catch(() => []);
+    $("sdDrives").innerHTML = drives.length ? drives.map((d) => `<div class="srcRow"><span></span><div class="lab" translate="no">${esc(d.label)}</div><span class="sub">${d.free === null ? "" : `${fmtSize(d.free)} free`}</span><button type="button" class="small" data-sd="${esc(d.path)}" aria-label="Copy to ${esc(d.label)}">Copy Here</button></div>`).join("")
+      : `<p class="sub">No SD card or USB drive found. Put the card in (an adapter is fine), wait a few seconds, then press Look Again.</p>`;
+  };
+  $("sdRefresh").onclick = list;
+  $("sdDrives").onclick = async (e) => {
+    const b = e.target.closest("[data-sd]"); if (!b) return;
+    $("sdDrives").querySelectorAll("button").forEach((x) => (x.disabled = true)); panelState("Copying… leave the card in until this says it's done.");
+    try { const r = await window.buddy.sdCopy(g.folder, b.dataset.sd); panelState(`Done: copied to ${r.dest}${r.skipped ? ` (${r.skipped} file(s) were already there)` : ""}. Eject the card before you take it out.`, "ok"); }
+    catch (err) { panelState(err.message.replace(/^.*Error: /, ""), "bad"); }
+    finally { $("sdDrives").querySelectorAll("button").forEach((x) => (x.disabled = false)); }
+  };
+  await list();
+  $("gamePanel").scrollIntoView({ block: "nearest" });
+}
+window.buddy.onSdProgress?.(({ done, total }) => { if (total > 1) panelState(`Copying… ${done} of ${total} files. Leave the card in until this says it's done.`); });
+// Sandbox Mode (src/sandbox.js): shown off and disabled, with the reason, where this computer can't do it.
+async function renderOffline(g) {
+  const st = await window.buddy.offlineStatus(g.folder).catch((err) => ({ tool: null, why: err.message.replace(/^.*Error: /, "") }));
+  const box = $("moreOffline"); if (!box) return;
+  // Not possible here: it still answers a press, with the reason, instead of sitting there greyed out.
+  box.checked = !!st.on; box.setAttribute("aria-disabled", String(!st.tool)); box.style.opacity = st.tool ? "" : ".5";
+  if (!st.tool) { $("moreOfflineWhy").textContent = `Not available here: ${st.why}`; box.onchange = () => { box.checked = false; panelState(`Play Without Internet isn't available here: ${st.why}`, "bad"); }; return; }
+  else if (st.platform === "win32") $("moreOfflineWhy").textContent += " Windows asks for permission when you turn it on or off (it adds a firewall rule for this game).";
+  box.onchange = async () => {
+    box.disabled = true;
+    try { const r = await window.buddy.gameOffline(g.folder, box.checked); panelState(r.on ? "This game plays without internet from now on." : "This game has internet again.", "ok"); }
+    catch (err) { box.checked = !box.checked; panelState(err.message.replace(/^.*Error: /, ""), "bad"); }
+    finally { box.disabled = false; }
+  };
 }
 async function renderUsage(g) {
   try {
@@ -161,6 +203,7 @@ const HINT_TEXT = {
   runtime: "✗ From what it printed: it's missing a Windows part it needs (a .dll file). Fix Windows Runtimes usually fixes this.",
   graphics: "✗ From what it printed: it couldn't start its graphics. Updating your graphics driver usually fixes this; an older graphics card may not be able to run it at all.",
   permission: "✗ From what it printed: something stopped it from opening a file. If the game is in a protected folder, move it somewhere in your home folder.",
+  libs: "✗ From what it printed: Linux is missing a part it needs (a .so file). Updating your system or installing the game's Flatpak or AppImage version usually fixes this.",
   gamefile: "✗ From what it printed: it couldn't find or read your game file. The list above shows whether your game file is there and is the right one.",
 };
 // A white cross on a teal circle: the Install Doctor's emblem (not the red-on-white one, which is protected).
@@ -178,18 +221,27 @@ async function runCheck(g) {
       r.cantRun && `<li>✗ The program isn't allowed to run on this computer. Let It Run below fixes that.</li>`,
       r.quarantined && (r.scanned ? `<li>✗ Your Mac is blocking it because it came from the internet. Its download passed Decomp Buddy's malware scan, so Unblock On This Mac below is offered.</li>`
         : `<li>✗ Your Mac is blocking it because it came from the internet. Decomp Buddy didn't scan this download, so it won't lift the block for you. If you trust it: System Settings › Privacy & Security › Open Anyway.</li>`),
-      r.hint && HINT_TEXT[r.hint.kind] && `<li>${esc(HINT_TEXT[r.hint.kind])}</li>`,
+      r.hint && HINT_TEXT[r.hint.kind] && !(r.hint.kind === "libs" && r.linuxParts) && `<li>${esc(HINT_TEXT[r.hint.kind])}</li>`,
+      r.linuxParts && `<li>✗ Linux is missing parts this game needs: ${esc(r.linuxParts.libs.join(", "))}. ${r.linuxParts.readOnly ? `${esc(r.linuxParts.name)} doesn't let you add system parts, so this build can't run here as it is. Try the game's Flatpak or AppImage if it has one, or ask the developer for a build that brings its own parts.`
+        : r.linuxParts.command ? "Copy the command below, paste it into a terminal and press Enter. It asks for your password, then installs them." + (r.linuxParts.unknown?.length ? ` <span>No package found for ${esc(r.linuxParts.unknown.join(", "))} on this Linux: search your software center for it.</span>` : "") : "Decomp Buddy doesn't know the package names for your Linux. Search your software center for the names above."}</li>`,
     ].filter(Boolean);
     const fixes = [r.runtimes?.missing?.length && `<button id="moreFixRt" type="button">Fix Windows Runtimes</button>`, r.cantRun && `<button id="moreFixRun" type="button">Let It Run</button>`, r.quarantined && r.scanned && `<button id="moreFixMac" type="button">Unblock On This Mac</button>`, r.logPath && `<button id="moreLog" type="button">Open The Full Log</button>`, r.logPath && `<button id="moreReport" type="button">Report It To The Developer</button>`].filter(Boolean);
-    $("moreCheckOut").innerHTML = `<ul class="sub" style="margin:8px 0 0 18px">${rows.join("")}</ul>${r.tail ? `<pre class="logTail" aria-label="The last lines the game printed">${esc(r.tail)}</pre>` : ""}${fixes.length ? `<div class="row">${fixes.join("")}</div>` : ""}`;
+    $("moreCheckOut").innerHTML = `<ul class="sub" style="margin:8px 0 0 18px">${rows.join("")}</ul>${r.linuxParts?.command ? `<div class="row"><code id="morePartsCmd" translate="no">${esc(r.linuxParts.command)}</code><button id="morePartsCopy" type="button">Copy</button></div>` : ""}${r.tail ? `<pre class="logTail" aria-label="The last lines the game printed">${esc(r.tail)}</pre>` : ""}${fixes.length ? `<div class="row">${fixes.join("")}</div>` : ""}`;
     $("moreFixRt")?.addEventListener("click", () => fixRuntimes());
     for (const [id, what] of [["moreFixRun", "run"], ["moreFixMac", "letrun"]]) $(id)?.addEventListener("click", async () => { try { await window.buddy.doctorFix(g.folder, what); panelState("Fixed. Try Play again.", "ok"); runCheck(g); } catch (err) { panelState(err.message.replace(/^.*Error: /, ""), "bad"); } });
     $("moreLog")?.addEventListener("click", () => window.buddy.open(r.logPath));
+    $("morePartsCopy")?.addEventListener("click", async () => { try { await navigator.clipboard.writeText(r.linuxParts.command); panelState("Copied. Paste it into a terminal and press Enter.", "ok"); } catch { panelState("Couldn't copy. Select the command and copy it yourself.", "bad"); } });
     // Opens the project's new-issue page in the browser, filled in; the player reads it and sends it themselves.
-    $("moreReport")?.addEventListener("click", async () => { try { window.buddy.openExternal(await window.buddy.bugUrl(g.folder)); panelState("Opened the project's page in your browser. Read it over, then submit it there.", "ok"); } catch (err) { panelState(err.message.replace(/^.*Error: /, ""), "bad"); } });
+    $("moreReport")?.addEventListener("click", async () => { try { await reportBug(g.folder); panelState("Opened the project's page in your browser, and the crash report's folder. Drag the crash report into the page, read it over, then submit it there.", "ok"); } catch (err) { panelState(err.message.replace(/^.*Error: /, ""), "bad"); } });
     panelState(r.problems ? `${r.problems} problem(s) found.` : "All good.", r.problems ? "bad" : "ok");
   } catch (err) { $("moreCheckOut").innerHTML = ""; panelState(err.message.replace(/^.*Error: /, ""), "bad"); }
   finally { $("moreCheck").disabled = false; }
+}
+// Report It To The Developer: the crash report zip first (shown in its folder), then the project's new-issue page saying
+// which file to attach. A crash report that can't be made doesn't stop the report.
+async function reportBug(folder, exit) {
+  const zip = await window.buddy.bugBundle(folder).catch(() => null);
+  window.buddy.openExternal(await window.buddy.bugUrl(folder, exit, zip?.name));
 }
 async function fixRuntimes() {
   panelState("Installing the missing Windows runtimes - Windows may ask for permission…");
@@ -261,6 +313,32 @@ $("syncChoose").onclick = async () => { await window.buddy.syncSet({ choose: tru
 $("syncOff").onclick = async () => { await window.buddy.syncSet({ off: true }); renderSyncSettings(); };
 document.querySelector('nav.side button[data-nav="settings"]')?.addEventListener("click", renderSyncSettings);
 
+// The first time a game saves (and Save Sync is off): ask, once, whether to keep saves on every computer.
+// Uses the How Did It Run card's spot, after that card closes.
+async function savesFound({ folder, title }) {
+  if (settings.syncAsked) return;
+  const el = $("ranAsk"); if (!el.hidden) { setTimeout(() => savesFound({ folder, title }), 1500); return; }
+  const st = await window.buddy.syncStatus(); if (st.dir) return;
+  const pick = st.candidates[0];
+  el.innerHTML = `<h3 id="ranTitle">Keep Your Saves On All Your Computers?</h3>
+    <p style="margin:0"><strong translate="no">${esc(title)}</strong> <span>just saved.</span></p>
+    <p class="sub" style="margin:0">${pick ? `<span>Decomp Buddy can copy your saves to</span> <span translate="no">${esc(pick.label)}</span> <span>every time you close a game, and offer the newest one on your other computers.</span>` : "Decomp Buddy can copy your saves to a folder your cloud drive syncs every time you close a game, and offer the newest one on your other computers."} <span>Nothing goes anywhere else.</span></p>
+    <div class="row">${pick ? `<button type="button" class="primary" id="syncAskYes"><span>Yes, Use</span> <span translate="no">${esc(pick.label)}</span></button>` : ""}<button type="button" id="syncAskChoose" ${pick ? "" : `class="primary"`}>Choose A Folder</button><button type="button" id="syncAskNo">No Thanks</button></div>
+    <p class="sub" id="syncAskState" role="status" aria-live="polite"></p>`;
+  const done = (msg) => { settings.syncAsked = true; window.buddy.setSettings({ syncAsked: true }); $("syncAskState").textContent = msg; el.querySelectorAll("button").forEach((b) => (b.disabled = true)); setTimeout(() => { el.hidden = true; el.innerHTML = ""; }, 4000); };
+  const turnOn = async (x) => {
+    const dir = await window.buddy.syncSet(x); if (!dir) return;
+    const where = st.candidates.find((c) => c.path === dir)?.label || dir;
+    try { await window.buddy.syncPush(folder); done(`Done. Your saves are in ${where}. Turn this off any time in Settings → Save Sync.`); }
+    catch (err) { done(`Save Sync is on. ${err.message.replace(/^.*Error: /, "")}`); }
+  };
+  if ($("syncAskYes")) $("syncAskYes").onclick = () => turnOn({ dir: pick.path });
+  $("syncAskChoose").onclick = () => turnOn({ choose: true });
+  $("syncAskNo").onclick = () => done("OK. You can turn it on any time in Settings → Save Sync.");
+  el.hidden = false; // no focus grab: it came up by itself
+}
+window.buddy.onSavesFound(savesFound);
+
 // ---- Settings → Windows Games On This Mac (Wine)
 async function renderProton() {
   const runners = await window.buddy.compatRunners();
@@ -313,3 +391,54 @@ $("libPatch").onclick = async () => {
     window.buddy.open(r.out.replace(/[\\/][^\\/]+$/, ""));
   } catch (err) { $("libStatus").textContent = err.message.replace(/^.*Error: /, ""); $("libStatus").className = "status bad"; }
 };
+
+// Randomizer card on a game's page (feature "randomizer", src/features.js): the README's own words, and for ports where
+// we checked how it's done, the steps. No one-click "New Seed And Play": no port we checked documents a command that
+// starts a new seed (Ship of Harkinian makes seeds from its own menu), so the player starts one in the game.
+const RANDO_STEPS = {
+  // shipofharkinian.com/randomizer, checked 30 Nov 2026.
+  "harbourmasters/shipwright": "In the game, open the menu (F1 on a keyboard), choose Randomizer, then Randomizer Settings, and press Generate Randomizer. Then start a new save file and pick the Randomizer quest. Seeds are kept in the Randomizer folder beside the game; drop a seed file onto the game window to play someone else's.",
+};
+function randomizerBlock(g) {
+  const quote = g.facts?.features?.randomizer; if (!quote) return "";
+  const steps = RANDO_STEPS[`${g.owner}/${g.repo}`.toLowerCase()];
+  return `<hr class="sep"><h3 style="margin:0 0 6px">Randomizer</h3><p class="sub" style="margin:0 0 6px">This port can shuffle where items are, so every playthrough is different. From the project: “${esc(quote)}”</p>`
+    + (steps ? `<p class="sub" style="margin:0 0 6px"><strong>How:</strong> ${esc(steps)}</p>` : `<p class="sub" style="margin:0 0 6px">The project's page explains how to start a randomized game.</p>`)
+    + (g.repoUrl ? `<button type="button" class="small" data-ext="${esc(g.repoUrl)}">Randomizer Instructions On The Project Page</button>` : "");
+}
+
+// ---- Settings → Free Up Space: one ticked list across every game and Decomp Buddy's own folders. Nothing is ticked
+// to start with; the main process works the list out again before anything moves.
+async function renderCleanup() {
+  $("cleanState").textContent = "Looking…"; $("cleanState").className = "status";
+  const list = await window.buddy.cleanupList().catch((err) => { $("cleanState").textContent = err.message.replace(/^.*Error: /, ""); return null; }); if (!list) return;
+  $("cleanList").innerHTML = list.map((x) => `<label class="srcRow"><input type="checkbox" data-clean="${esc(x.id)}" aria-label="${esc(`${x.label}, ${fmtSize(x.bytes)}`)}"><div><div class="lab">${esc(x.label)}</div><div class="u">${esc(x.why)}</div></div><span class="sub">${fmtSize(x.bytes)}</span></label>`).join("");
+  $("cleanGo").hidden = !list.length;
+  $("cleanState").textContent = list.length ? `Found ${list.length} thing(s) that can go, ${fmtSize(list.reduce((n, x) => n + x.bytes, 0))} in all. Tick what should go.` : "Nothing to clear.";
+}
+$("cleanFind").onclick = renderCleanup;
+$("cleanGo").onclick = async () => {
+  const ids = [...$("cleanList").querySelectorAll("[data-clean]:checked")].map((c) => c.dataset.clean);
+  if (!ids.length) { $("cleanState").textContent = "Tick at least one item first."; $("cleanState").className = "status bad"; return; }
+  $("cleanGo").disabled = true;
+  try { const r = await window.buddy.cleanupRun(ids); await renderCleanup(); $("cleanState").textContent = `Moved ${fmtSize(r.freed)} to the Trash.${r.failed.length ? ` Some couldn't move: ${r.failed.join("; ")}` : ""}`; $("cleanState").className = `status ${r.failed.length ? "bad" : "ok"}`; }
+  catch (err) { $("cleanState").textContent = err.message.replace(/^.*Error: /, ""); $("cleanState").className = "status bad"; }
+  finally { $("cleanGo").disabled = false; }
+};
+
+// ---- Settings → Back Up Everything / Restore From Backup (src/backupall.js)
+const backupSay = (m, cls = "") => { $("backupState").textContent = m; $("backupState").className = `status ${cls}`; };
+$("backupMake").onclick = async () => {
+  $("backupMake").disabled = true; backupSay("Backing up every game's saves… a big library takes a minute.");
+  try { const r = await window.buddy.backupMake(); backupSay(r ? `Saved ${r.file.split(/[\\/]/).pop()}: ${r.games} game(s), with saves for ${r.withSaves}.` : ""); if (r) $("backupState").className = "status ok"; }
+  catch (err) { backupSay(err.message.replace(/^.*Error: /, ""), "bad"); } finally { $("backupMake").disabled = false; }
+};
+async function restoreFromBackup(x) {
+  const r = await window.buddy.backupRestore(x); if (!r) return backupSay("");
+  backupSay([r.restored.length && `Saves put back for ${r.restored.length} game(s).`, r.parked.length && `${r.parked.length} game(s) aren't set up here yet; their saves go in when you set them up.`, r.failed.length && `Couldn't: ${r.failed.join("; ")}.`].filter(Boolean).join(" ") || "Restored your settings. No saves needed putting back.", r.failed.length ? "bad" : "ok");
+  // Newer saves here are only replaced on a yes (what's here now is backed up first either way).
+  if (r.newer.length && confirm(`These games have newer saves on this computer than the backup: ${r.newer.map((n) => n.title).join(", ")}. Replace them with the backup's saves? The ones here now are backed up first (Saves → Restore brings them back).`))
+    await restoreFromBackup({ again: true, force: r.newer.map((n) => n.key) });
+  await refresh(); renderLibrary();
+}
+$("backupRestore").onclick = async () => { $("backupRestore").disabled = true; try { await restoreFromBackup(); } catch (err) { backupSay(err.message.replace(/^.*Error: /, ""), "bad"); } finally { $("backupRestore").disabled = false; } };

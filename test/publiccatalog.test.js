@@ -28,5 +28,21 @@ test("easySetup: a ready download, one picked file and three steps is easy; a fo
   assert.equal(easySetup(plan(game({ game_files: [{ kind: "bios", how_provided: "in_app_picker" }] }))), false);
   assert.equal(easySetup(plan(game(), game({ game_title: "Hard", build: { method: "source" } })), "Zelda"), true);   // one card of a collection
   assert.equal(easySetup(plan(game(), game({ game_title: "Hard", build: { method: "source" } }))), false);
+  // A disc image (or both discs of a two-disc game) dropped beside the program is easy: the app puts it there.
+  const disc = (n, over = {}) => ({ kind: "game", how_provided: "folder", drop_into: ".", label: `Xenogears disc ${n} image (USA)`, ...over });
+  assert.equal(easySetup(plan(game({ game_files: [disc(1), disc(2)] }))), true);
+  assert.equal(easySetup(plan(game({ game_files: [disc(1), disc(1, { label: "Xenosaga disc 1 image" })] }))), false);   // two games
+  assert.equal(easySetup(plan(game({ game_files: [disc(1, { drop_into: "data" })] }))), false);
+  assert.equal(easySetup(plan(game({ game_files: [disc(1, { expected_filename: "SLUS_006.64" })] }))), false);
+  assert.equal(easySetup(plan(game({ game_files: [disc(1, { label: "Burnout 3 game files" })] }))), false);
   assert.equal(easySetup(null), false);
+});
+
+test("gameFeatures: a collection's badge stays on the games it names", async () => {
+  const { gameFeatures } = await import("../src/publiccatalog.js");
+  const facts = { features: { lightgun: "mouse or light gun", hd: "4K" }, features_games: { lightgun: ["Time Crisis"] } };
+  assert.deepEqual(gameFeatures(facts, "Time Crisis"), { lightgun: "mouse or light gun", hd: "4K" });
+  assert.deepEqual(gameFeatures(facts, "Ridge Racer 2"), { hd: "4K" });
+  assert.equal(gameFeatures({ features: { lightgun: "x" }, features_games: { lightgun: [] } }, "Ace Driver"), null);
+  assert.equal(gameFeatures({}, "Anything"), null);
 });

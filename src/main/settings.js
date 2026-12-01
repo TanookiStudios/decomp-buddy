@@ -16,11 +16,17 @@ import { steamDir } from "../steam.js";
 import { fetchSharedSources, sourceKey, validateSourceEntry, normalizeUser, SOURCES_URL } from "../sources/shared-sources.js";
 import { VERSION, vaultDir, romKeepDir, logFile, encrypt, decrypt, loadSettings, saveSettings, outDirFor, defaultFindsFile, sourcesFileFor, currentTarget, githubToken, applyGitHubToken, here, githubRate, canAdmin } from "./core.js";
 import { REDDIT_SUBS } from "../discover.js";
-import { cleanLook } from "../look.js";
+import { cleanLook, seasonFor } from "../look.js";
 import { saveLook } from "./look.js";
 import { kiosk } from "./window.js";
 import { setKeepVersions } from "../versions.js";
+import { showOpen, showSave } from "./picker.js";
+import { cleanTags } from "./game.js";
+import { checkGameFolder, gameFolders } from "../gametools.js";
+import { freeBytes } from "../setup.js";
 setKeepVersions(loadSettings().keepVersions ?? 2);
+// Today, or a fixed day for the test harness (seasonal cards and Milestones' monthly challenges depend on it).
+export const today = () => (process.env.DECOMP_HEADLESS && process.env.DECOMP_TODAY ? new Date(`${process.env.DECOMP_TODAY}T12:00:00`) : new Date());
 
 ipcMain.handle("settings:get", async () => {
   const s = loadSettings();
@@ -35,9 +41,11 @@ ipcMain.handle("settings:get", async () => {
     provider: id, model: saved.model || PRESETS[id]?.defaultModel || "", baseUrl: saved.baseUrl || PRESETS[id]?.baseUrl || "",
     hasKey: !!decrypt(saved), version: VERSION, hasGithubToken: !!githubToken(s), lang: s.lang || "system", langs: LANGS, osLang: app.getLocale(),
     theme: s.theme || "system", preferBoxart: !!s.preferBoxart, showAdultMods: !!s.showAdultMods, sawLegal: !!s.sawLegal, sawWhere: !!s.sawWhere, setupCount: s.setupCount || 0, nudgedAt: s.nudgedAt || [], launches: s.launches || 0, phoneAdShown: !!s.phoneAdShown, whatsNewPending: s.whatsNewSince !== undefined, collapsedGroups: s.collapsedGroups || [], vault: readVault(vaultDir()),
-    wishlist: s.wishlist || {}, mine: s.mine || {}, digest: s.digest || null, startCouch: !!s.startCouch, startView: s.startView === "library" ? "library" : "browse", shortcutDir: s.shortcutDir || null, keepVersions: s.keepVersions ?? 2, askAfterPlay: s.askAfterPlay !== false, countSetups: s.countSetups ?? null, libraryFolders: s.libraryFolders || [], steamAvailable: !!steamDir(),
+    wishlist: s.wishlist || {}, mine: s.mine || {}, digest: s.digest || null, startCouch: !!s.startCouch, handheld: s.handheld || null, startView: s.startView === "library" ? "library" : "browse", shortcutDir: s.shortcutDir || null, keepVersions: s.keepVersions ?? 2, askAfterPlay: s.askAfterPlay !== false, syncAsked: !!s.syncAsked, countSetups: s.countSetups ?? null, libraryFolders: s.libraryFolders || [], romRescan: s.romRescan !== false, romScanAsked: !!s.romScanAsked || !!s.romFolders?.length, steamAvailable: !!steamDir(), shelfTags: s.shelfTags || ["Favorites"],
+    gameFolders: gameFolders(s.installDir || defaultInstallDir(), s.libraryFolders).map((d, i) => ({ path: d, isDefault: i === 0, free: fs.existsSync(d) ? freeBytes(d) : null, missing: !fs.existsSync(d) })),
     discoverSubs: s.discoverSubs || REDDIT_SUBS, discoverChannels: s.discoverChannels || [],
     githubRate: githubRate.limit ? { ...githubRate } : null, uiScale: s.uiScale || 1, shareStats: s.shareStats === true, padMap: s.padMap || {}, padNintendo: !!s.padNintendo, updateSchedule: s.updateSchedule || "off", autoUpdateAll: !!s.autoUpdateAll, runInBackground: !!s.runInBackground, startAtLogin: !!s.startAtLogin, look: cleanLook(s.look),
+    season: seasonFor(today()), seasonAsked: s.seasonAsked || [], copyPhotos: s.copyPhotos !== false, stamps: s.stamps || {},
     kiosk: { on: !!s.kiosk?.on, hasPin: !!s.kiosk?.hash, locked: kiosk.locked },
     target: TARGETS[s.target] ? s.target : "windows", targets: Object.fromEntries(Object.entries(TARGETS).map(([k, t]) => [k, t.label])),
     sources: {
@@ -53,11 +61,14 @@ ipcMain.handle("settings:get", async () => {
     presets: Object.fromEntries(Object.entries(PRESETS).filter(([k]) => k !== "apple").map(([k, p]) => [k, { label: p.label, baseUrl: p.baseUrl, noKey: !!p.noKey, custom: k === "custom" }])),
   };
 });
-ipcMain.handle("settings:set", (_e, { padMap, padNintendo, shareStats, updateSchedule, autoUpdateAll, runInBackground, startAtLogin, uiScale, appleAI, apiKey, installDir, romKeepDir: keepDir, transferDir, moveFiles, provider, model, baseUrl, target, sources, findsFile, admin, theme, sawLegal, sawWhere, countSetups, collapsedGroups, wishlist, libraryFolders, discoverSubs, discoverChannels, nudgedAt, launches, phoneAdShown, githubToken, lang, preferBoxart, showAdultMods, mine, digest, startCouch, startView, shortcutDir, keepVersions, askAfterPlay, look }) => {
+ipcMain.handle("settings:set", (_e, { seasonAsked, copyPhotos, padMap, padNintendo, shareStats, updateSchedule, autoUpdateAll, runInBackground, startAtLogin, uiScale, appleAI, apiKey, installDir, romKeepDir: keepDir, transferDir, moveFiles, provider, model, baseUrl, target, sources, findsFile, admin, theme, sawLegal, sawWhere, countSetups, collapsedGroups, wishlist, libraryFolders, discoverSubs, discoverChannels, nudgedAt, launches, phoneAdShown, githubToken, lang, preferBoxart, showAdultMods, mine, digest, startCouch, startView, shortcutDir, keepVersions, askAfterPlay, syncAsked, look, shelfTags, romRescan, romScanAsked }) => {
   const s = loadSettings();
   // Make It Yours: patch-merged; null resets it (and deletes the copied picture and music).
   if (look !== undefined) saveLook(s, look && { ...s.look, ...look });
   if (appleAI !== undefined) s.appleAI = !!appleAI;
+  if (copyPhotos !== undefined) s.copyPhotos = !!copyPhotos;
+  // Seasonal looks: the one-time cards already answered ("spooky-2026"...).
+  if (Array.isArray(seasonAsked)) s.seasonAsked = [...new Set(seasonAsked.map(String).filter((k) => /^(spooky|snowy)-\d{4}$/.test(k)))].slice(-20);
   // Auto Update (src/main/background.js applies them after the renderer saves: autoupdate:apply).
   if (shareStats !== undefined) s.shareStats = !!shareStats;
   // Controller remapping: button name -> the controller's button number.
@@ -76,7 +87,10 @@ ipcMain.handle("settings:set", (_e, { padMap, padNintendo, shareStats, updateSch
   if (discoverSubs) s.discoverSubs = discoverSubs.map((x) => String(x).trim().replace(/^r\//, "")).filter(Boolean);
   if (discoverChannels) s.discoverChannels = discoverChannels.map((x) => String(x).trim()).filter(Boolean);
   if (wishlist) s.wishlist = wishlist;
-  if (libraryFolders) s.libraryFolders = libraryFolders.filter(Boolean);
+  // Installed Games: tags shown as a shelf of their own (Show As Shelf). Tags are cleaned the way game tags are.
+  if (shelfTags !== undefined) s.shelfTags = cleanTags(Array.isArray(shelfTags) ? shelfTags : []);
+  // Folders already on the list stay even when their drive is unplugged; a newly added one must be a real folder.
+  if (libraryFolders) { const list = [...new Set(libraryFolders.filter(Boolean).map(String))]; for (const d of list.filter((x) => !(s.libraryFolders || []).includes(x))) { const why = checkGameFolder(d); if (why) throw new Error(why); } s.libraryFolders = list; }
   if (preferBoxart !== undefined) s.preferBoxart = !!preferBoxart;
   if (showAdultMods !== undefined) s.showAdultMods = !!showAdultMods;
   if (startCouch !== undefined) s.startCouch = !!startCouch;
@@ -84,6 +98,10 @@ ipcMain.handle("settings:set", (_e, { padMap, padNintendo, shareStats, updateSch
   if (keepVersions !== undefined) { s.keepVersions = [0, 1, 2].includes(Number(keepVersions)) ? Number(keepVersions) : 2; setKeepVersions(s.keepVersions); }
   if (startView !== undefined) s.startView = startView === "library" ? "library" : "browse";
   if (askAfterPlay !== undefined) s.askAfterPlay = !!askAfterPlay;
+  if (syncAsked !== undefined) s.syncAsked = !!syncAsked;
+  // Scan My Game Files: rescan the game-file folders at start (on unless turned off), and the first-run offer answered.
+  if (romRescan !== undefined) s.romRescan = !!romRescan;
+  if (romScanAsked !== undefined) s.romScanAsked = !!romScanAsked;
   if (countSetups !== undefined) s.countSetups = !!countSetups;
   if (digest) s.digest = digest; // weekly What's New: { at, seen: { [id]: version }, items: [...] }
   // Your notes and star ratings, one entry per game: { [key]: { note, rating, at } }. Patch-merged.
@@ -98,7 +116,7 @@ ipcMain.handle("settings:set", (_e, { padMap, padNintendo, shareStats, updateSch
     for (const c of sources.custom || []) { const why = validateSourceEntry(c); if (why) throw new Error(why); }
     s.sources = { builtin: sources.builtin || {}, disabledShared: sources.disabledShared || {}, custom: (sources.custom || []).filter((c) => c.value).map((c) => ({ type: c.type === "list" ? "list" : "github-user", value: c.type === "list" ? String(c.value).trim() : normalizeUser(c.value), enabled: c.enabled !== false })) };
   }
-  if (installDir) s.installDir = installDir;
+  if (installDir) { if (!path.isAbsolute(String(installDir))) throw new Error("Pick a folder for games."); s.installDir = String(installDir); }
   if (keepDir) s.romKeepDir = String(keepDir);
   if (transferDir) s.transferDir = transferDir;
   if (target && TARGETS[target]) s.target = target;
@@ -112,7 +130,7 @@ ipcMain.handle("settings:set", (_e, { padMap, padNintendo, shareStats, updateSch
   return true;
 });
 // Translations live in renderer/i18n/<code>.json (machine translated; English is the source).
-export const LANGS = { en: "English", "pt-BR": "Português (Brasil)", es: "Español", fr: "Français", de: "Deutsch", ja: "日本語" };
+export const LANGS = { en: "English", "pt-BR": "Português (Brasil)", es: "Español", fr: "Français", de: "Deutsch", ja: "日本語", it: "Italiano", pl: "Polski", ko: "한국어", "zh-CN": "简体中文", ru: "Русский" };
 ipcMain.handle("i18n:get", (_e, { code }) => {
   if (!LANGS[code] || code === "en") return null;
   try { return JSON.parse(fs.readFileSync(path.join(here, "renderer", "i18n", `${code}.json`), "utf8")); } catch { return null; }
@@ -126,13 +144,13 @@ ipcMain.handle("models:list", async (_e, { apiKey, baseUrl } = {}) => {
   return listModels(provider);
 });
 ipcMain.handle("chooseFolder", async (e) => {
-  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { properties: ["openDirectory", "createDirectory"] });
+  const r = await showOpen(e, { properties: ["openDirectory", "createDirectory"] });
   return r.canceled ? null : r.filePaths[0];
 });
 ipcMain.handle("pickFile", async (e, { label, formats }) => {
   const exts = formats.map((f) => f.replace(/^\*?\./, "").toLowerCase()).filter((f) => /^[a-z0-9]+$/.test(f));
   const wantsFolder = formats.some((f) => /folder|director|extracted/i.test(f));
-  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), {
+  const r = await showOpen(e, {
     title: `Choose: ${label}`,
     properties: [wantsFolder ? "openDirectory" : "openFile"],
     filters: !wantsFolder && exts.length ? [{ name: `${label} or archive`, extensions: [...exts, "zip", "7z", "rar", "gz", "tgz", "bz2", "xz", "tar"] }, { name: "All Files", extensions: ["*"] }] : undefined,
@@ -140,7 +158,7 @@ ipcMain.handle("pickFile", async (e, { label, formats }) => {
   return r.canceled ? null : r.filePaths[0];
 });
 ipcMain.handle("chooseFile", async (e, { title, filters } = {}) => {
-  const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender), { title, defaultPath: "finds.json", filters: filters || [{ name: "JSON", extensions: ["json"] }] });
+  const r = await showSave(e, { title, defaultPath: "finds.json", filters: filters || [{ name: "JSON", extensions: ["json"] }] });
   return r.canceled ? null : r.filePath;
 });
 ipcMain.handle("openLog", () => { try { fs.appendFileSync(logFile(), ""); } catch {} return shell.openPath(logFile()); });

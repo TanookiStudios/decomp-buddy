@@ -3,6 +3,7 @@
 
 // What the end of a launch log points at (the words for each are in renderer/more.js). Ordered: the first match wins.
 const HINTS = [
+  ["libs", /error while loading shared libraries|error loading lib[\w.+-]*\.so/i],
   ["runtime", /\b(?:msvcp1\d\d|vcruntime1\d\d|ucrtbase|d3dx9_\d+|xinput1_\d|concrt1\d\d)\w*\.dll\b|0xc000007b|0xc0000135|side-by-side configuration/i],
   ["graphics", /vulkan|vk_error|\bglx\b|opengl|\bgl version\b|d3d1[12]|dxgi|\bmetal\b.*(?:fail|error|not)|no suitable (?:gpu|device|adapter)|failed to create (?:device|swapchain|renderer|window)/i],
   ["permission", /permission denied|access is denied|operation not permitted/i],

@@ -66,3 +66,21 @@ test("pause stops the download; resume carries on from the bytes already on disk
   assert.ok(seen.length >= 2 && seen[1] > 0, `second request resumed at ${seen[1]}`);
   assert.ok(lines.some((l) => /paused/.test(l)) && lines.some((l) => /resuming at/.test(l)));
 });
+
+test("transfer progress reports received bytes and uses a percentage only with a reliable length", async (t) => {
+  const dest = tmp();
+  t.after(() => fs.rmSync(path.dirname(dest), { recursive: true, force: true }));
+  for (const [headers, total] of [[{ "content-length": "8" }, 8], [{}, null], [{ "content-length": "4", "content-encoding": "gzip" }, null]]) {
+    const events = [];
+    const fetchImpl = () => new Response(new ReadableStream({
+      start(controller) {
+        controller.enqueue(Buffer.from("1234"));
+        controller.enqueue(Buffer.from("5678"));
+        controller.close();
+      },
+    }), { headers });
+    await download("https://example.test/file", dest, () => {}, { fetchImpl, onProgress: (event) => events.push(event) });
+    assert.equal(events[0].stage, "connecting");
+    assert.deepEqual(events.filter((e) => e.stage === "downloading").map((e) => [e.received, e.total]), [[0, total], [4, total], [8, total]]);
+  }
+});

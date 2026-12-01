@@ -7,8 +7,9 @@ const pcLine = (c) => [...new Set([c.os, c.cpu, c.gpu, c.ram && `${c.ram} GB`].f
 
 // The card: pick how it ran, add a few words if you like, see exactly what goes with it, send.
 // lib = an installed game. preset = a verdict already picked (from More…); asked = it came up by itself after playing.
+// An admin can also pass a catalog game they played outside Decomp Buddy (no folder): its current version is reported.
 async function askHowItRan(lib, { preset = null, asked = false } = {}) {
-  const cat = catalogOf(lib); if (!cat) return;
+  const cat = lib.folder ? catalogOf(lib) : lib; if (!cat) return;
   const id = cat.id.toLowerCase(), cur = reports.mine[id] || {}, pc = await window.buddy.reportComputer().catch(() => null);
   const el = $("ranAsk"); let verdict = preset || cur.verdict || null;
   el.innerHTML = `<h3 id="ranTitle">How Did It Run?</h3><p style="margin:0" translate="no"><strong>${esc(lib.title)}</strong></p>
@@ -17,7 +18,7 @@ async function askHowItRan(lib, { preset = null, asked = false } = {}) {
     <label for="ranNote">Anything To Add? (Optional)</label><textarea id="ranNote" rows="2" maxlength="500">${esc(cur.note || "")}</textarea>
     ${pc ? `<label class="check"><input id="ranPc" type="checkbox" ${cur.pc === false ? "" : "checked"}> Include My Computer</label><p class="sub" id="ranPcLine" translate="no">${esc(pcLine(pc))}</p>` : ""}
     <p class="sub">Other players see this on the game's page. It never says who you are.</p>
-    <div class="row"><button type="button" class="primary" id="ranSend">Send Report</button><button type="button" id="ranLater">Not Now</button>${asked ? `<button type="button" id="ranNever">Don't Ask Again</button>` : ""}</div>
+    <div class="row"><button type="button" class="primary" id="ranSend">Send Report</button><button type="button" id="ranLater" data-pad-back>Not Now</button>${asked ? `<button type="button" id="ranNever">Don't Ask Again</button>` : ""}</div>
     <p class="sub" id="ranState" role="status" aria-live="polite"></p>`;
   if (cur.reason && cur.reason !== "download") $("ranReason").value = cur.reason;
   const sync = () => { el.querySelectorAll("[data-ran]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ran === verdict))); $("ranWhy").hidden = !["issues", "no"].includes(verdict); $("ranSend").disabled = !verdict; };
@@ -28,7 +29,7 @@ async function askHowItRan(lib, { preset = null, asked = false } = {}) {
   $("ranSend").onclick = async () => {
     $("ranSend").disabled = true;
     try {
-      await window.buddy.reportSend(id, verdict, ["issues", "no"].includes(verdict) ? $("ranReason").value || null : null, lib.tag, { note: $("ranNote").value.trim(), withComputer: !!$("ranPc")?.checked });
+      await window.buddy.reportSend(id, verdict, ["issues", "no"].includes(verdict) ? $("ranReason").value || null : null, lib.folder ? lib.tag : lib.version, { note: $("ranNote").value.trim(), withComputer: !!$("ranPc")?.checked });
       await loadReports(); $("ranState").textContent = "Thanks! Your report is in."; setTimeout(close, 1800);
       if (!$("gamePanel")?.hidden && typeof openMore === "function" && $("moreRepState")) $("moreRepState").textContent = "Thanks! Your report is in.";
     } catch (err) { $("ranState").textContent = err.message.replace(/^.*Error: /, ""); $("ranSend").disabled = false; }
@@ -73,8 +74,9 @@ async function showHowItRuns(g) {
   const box = $("detailRuns"); box.innerHTML = "";
   const d = g?.id ? await window.buddy.reportGame(g.id).catch(() => null) : null;
   if (!d || detailGame !== g) return;
-  const st = { only: false, open: false }, draw = () => { box.innerHTML = howItRunsHtml(d, g.version, st); };
-  box.onclick = (e) => { const b = e.target.closest("[data-runs]"); if (!b) return; if (b.dataset.runs === "open") st.open = true; else st.only = b.dataset.runs === "only"; draw(); box.querySelector(`[data-runs="${b.dataset.runs}"]`)?.focus(); };
+  // Admins only: a button to report a game played outside Decomp Buddy, straight from its page.
+  const st = { only: false, open: false }, draw = () => { box.innerHTML = howItRunsHtml(d, g.version, st) + (settings.admin ? `<div class="row"><button type="button" id="adminRan">Report How It Ran (Admin)</button></div>` : ""); };
+  box.onclick = (e) => { if (e.target.closest("#adminRan")) return askHowItRan(g); const b = e.target.closest("[data-runs]"); if (!b) return; if (b.dataset.runs === "open") st.open = true; else st.only = b.dataset.runs === "only"; draw(); box.querySelector(`[data-runs="${b.dataset.runs}"]`)?.focus(); };
   draw();
 }
 

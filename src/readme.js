@@ -44,7 +44,9 @@ export function renderMarkdown(md, { base } = {}) {
 }
 
 // Images the README shows (absolute URLs), for a screenshot strip.
+// A YouTube thumbnail is a video link, not a screenshot, and showing it would contact YouTube before anyone pressed Play.
+const YOUTUBE_IMG = /^https?:\/\/([a-z0-9-]+\.)*(youtube\.com|ytimg\.com|youtu\.be|youtube-nocookie\.com)\//i;
 export function imagesIn(md, { base } = {}) {
   const html = renderMarkdown(md, { base });
-  return [...html.matchAll(/<img [^>]*src="([^"]+)"/g)].map((m) => m[1]).filter((u) => !/shields\.io|badge|\.svg(\?|$)/i.test(u));
+  return [...html.matchAll(/<img [^>]*src="([^"]+)"/g)].map((m) => m[1]).filter((u) => !/shields\.io|badge|\.svg(\?|$)/i.test(u) && !YOUTUBE_IMG.test(u));
 }

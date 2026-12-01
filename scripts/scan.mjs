@@ -1,9 +1,15 @@
 #!/usr/bin/env node
 // Scans every published download for malware with ClamAV before it reaches anyone (admin only).
-//   node scripts/scan.mjs --site ~/Documents/GitHub/TanookiStudios-Site [--dry] [--limit N] [--only owner/repo] [--rescan]
+//   node scripts/scan.mjs --site ~/Documents/GitHub/TanookiStudios-Site [--dry] [--limit N] [--only owner/repo] [--repos list.txt] [--rescan]
 // Downloads one file at a time into ~/.decomp-buddy-scan/tmp, hashes it, scans it, deletes it, and records the result
 // in public/decomp-buddy/scans.json; then copies the results onto plans.json (build.scanned).
 // Needs: brew install clamav; virus definitions are refreshed into ~/.decomp-buddy-scan/db on every run.
+// Second scanner: YARA (brew install yara) with the curated public rules in scripts/yara, on every new file and on
+// what's inside it. Results go in each record's engines: { clamav, yara }. SHADOW MODE is on by default: YARA hits
+// are logged and recorded but block nothing until --yara-gate (after two weeks of reading every hit by hand; a
+// reviewed file gets { yara: true } in scans-reviewed.json).
+//   --yara-backfill N   instead of a normal run: YARA only, on N older clean files that have no YARA result yet,
+//                       downloaded from Decomp Buddy's own copy (files.decompbuddy.com) - a small nightly batch.
 // GITHUB_TOKEN raises the GitHub limit (one releases call per repo).
 import fs from "node:fs";
 import os from "node:os";
@@ -13,16 +19,23 @@ import { spawn, execFileSync } from "node:child_process";
 import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
 import { releasesOf, saveReleases } from "./releases-cache.mjs";
-import { scanKey, pickRelease, releaseBuilds, applyScans } from "../src/scan.js";
+import { scanKey, pickRelease, releaseBuilds, applyScans, parseYara } from "../src/scan.js";
+import { FILES } from "../src/mirror.js";
 
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const site = arg("--site") || path.join(os.homedir(), "Documents/GitHub/TanookiStudios-Site");
 const DIR = path.join(site, "public", "decomp-buddy");
 const PLANS = path.join(DIR, "plans.json"), SCANS = path.join(DIR, "scans.json"), REVIEWED = path.join(DIR, "scans-reviewed.json");
-const HOME = path.join(os.homedir(), ".decomp-buddy-scan"), TMP = path.join(HOME, "tmp"), DB = path.join(HOME, "db");
+// DECOMP_SCAN_HOME: a test run gets its own folder (and lock), away from the real scanner's.
+const HOME = process.env.DECOMP_SCAN_HOME || path.join(os.homedir(), ".decomp-buddy-scan"), TMP = path.join(HOME, "tmp"), DB = path.join(HOME, "db");
 const SOCK = path.join(HOME, "clamd.sock"), BREW = "/opt/homebrew";
 const dry = process.argv.includes("--dry"), rescan = process.argv.includes("--rescan");
 const limit = Number(arg("--limit")) || Infinity, only = arg("--only")?.toLowerCase();
+// --repos <file>: one owner/repo per line - scan just those (one GitHub call each, instead of one per catalog repo).
+const onlyRepos = arg("--repos") ? new Set(fs.readFileSync(arg("--repos"), "utf8").split("\n").map((l) => l.trim().toLowerCase()).filter(Boolean)) : null;
+const YARA_GATE = process.argv.includes("--yara-gate"), backfill = Number(arg("--yara-backfill")) || 0;
+const RULES = path.join(path.dirname(new URL(import.meta.url).pathname), "yara"), COMPILED = path.join(HOME, "yara.compiled");
+const YARA_RULES = fs.readFileSync(path.join(RULES, "VERSION"), "utf8").trim();
 
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
 const writeJSON = (f, v, pretty = true) => { const t = `${f}.tmp`; fs.writeFileSync(t, JSON.stringify(v, null, pretty ? 1 : 0)); fs.renameSync(t, f); };
@@ -33,12 +46,65 @@ const LOCK = path.join(HOME, "scan.lock");
 try { const pid = Number(fs.readFileSync(LOCK, "utf8")); process.kill(pid, 0); console.log(`another scan is running (pid ${pid}) - not starting a second one`); process.exit(0); } catch {}
 fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(LOCK, String(process.pid));
 process.on("exit", () => { try { if (fs.readFileSync(LOCK, "utf8") === String(process.pid)) fs.rmSync(LOCK); } catch {} });
+// YARA: the rules compiled once per run, then proven to fire on our own marker before anything is trusted to it.
+const yaraBin = fs.existsSync(`${BREW}/bin/yara`) ? BREW : "/usr/local";
+function setupYara() {
+  const rules = fs.readdirSync(path.join(RULES, "reversinglabs"), { recursive: true }).filter((f) => f.endsWith(".yara")).map((f) => path.join(RULES, "reversinglabs", f));
+  execFileSync(`${yaraBin}/bin/yarac`, [...rules, path.join(RULES, "decomp-buddy-selftest.yar"), COMPILED], { stdio: "pipe" });
+  const marker = path.join(HOME, "yara-self-test.txt");
+  fs.writeFileSync(marker, "DECOMP-BUDDY-YARA-" + "SELF-TEST-7f3a19"); // split so this file doesn't match itself
+  const hits = parseYara(execFileSync(`${yaraBin}/bin/yara`, ["-C", "-w", COMPILED, marker], { encoding: "utf8" })); fs.rmSync(marker, { force: true });
+  if (!hits.includes("DecompBuddy_SelfTest")) { console.log("YARA self-test failed: it did not report the test marker"); process.exit(1); }
+  console.log(`second scanner: YARA ${execFileSync(`${yaraBin}/bin/yara`, ["--version"], { encoding: "utf8" }).trim()} with ${YARA_RULES} (${YARA_GATE ? "gating" : "shadow mode: logged, not blocking"})`);
+}
+// Unpacks a download (bsdtar, else 7-Zip for installers, AppImages and APKs) into dir; false when neither can.
+const unpack = async (file, dir) => {
+  const run = (cmd, args) => new Promise((res) => spawn(cmd, args, { stdio: "ignore" }).on("close", res));
+  fs.mkdirSync(dir, { recursive: true });
+  return (await run("/usr/bin/bsdtar", ["-xf", file, "-C", dir]) === 0 && fs.readdirSync(dir).length > 0) || await run(`${BREW}/bin/7zz`, ["x", "-y", "-bso0", `-o${dir}`, file]) === 0;
+};
+// YARA over the download itself and everything inside it: { hits: [rule names], rules }.
+async function yaraScan(file) {
+  const dir = `${file}.y`;
+  try {
+    const targets = [file, ...((await unpack(file, dir)) ? [dir] : [])];
+    const out = await Promise.all(targets.map((t) => new Promise((res) => { const p = spawn(`${yaraBin}/bin/yara`, ["-C", "-r", "-w", "-p", "4", COMPILED, t]); let o = ""; p.stdout.on("data", (d) => (o += d)); p.on("close", () => res(o)); })));
+    return { hits: parseYara(out.join("\n")).filter((r) => r !== "DecompBuddy_SelfTest"), rules: YARA_RULES };
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
 const plans = readJSON(PLANS, null);
 if (!plans) { console.log(`no plans.json at ${PLANS}`); process.exit(1); }
 const scans = readJSON(SCANS, { files: {} });
 
+// Backfill: YARA on older files we already hold a copy of, a few per night (re-downloading 1 TB from the hosts over a
+// home connection isn't an option). Each copy is checked against the sha256 it was scanned with.
+if (backfill) {
+  fs.mkdirSync(TMP, { recursive: true }); setupYara();
+  const ledger = readJSON(path.join(DIR, "mirror.json"), { files: {} });
+  const old = Object.entries(scans.files).filter(([, r]) => r.clean && !r.engines?.yara && ledger.files?.[r.sha256]).slice(0, backfill);
+  let hit = 0, failed = 0;
+  for (const [k, r] of old) {
+    const file = path.join(TMP, `${crypto.randomUUID()}-backfill`);
+    try {
+      const res = await fetch(`${FILES}/${ledger.files[r.sha256].key.split("/").map(encodeURIComponent).join("/")}`, { headers: { "User-Agent": "decomp-buddy" } });
+      if (!res.ok || !res.body) throw new Error(`download ${res.status}`);
+      const hash = crypto.createHash("sha256");
+      await pipeline(Readable.fromWeb(res.body), async function* (src) { for await (const c of src) { hash.update(c); yield c; } }, fs.createWriteStream(file));
+      if (hash.digest("hex") !== r.sha256) throw new Error("our copy didn't match the scanned file's sha256");
+      const yara = await yaraScan(file);
+      r.engines = { clamav: { clean: r.clean, ...(r.signature ? { signature: r.signature } : {}) }, yara: { ...yara, at: new Date().toISOString() } };
+      if (yara.hits.length) { hit++; console.log(`  YARA${YARA_GATE ? "" : " (shadow)"} ${k}: ${yara.hits.join(", ")}`); }
+    } catch (err) { failed++; console.log(`  could not YARA-scan ${k}: ${err.message}`); }
+    finally { fs.rmSync(file, { force: true }); }
+  }
+  scans.updatedAt = new Date().toISOString(); writeJSON(SCANS, scans);
+  if (YARA_GATE) { const fresh = readJSON(PLANS, plans); applyScans(fresh, scans, readJSON(REVIEWED, {}), { yaraGate: true }); fresh.updatedAt = new Date().toISOString(); writeJSON(PLANS, fresh, false); }
+  console.log(`yara backfill: ${old.length - failed} older file(s) scanned, ${hit} with YARA hits, ${failed} failed; ${Object.values(scans.files).filter((r) => r.clean && !r.engines?.yara).length} still to go`);
+  process.exit(0);
+}
+
 // 1. Which file each published build installs (one releases call per repo).
-const builds = releaseBuilds(plans, { next: true }).filter((b) => !only || b.planKey.endsWith(`:${only}`));
+const builds = releaseBuilds(plans, { next: true }).filter((b) => (!only || b.planKey.endsWith(`:${only}`)) && (!onlyRepos || onlyRepos.has(b.planKey.split(":").slice(1).join(":"))));
 const byRepo = new Map();
 for (const b of builds) (byRepo.get(b.planKey) || byRepo.set(b.planKey, []).get(b.planKey)).push(b);
 const todo = new Map(); let gone = 0, unreachable = 0, i = 0;
@@ -91,15 +157,14 @@ const selfTest = path.join(TMP, "scanner-self-test.txt");
 fs.writeFileSync(selfTest, "X5O!P%@AP[4\\PZX54(P^)7CC)7}$" + "EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*");
 const proof = await clamscan(selfTest); fs.rmSync(selfTest, { force: true });
 if (proof.code !== 1) { console.log(`scanner self-test failed: it did not catch the test virus (${proof.out || `exit ${proof.code}`})`); process.exit(1); }
+setupYara();
 
 // A download too big or slow for one pass is unpacked (bsdtar, else 7-Zip for installers, AppImages and APKs) and every
 // file inside is scanned on its own. An inner file that is itself over the limits still leaves the download unscanned.
 async function scanUnpacked(file) {
-  const dir = `${file}.d`; fs.mkdirSync(dir);
+  const dir = `${file}.d`;
   try {
-    const run = (cmd, args) => new Promise((res) => spawn(cmd, args, { stdio: "ignore" }).on("close", res));
-    if (await run("/usr/bin/bsdtar", ["-xf", file, "-C", dir]) !== 0 || !fs.readdirSync(dir).length)
-      if (await run(`${BREW}/bin/7zz`, ["x", "-y", "-bso0", `-o${dir}`, file]) !== 0) return null;
+    if (!(await unpack(file, dir))) return null;
     return await clamscan(dir);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
@@ -119,7 +184,10 @@ async function scanOne(t) {
     if (code === 1 && /Heuristics\.Limits\.Exceeded/.test(out)) ({ code, out } = (await scanUnpacked(file)) || { code, out });
     if (code === 2) throw new Error(`scanner error: ${out.split("\n").pop()}`);
     const signature = code === 1 ? out.match(/: (.+) FOUND$/m)?.[1] || "unknown" : null;
-    scans.files[t.key] = { sha256, size, tag: t.tag, at: new Date().toISOString(), engine, clean: code === 0, ...(signature ? { signature } : {}) };
+    const yara = await yaraScan(file);
+    if (yara.hits.length) console.log(`  YARA${YARA_GATE ? "" : " (shadow)"} ${t.repo} ${t.asset.name}: ${yara.hits.join(", ")}`);
+    scans.files[t.key] = { sha256, size, tag: t.tag, at: new Date().toISOString(), engine, clean: code === 0, ...(signature ? { signature } : {}),
+      engines: { clamav: { clean: code === 0, ...(signature ? { signature } : {}) }, yara: { ...yara, at: new Date().toISOString() } } };
     return signature;
   } finally { fs.rmSync(file, { force: true }); }
 }
@@ -156,6 +224,6 @@ scans.updatedAt = new Date().toISOString(); writeJSON(SCANS, scans);
 // 4. Results onto the published plans: clean files get their fingerprint, flagged ones are blocked.
 // Re-read plans.json: it may have changed while this ran (follow.mjs, ccplans import). Results go onto the current file.
 const fresh = readJSON(PLANS, plans);
-const marked = applyScans(fresh, scans, readJSON(REVIEWED, {})); fresh.updatedAt = new Date().toISOString(); writeJSON(PLANS, fresh, false);
+const marked = applyScans(fresh, scans, readJSON(REVIEWED, {}), { yaraGate: YARA_GATE }); fresh.updatedAt = new Date().toISOString(); writeJSON(PLANS, fresh, false);
 console.log(`scan: ${done - failed} scanned, ${flagged} flagged, ${failed} could not be scanned; ${marked} published downloads carry a result`);
 process.exit(0);

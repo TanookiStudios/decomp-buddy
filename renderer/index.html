@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src blob:; frame-src https://www.youtube-nocookie.com">
 <title>Decomp Buddy</title>
 <style>
 /* Tanooki UI, the house look of Tanooki Studios apps (TanookiVPN, Tanooki Drive): near-black ground, panels a step
@@ -27,6 +27,7 @@
 .book .cover .nocover { width:calc(var(--cs) * .73); height:var(--cs); background:var(--window); border-radius:3px; display:flex; align-items:center; justify-content:center; text-align:center; font-weight:800; padding:8px; font-size:13px; color:var(--windowfg) }
 .book .title { font-size:13px; font-weight:600; text-align:center; line-height:1.25; max-height:2.5em; overflow:hidden }
 .book .chips { font-size:11px; color:var(--muted); text-align:center }
+.book .fav { position:absolute; top:4px; right:4px; z-index:2; padding:2px 7px; font-size:15px; line-height:1.2; border-radius:999px; background:var(--card); color:var(--muted); border:1px solid var(--line-strong) } .book .fav.on { color:var(--accent) }
 /* Download Selected Games: the same Set Up screen with the links, Build For and folder hidden */
 .view:not(.simple) .simpleOnly, .view.simple .adv { display:none !important }
 .game .head .art { width:56px; height:56px; object-fit:contain; flex:none; border-radius:4px } .game .head .who { display:flex; gap:12px; align-items:center; min-width:0 }
@@ -84,6 +85,14 @@ main.lookbg { background:linear-gradient(color-mix(in srgb, var(--bg) var(--bgdi
 .detail { display:grid; grid-template-columns:260px minmax(0,1fr); gap:22px } .detail .cover img { width:260px; border-radius:12px; border:1px solid var(--line); box-shadow:0 1px 2px var(--shadow) }
 .detail .readme { max-width:760px; line-height:1.55 } .detail .readme img { max-width:100%; border-radius:6px } .detail .readme pre { background:var(--code, var(--log)); color:var(--logfg); padding:10px; border-radius:6px; overflow:auto; font-size:12.5px } .detail .readme code { font-size:13px } .detail .readme table { border-collapse:collapse } .detail .readme td, .detail .readme th { border:1px solid var(--line); padding:4px 8px }
 .shots { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px } .shots img { height:140px; border-radius:6px }
+.shots button.shot { padding:0; border:0; background:none; cursor:zoom-in; flex:none; border-radius:6px } .shots button.shot:focus-visible { outline:3px solid var(--focus); outline-offset:2px }
+.shotbox { display:flex; flex-direction:column; align-items:center; gap:10px; max-width:calc(100vw - 40px) } .shotbox img { max-width:calc(100vw - 60px); max-height:calc(100vh - 130px); border-radius:8px; background:var(--card) } .shotbox .actions { align-items:center }
+.portsWrap { overflow-x:auto } table.ports { border-collapse:collapse; font-size:13px; min-width:100% } table.ports th, table.ports td { text-align:left; vertical-align:top; padding:6px 10px; border-bottom:1px solid var(--line) } table.ports thead th { color:var(--muted); font-weight:600; white-space:nowrap } table.ports tr[aria-current] { background:var(--card) }
+.vplay { position:relative; display:block; width:min(100%, 560px); aspect-ratio:16/9; padding:0; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--card); cursor:pointer } .vplay img { width:100%; height:100%; object-fit:cover; opacity:.55 } .vplay .vlabel { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:10px; font:600 17px/1.2 var(--font); color:var(--fg) } .vplay .vlabel b { font-size:34px; line-height:1 }
+.vframe { width:min(100%, 560px); aspect-ratio:16/9; border:0; border-radius:10px; display:block }
+.romscan { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin:0 0 18px } .romscan h2 { margin:0 0 4px; font-size:19px } .romscan .row { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px } .romscan progress { display:block; width:min(100%, 32rem); height:10px; accent-color:var(--accent); margin-top:10px } .romscan .result { font-weight:600; font-size:15px; margin:10px 0 0 } .romscan .result:empty, .romscan .count:empty { display:none } .romscan .count { font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; margin:4px 0 0; overflow-wrap:anywhere } .romscan .credit { font-size:12px }
+.srOnly { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap }
+.dailycard { display:grid; grid-template-columns:120px 1fr; gap:16px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin:0 0 18px } .dailycard .cover img, .dailycard .nocover { width:120px; height:120px; object-fit:cover; border-radius:8px } .dailycard h2 { margin:2px 0 4px } .dailycard q { display:block; color:var(--ink2); font-size:14px; margin:4px 0 }
 .banner { background:var(--card); border:1px solid var(--line); border-left:3px solid var(--warn); border-radius:8px; padding:8px 12px; margin:0 0 12px; font-size:14px } .banner.news { border-left-color:var(--accent); display:flex; gap:10px; align-items:center } .banner.news #newsText { flex:1 }
 .cfgrow { display:grid; grid-template-columns:140px 1fr; gap:8px; align-items:center; margin:6px 0 }
 .review { border:1px dashed var(--line); border-radius:8px; padding:10px 12px; margin:8px 0; display:grid; gap:6px } .review select, .review input { flex:1; min-width:0 }
@@ -108,13 +117,17 @@ main { flex:1; min-width:0; display:flex; flex-direction:column; overflow:auto }
 #updateBar { display:none; background:var(--accent); color:var(--accentfg); font-weight:600; padding:8px 22px; font-size:13px; align-items:center; gap:10px } #updateBar.show { display:flex } #updateBar button { padding:5px 10px; font-size:12px; color:var(--accentfg); border-color:currentColor; background:transparent; box-shadow:none } #updateBar .grow { flex:1 }
 .srcList { display:flex; flex-direction:column; gap:6px } .srcRow { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; font-size:13px; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 10px }
 .srcRow > * { min-width:0 } .pickq { display:grid; grid-template-columns:auto 1fr; gap:8px 12px; align-items:center; margin-bottom:10px } .pickq select { width:100% } .emblem { vertical-align:-3px; margin-right:6px } .credits { display:flex; flex-wrap:wrap; gap:8px } .credits a { display:inline-flex; align-items:center; gap:6px; padding:3px 10px 3px 3px; border:1px solid var(--line); border-radius:999px; font-size:13px; text-decoration:none; color:inherit; white-space:nowrap } .credits img { border-radius:50%; flex:none; width:28px; height:28px; object-fit:cover } .srcRow.two { grid-template-columns:auto 1fr auto auto } .srcRow img.soonArt { width:40px; height:40px; object-fit:cover; border-radius:6px } .srcRow .lab { font-weight:600; overflow-wrap:anywhere }
+.soonProg { display:flex; align-items:center; gap:8px; margin-top:4px; font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums } .soonProg progress { width:min(100%, 12rem); height:8px; accent-color:var(--accent) } .soonProg button.link { background:none; border:0; padding:0; color:inherit; text-decoration:underline; cursor:pointer; font:inherit }
+.prewrap { white-space:pre-wrap } .fromdev p { margin:6px 0 }
 .srcRow .row-acts { display:flex; gap:6px; align-items:center; flex-shrink:0 } .srcRow .u.wrap { white-space:normal; overflow-wrap:anywhere; line-height:1.4 } .srcRow .row-state { font-size:12px; margin-top:2px } .srcRow .row-state:empty { display:none } .srcRow .u { color:var(--muted); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .addGame { display:flex; flex-direction:column; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px }
 .addSrc { display:grid; grid-template-columns:auto 1fr auto; gap:8px; align-items:center } .addSrc select { width:auto }
 main > section.view { display:none; flex-direction:column; gap:14px; padding:46px 28px 24px; flex:1; min-height:0 }
 /* Big Picture Mode: pinned to the top right of every screen, in the strip the views' top padding leaves free */
 /* Sits at the top of the page and scrolls away with it, so it never covers a game card (it used to be pinned on top). */
-main { position:relative } #bigPicture { position:absolute; top:8px; right:28px; z-index:5; font-size:12.5px; padding:4px 10px } main > section.view.active { display:flex }
+main { position:relative } #bigPicture { position:absolute; top:8px; right:28px; z-index:5; font-size:12.5px; padding:4px 10px }
+/* The bars along the top (update, offline, news) keep their own buttons clear of it: a player couldn't press Download (1 Dec 2026). */
+main > .banner, #updateBar { padding-right:190px } main > section.view.active { display:flex }
 .settings-body { display:flex; flex-direction:column; gap:14px; max-width:640px }
 .about { max-width:640px } .about .eyebrow { font:600 11px/1.2 var(--font); text-transform:uppercase; letter-spacing:.07em; color:var(--muted); margin:0 } .about h1 { margin:2px 0 12px }
 .about p { margin:0 0 12px; line-height:1.6 } .about .sig { color:var(--fg); margin-top:10px }
@@ -226,6 +239,46 @@ button.danger { background:transparent; border-color:var(--bad); color:var(--bad
 .gtile .line.feat { display:flex; flex-wrap:wrap; gap:4px; font-size:0; white-space:normal; margin-top:6px }
 dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
 .gtile .line.feat span, dl.facts dd > span { display:inline-block; font:600 11.5px/1.2 var(--font); padding:3px 7px; background:var(--pastel); color:var(--pastelfg) }
+/* Languages with their own letters: the system font first, then the usual ones for that script on each system (macOS,
+   Windows, Linux), so Chinese, Korean, Japanese and Russian never fall back to boxes or the wrong regional glyphs. */
+:root { --font:-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif }
+:root:lang(zh-CN) { --font:-apple-system, BlinkMacSystemFont, system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "WenQuanYi Micro Hei", sans-serif }
+:root:lang(ko) { --font:-apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", "NanumGothic", sans-serif }
+:root:lang(ja) { --font:-apple-system, BlinkMacSystemFont, system-ui, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", sans-serif }
+:root:lang(ru) { --font:-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", "Noto Sans", "DejaVu Sans", "Liberation Sans", sans-serif }
+/* Make It Yours → Dyslexia-Friendly Font: OpenDyslexic (renderer/fonts, SIL Open Font License), bundled so it works offline. */
+@font-face { font-family:"OpenDyslexic"; src:url("fonts/opendyslexic-400.woff2") format("woff2"); font-weight:100 500; font-display:swap }
+@font-face { font-family:"OpenDyslexic"; src:url("fonts/opendyslexic-700.woff2") format("woff2"); font-weight:600 900; font-display:swap }
+:root[data-font="dyslexic"] { --font:"OpenDyslexic", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", sans-serif; --mono:"OpenDyslexic", ui-monospace, Menlo, Consolas, monospace }
+/* Seasonal looks (Make It Yours → Season): the same design in Halloween and winter colors, dark and light. Never on by itself. */
+:root[data-season="spooky"] { --bg:#120C16; --bg2:#2A1F30; --raised:#2A1F30; --card:#1D1424; --window:#2A1F30; --accent:#FF8A1F; --accentfg:#120C16; --pastel:#FFC48A; --pastelfg:#120C16; --focus:#C9A6FF; --log:#0C080F; --code:#2A1F30 }
+:root[data-season="snowy"] { --bg:#0B1220; --bg2:#1C2740; --raised:#1C2740; --card:#131C2E; --window:#1C2740; --accent:#8FD3FF; --accentfg:#0B1220; --pastel:#CFEAFF; --pastelfg:#0B1220; --focus:#FFFFFF; --log:#070C16; --code:#1C2740 }
+@media (prefers-color-scheme: light) {
+  :root[data-season="spooky"]:not([data-theme="dark"]) { --bg:#FFF6EE; --bg2:#F6E7DA; --raised:#F6E7DA; --card:#FFFFFF; --window:#F6E7DA; --accent:#B34700; --accentfg:#FFFFFF; --pastel:#FFD9B8; --pastelfg:#15151A; --focus:#6B2FB5; --code:#F6E7DA }
+  :root[data-season="snowy"]:not([data-theme="dark"]) { --bg:#F3F8FD; --bg2:#E3EEF8; --raised:#E3EEF8; --card:#FFFFFF; --window:#E3EEF8; --accent:#1F6FB2; --accentfg:#FFFFFF; --pastel:#D6EBFA; --pastelfg:#15151A; --focus:#0B4F8A; --code:#E3EEF8 } }
+:root[data-theme="light"][data-season="spooky"] { --bg:#FFF6EE; --bg2:#F6E7DA; --raised:#F6E7DA; --card:#FFFFFF; --window:#F6E7DA; --accent:#B34700; --accentfg:#FFFFFF; --pastel:#FFD9B8; --pastelfg:#15151A; --focus:#6B2FB5; --code:#F6E7DA }
+:root[data-theme="light"][data-season="snowy"] { --bg:#F3F8FD; --bg2:#E3EEF8; --raised:#E3EEF8; --card:#FFFFFF; --window:#E3EEF8; --accent:#1F6FB2; --accentfg:#FFFFFF; --pastel:#D6EBFA; --pastelfg:#15151A; --focus:#0B4F8A; --code:#E3EEF8 }
+#seasonCard { position:fixed; right:22px; bottom:22px; z-index:5; width:min(380px, calc(100vw - 44px)); box-shadow:0 12px 40px rgba(0,0,0,.45); border-color:var(--line-strong) } #seasonCard h3 { margin:0 }
+/* Mascot Moments: the mascot hops in for a moment when a set-up finishes, and hops in the 10-games note. None with reduced motion. */
+.mascotPop { position:fixed; right:28px; bottom:28px; width:110px; z-index:7; pointer-events:none; animation:mascotHop 1.8s cubic-bezier(.3,1.4,.5,1) both }
+@keyframes mascotHop { 0% { transform:translateY(140%) rotate(-8deg); opacity:0 } 25% { transform:translateY(-12%) rotate(4deg); opacity:1 } 40% { transform:translateY(0) rotate(0) } 55% { transform:translateY(-8%) } 70% { transform:translateY(0); opacity:1 } 100% { transform:translateY(140%); opacity:0 } }
+#nudge img.hop { animation:mascotNod 1.2s ease-in-out 2 }
+@keyframes mascotNod { 0%, 100% { transform:translateY(0) } 30% { transform:translateY(-14px) rotate(-6deg) } 60% { transform:translateY(0) rotate(4deg) } }
+@media (prefers-reduced-motion: reduce) { .mascotPop { display:none } }
+/* Milestones: challenge cards, console stamps and the year card (drawn in HTML, saved as a picture as it looks) */
+.msHead { font-size:17px; margin:22px 0 8px } .msHead .sub { font-weight:400; font-size:13px }
+#snowfall { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:40 }
+.msGrid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px }
+.msCard { background:var(--card); border:1px solid var(--line); padding:14px 16px; display:flex; flex-direction:column; gap:8px } .msCard h3 { margin:0; font-size:14.5px } .msCard.done { border-color:var(--ok) }
+.msCard progress { width:100%; height:10px; accent-color:var(--accent) } .msCard .done-tag { color:var(--ok); font-weight:600; font-size:12.5px }
+.msStamps { display:flex; flex-wrap:wrap; gap:12px }
+.stamp { width:128px; height:128px; border-radius:50% !important; border:3px dashed var(--line-strong); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:12px; gap:4px; font-size:12px; color:var(--muted) }
+.stamp b { font-size:13px; line-height:1.2; color:var(--fg) } .stamp.got { border:3px solid var(--accent); background:color-mix(in srgb, var(--accent) 14%, var(--card)); color:var(--fg) } .stamp.got::before { content:"★"; color:var(--accent); font-size:18px }
+.yearCard { width:560px; max-width:100%; background:linear-gradient(160deg, color-mix(in srgb, var(--accent) 30%, var(--card)), var(--card) 60%); border:1px solid var(--line-strong); padding:24px 26px; color:var(--fg) }
+.yearCard .kick { font:600 11px/1.2 var(--font); letter-spacing:.08em; text-transform:uppercase; color:var(--muted) } .yearCard h3 { font-size:26px; margin:4px 0 2px } .yearCard .yr { margin:0 0 14px; color:var(--ink2) }
+.yearCard .big { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:14px } .yearCard .big div { background:var(--bg); border:1px solid var(--line); padding:10px 12px } .yearCard .big b { display:block; font-size:24px }
+.yearCard .cols { display:grid; grid-template-columns:3fr 2fr; gap:16px } .yearCard h4 { margin:0 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted) } .yearCard ol, .yearCard ul { margin:0; padding-left:20px; line-height:1.6 }
+.yearCard .foot { margin-top:14px; font-size:12px; color:var(--muted) }
 </style>
 </head>
 <body>
@@ -237,6 +290,7 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
   <button type="button" data-nav="soon">Coming Soon <span id="soonBadge" class="badge upd" hidden></span></button>
   <span class="grp">Your Library</span>
   <button type="button" data-nav="library">Installed Games</button>
+  <button type="button" data-nav="milestones">Milestones</button>
   <button type="button" data-nav="devices">Phones And Headsets</button>
   <button type="button" data-nav="phoneapp">iPhone App</button>
   <span class="grp">More</span>
@@ -269,6 +323,7 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
       <div style="flex:0 0 220px" id="setupDeviceRow" hidden><label for="setupDevice">Install On</label><select id="setupDevice"></select></div>
       <div><label for="outDir">Goes Into</label><div class="row"><input id="outDir" type="text" readonly title="Change the folders in Settings"><button id="openFolder" type="button">Open</button></div><p class="sub" id="outDirWhy"></p></div>
     </div>
+    <div id="setupFolderRow" hidden><label for="setupFolder">Where Should This Go?</label><select id="setupFolder" style="width:auto"></select></div>
     <div class="actions">
       <button id="analyze" class="primary adv" type="button">Read Repos</button>
       <button id="setup" type="button" disabled><span class="adv">Set Up Games</span><span class="simpleOnly">Prepare Games</span></button>
@@ -292,40 +347,41 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
     <div id="launchFail" class="addGame" hidden role="alert"></div>
     <div id="continueHero"></div>
     <div id="thankBanner" class="addGame" hidden role="region" aria-label="Thank the people who made a game"></div>
-    <div id="txPanel" class="addGame" hidden>
-      <div id="txReceive" hidden><strong>Receiving</strong> <span class="sub">into the Install Folder. On the other computer choose "Send To Another Computer…" and enter:</span><div class="row" style="margin-top:6px"><code id="txAddr" style="font-size:16px"></code><span class="sub">code</span><code id="txCode" style="font-size:20px;font-weight:700"></code><span style="flex:1"></span><button id="txStopRx" type="button">Stop</button></div></div>
+    <div id="txPanel" class="addGame" hidden role="dialog" aria-label="Send Or Receive Games" tabindex="-1">
+      <div id="txReceive" hidden><strong>Receiving</strong> <span class="sub">into the Install Folder. On the other computer choose "Send To Another Computer…" and enter:</span><div class="row" style="margin-top:6px"><code id="txAddr" style="font-size:16px"></code><span class="sub">code</span><code id="txCode" style="font-size:20px;font-weight:700"></code><span style="flex:1"></span><button id="txStopRx" type="button" data-pad-back>Stop</button></div></div>
       <div id="txSend" hidden><strong>Send</strong> <span class="sub">the selected games to a computer that's showing a receive code.</span>
-        <div class="row" style="margin-top:6px"><input id="txHost" type="text" placeholder="192.168.1.20:52111" aria-label="Address and port" style="flex:0 0 220px"><input id="txPin" type="text" placeholder="6-digit code" aria-label="Code" style="flex:0 0 130px"><span class="sub" id="txPick" style="flex:1"></span><button id="txGo" class="primary" type="button">Send</button><button id="txCancel" type="button">Cancel</button></div>
+        <div class="row" style="margin-top:6px"><input id="txHost" type="text" placeholder="192.168.1.20:52111" aria-label="Address and port" style="flex:0 0 220px"><input id="txPin" type="text" placeholder="6-digit code" aria-label="Code" style="flex:0 0 130px"><span class="sub" id="txPick" style="flex:1"></span><button id="txGo" class="primary" type="button">Send</button><button id="txCancel" type="button" data-pad-back>Cancel</button></div>
         <div class="srcList" id="txList" style="margin-top:8px"></div></div>
       <div class="status" id="txState" role="status" aria-live="polite"></div>
     </div>
     <div class="status" id="libStatus" role="status" aria-live="polite"></div>
-    <div id="buildPanel" class="addGame" hidden>
-      <div class="row"><strong id="buildTitle" style="flex:1">Build From Source</strong><button id="buildCancel" type="button">Cancel</button><button id="buildClose" type="button">Close</button></div>
+    <div id="buildPanel" class="addGame" hidden role="dialog" aria-labelledby="buildTitle" tabindex="-1">
+      <div class="row"><strong id="buildTitle" style="flex:1">Build From Source</strong><button id="buildCancel" type="button">Cancel</button><button id="buildClose" type="button" data-pad-back>Close</button></div>
       <div class="sub" id="buildTools"></div>
       <details><summary>The project's own build instructions</summary><ol id="buildSteps" class="sub"></ol></details>
       <pre id="buildLog" aria-label="Build log" style="max-height:260px"></pre>
       <div class="status" id="buildState" role="status" aria-live="polite"></div>
     </div>
-    <div id="modsPanel" class="addGame" hidden>
-      <div class="row"><strong id="modsTitle" style="flex:1">Mods</strong><button id="modsAddBtn" type="button">Add Mod File…</button><button id="modsPackBtn" type="button" hidden>Get Texture Pack</button><button id="modsClose" type="button">Close</button></div>
+    <div id="modsPanel" class="addGame" hidden role="dialog" aria-labelledby="modsTitle" tabindex="-1">
+      <div class="row"><strong id="modsTitle" style="flex:1">Mods</strong><button id="modsAddBtn" type="button">Add Mod File…</button><button id="modsPackBtn" type="button" hidden>Get Texture Pack</button><button id="modsClose" type="button" data-pad-back>Close</button></div>
       <p class="sub" id="modsHow"></p>
       <div id="modsPacks" class="srcList" hidden></div>
       <div id="modsList" class="srcList"></div>
       <div id="modsOrder"></div>
-      <div class="row" style="margin-top:8px"><button id="modsConflictBtn" type="button">Check For Conflicts</button><button id="modsGbBtn" type="button">Browse GameBanana</button><button id="modsTsBtn" type="button" hidden>Browse Thunderstore</button><span style="flex:1"></span></div>
+      <div class="row" style="margin-top:8px"><button id="modsConflictBtn" type="button">Check For Conflicts</button><button id="modsTexBtn" type="button">Texture Packs</button><button id="modsGbBtn" type="button">Browse GameBanana</button><button id="modsTsBtn" type="button" hidden>Browse Thunderstore</button><span style="flex:1"></span></div>
       <div id="modsConflicts"></div>
+      <div id="modsTex" hidden></div>
       <div id="modsGb" hidden></div>
       <div id="modsTs" hidden></div>
       <div class="status" id="modsState" role="status" aria-live="polite"></div>
     </div>
-    <div id="gamePanel" class="addGame" hidden>
-      <div class="row"><strong id="gamePanelTitle" style="flex:1"></strong><button id="gamePanelClose" type="button">Close</button></div>
+    <div id="gamePanel" class="addGame" hidden role="dialog" aria-labelledby="gamePanelTitle" tabindex="-1">
+      <div class="row"><strong id="gamePanelTitle" style="flex:1"></strong><button id="gamePanelClose" type="button" data-pad-back>Close</button></div>
       <div id="gamePanelBody"></div>
       <div class="status" id="gamePanelState" role="status" aria-live="polite"></div>
     </div>
-    <div id="savesPanel" class="addGame" hidden>
-      <div class="row"><strong id="savesTitle" style="flex:1">Saves</strong><button id="savesBackup" type="button">Back Up Now</button><button id="savesClose" type="button">Close</button></div>
+    <div id="savesPanel" class="addGame" hidden role="dialog" aria-labelledby="savesTitle" tabindex="-1">
+      <div class="row"><strong id="savesTitle" style="flex:1">Saves</strong><button id="savesBackup" type="button">Back Up Now</button><button id="savesClose" type="button" data-pad-back>Close</button></div>
       <p class="sub" id="savesWhere"></p>
       <div id="savesList" class="srcList"></div>
       <div class="status" id="savesState" role="status" aria-live="polite"></div>
@@ -334,8 +390,20 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
     <div class="shelf-wrap" id="shelves"></div>
   </section>
 
+  <section id="milestones" class="view" data-view="milestones" aria-labelledby="msTitle">
+    <div><h1 id="msTitle">Milestones</h1><p class="sub">Stamps for every console you play, three challenges each month, and your year in games. Made from the play time Decomp Buddy keeps on this computer; nothing is sent anywhere.</p></div>
+    <h2 class="msHead">This Month's Challenges <span class="sub" id="msMonth"></span></h2>
+    <div id="msChallenges" class="msGrid"></div>
+    <h2 class="msHead">Console Collection Stamps</h2>
+    <p class="sub">A stamp for each console once you've played its games for 10 minutes. Stamps stay even if you uninstall the game.</p>
+    <div id="msStamps" class="msStamps" role="list"></div>
+    <h2 class="msHead">Your Year In Decomps</h2>
+    <div id="yearCard" class="yearCard"></div>
+    <div class="row" style="margin-top:10px"><button id="yearSave" type="button" class="primary">Save As Picture…</button><span class="sub" id="yearState" role="status" aria-live="polite" style="flex:1"></span></div>
+  </section>
+
   <section id="devices" class="view" data-view="devices" aria-label="Phones and headsets">
-    <div><h1>Phones And Headsets</h1><p class="sub">Android ports go onto an Android phone or handheld, or a Meta Quest headset, over a USB cable. Set the game up in <strong>Install From GitHub</strong> with Build For set to Android Phone Or Handheld or Meta Quest, then install it here.</p></div>
+    <div><h1>Phones And Headsets</h1><p class="sub">Android ports go onto an Android phone or handheld, a Meta Quest or a Pico headset, over a USB cable. Set the game up in <strong>Install From GitHub</strong> with Build For set to Android Phone Or Handheld, Meta Quest or Pico Headset, then install it here.</p></div>
     <div id="devTools" class="addGame" hidden>
       <strong>First: Google's Android Platform-Tools</strong>
       <p class="sub">Decomp Buddy talks to phones and headsets with adb, a free tool from Google (about 16 MB). It comes straight from dl.google.com and is checked against the fingerprint Google publishes.</p>
@@ -352,6 +420,15 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
         <li id="devWinDriver" hidden>Windows only: install Meta's ADB driver. <a href="#" data-devlink="https://developers.meta.com/vr/downloads/package/oculus-adb-drivers/">Meta's ADB Driver</a></li>
         <li>Plug the headset into this computer with a USB-C cable, put it on, and choose Always Allow From This Computer.</li>
         <li>Status: <strong id="devQuestState" role="status" aria-live="polite">Not Seen</strong></li>
+      </ol>
+    </div>
+    <div class="addGame" role="region" aria-label="Pico headset setup">
+      <strong>Pico Headset: One-Time Setup</strong>
+      <ol class="sub">
+        <li>In the headset: Settings → General → About → tap Software Version seven times, until Developer appears.</li>
+        <li>Settings → Developer → turn on USB Debugging.</li>
+        <li>Plug the headset into this computer with a USB-C cable, put it on, and choose Allow (tick Always Allow From This Computer).</li>
+        <li>Status: <strong id="devPicoState" role="status" aria-live="polite">Not Seen</strong></li>
       </ol>
     </div>
     <div class="addGame" role="region" aria-label="Android phone setup">
@@ -405,6 +482,18 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
     <div class="head">
       <div><h1>Games You May Like</h1><p class="sub" id="forYouMeta">Picked from the games you've set up and the ones on your wishlist: same makers, same consoles.</p></div>
     </div>
+    <section id="romScanCard" class="romscan" aria-labelledby="romScanTitle">
+      <h2 id="romScanTitle">Scan My Game Files</h2>
+      <p class="sub" id="romScanWhat">Point Decomp Buddy at the folder where you keep your own game files, and see which games you can set up right now.</p>
+      <p class="sub">Your files never leave this computer.</p>
+      <div class="row"><button id="romScanGo" class="primary" type="button">Scan My Game Files</button><button id="romScanMore" type="button" hidden>Add Another Folder…</button><button id="romScanStop" type="button" hidden>Stop</button></div>
+      <progress id="romScanBar" max="1" value="0" aria-label="Scanning your game files" hidden></progress>
+      <p class="count" id="romScanCount"></p>
+      <p class="result" id="romScanResult"></p>
+      <p class="srOnly" id="romScanSay" role="status" aria-live="polite"></p>
+      <p class="sub credit">Idea from RecompLauncher - thanks! And thanks to thespieler11 for asking.</p>
+    </section>
+    <div id="romShelves"></div>
     <div id="forYouList" class="cardList"></div>
     <div class="foot"><span class="n pickCount"></span><button class="primary pickAdd" type="button" disabled>Download Selected Games</button></div>
   </section>
@@ -424,23 +513,26 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
     <div id="soonList" class="srcList"></div>
   </section>
 
-  <section id="detail" class="view" data-view="detail" aria-label="Game details">
+  <section id="detail" class="view" data-view="detail" aria-labelledby="detailTitle">
     <div class="row" style="align-items:center"><button id="detailBack" type="button">← Back</button><div id="detailActions" class="actions" style="flex:1; justify-content:flex-end"></div></div>
     <div class="detail">
       <div class="cover" id="detailCover"></div>
       <div>
         <h1 id="detailTitle" style="margin:0" translate="no"></h1>
         <p class="sub" id="detailMeta"></p>
+        <h2 class="sr">About This Game</h2>
         <div id="detailStats" class="gstats"></div>
         <div id="detailRuns"></div>
         <p class="sub" id="detailMore"></p>
         <p class="sub" id="detailDesc"></p>
         <div id="detailSetup"></div>
         <div id="detailFacts"></div>
+        <div id="detailScan"></div>
         <div id="detailSince"></div>
         <div id="detailPorts"></div>
         <div id="detailFunding"></div>
         <hr class="sep">
+        <div id="detailVideo"></div>
         <div id="detailShots" class="shots"></div>
         <h3 style="margin:16px 0 6px">Release Notes</h3>
         <div id="detailReleases"></div>
@@ -453,18 +545,19 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
   <section id="browse" class="view active" data-view="browse" aria-label="Game browser">
     <div class="head">
       <div><h1>Browse Games</h1><p class="sub"><span id="catalogMeta"></span></p></div>
-      <div class="actions"><button id="kirbyBtn" type="button" hidden>Ask Kirby</button><button id="pickBtn" class="primary" type="button">What Should I Play?</button><button id="addGameBtn" type="button">Suggest A Decomp</button><button id="updatesBtn" type="button" title="Compare what's installed with the catalogs">Check For Updates</button><button id="catalogRefresh" type="button">Refresh</button></div>
+      <div class="actions"><button id="kirbyBtn" type="button" hidden>Ask Kirby</button><button id="pickBtn" class="primary" type="button">What Should I Play?</button><button id="surpriseBtn" type="button" title="Opens one game you don't have yet">Surprise Me</button><button id="addGameBtn" type="button">Suggest A Decomp</button><button id="updatesBtn" type="button" title="Compare what's installed with the catalogs">Check For Updates</button><button id="catalogRefresh" type="button">Refresh</button></div>
     </div>
     <div class="toolbar">
       <input id="catSearch" type="text" placeholder="Search title or project" autocomplete="off" spellcheck="false" aria-label="Search">
       <select id="catCon" aria-label="Console"><option value="">All Consoles</option></select>
-      <select id="catRunsOn" aria-label="Runs on"><option value="">Runs On: Any</option><option value="Windows">Runs On: Windows</option><option value="macOS">Runs On: macOS</option><option value="Linux">Runs On: Linux</option><option value="Linux (ARM)">Runs On: Linux (ARM)</option><option value="Android">Runs On: Android</option><option value="Meta Quest">Runs On: Meta Quest</option><option value="Steam Deck">Runs On: Steam Deck</option><option value="Xbox 360">Runs On: Xbox 360</option><option value="Xbox">Runs On: Xbox</option><option value="Xbox Series">Runs On: Xbox Series</option><option value="Switch">Runs On: Switch</option><option value="Wii U">Runs On: Wii U</option><option value="Wii">Runs On: Wii</option><option value="GameCube">Runs On: GameCube</option><option value="3DS">Runs On: 3DS</option><option value="DS">Runs On: DS</option><option value="PS Vita">Runs On: PS Vita</option><option value="PSP">Runs On: PSP</option><option value="PS2">Runs On: PS2</option><option value="PS3">Runs On: PS3</option><option value="PS4">Runs On: PS4</option><option value="Dreamcast">Runs On: Dreamcast</option></select>
+      <select id="catRunsOn" aria-label="Runs on"><option value="">Runs On: Any</option><option value="Windows">Runs On: Windows</option><option value="macOS">Runs On: macOS</option><option value="Linux">Runs On: Linux</option><option value="Linux (ARM)">Runs On: Linux (ARM)</option><option value="Android">Runs On: Android</option><option value="Meta Quest">Runs On: Meta Quest</option><option value="Pico">Runs On: Pico</option><option value="iOS">Runs On: iPhone And iPad</option><option value="Vision Pro">Runs On: Vision Pro</option><option value="Browser">Runs On: Web Browser</option><option value="Steam Deck">Runs On: Steam Deck</option><option value="Xbox 360">Runs On: Xbox 360</option><option value="Xbox">Runs On: Xbox</option><option value="Xbox Series">Runs On: Xbox Series</option><option value="Switch">Runs On: Switch</option><option value="Wii U">Runs On: Wii U</option><option value="Wii">Runs On: Wii</option><option value="GameCube">Runs On: GameCube</option><option value="3DS">Runs On: 3DS</option><option value="DS">Runs On: DS</option><option value="PS Vita">Runs On: PS Vita</option><option value="PSP">Runs On: PSP</option><option value="PS2">Runs On: PS2</option><option value="PS3">Runs On: PS3</option><option value="PS4">Runs On: PS4</option><option value="Dreamcast">Runs On: Dreamcast</option><option value="PSVR">Runs On: PSVR</option><option value="PS5">Runs On: PS5</option><option value="PS1">Runs On: PS1</option><option value="N64">Runs On: N64</option><option value="GBA">Runs On: GBA</option><option value="Retro Handheld">Runs On: Retro Handheld (PortMaster)</option><option value="3DO">Runs On: 3DO</option><option value="Atari ST">Runs On: Atari ST</option><option value="UEFI">Runs On: UEFI (Boots From USB)</option><option value="Commander X16">Runs On: Commander X16</option><option value="NumWorks">Runs On: NumWorks Calculator</option></select>
       <select id="catSort" aria-label="Sort"><option value="popular">Popular</option><option value="newest">Newest</option><option value="updated">Recently Updated</option><option value="stars">Most GitHub Stars</option><option value="title">A-Z</option><option value="console" selected>Console, Then Title</option><option value="platforms">Runs On, Then Console</option></select>
       <button id="moreFiltersBtn" type="button" aria-expanded="false" aria-controls="moreFilters">More Filters</button>
     </div>
     <div class="filters" role="group" aria-label="Quick filters">
       <label class="check" title="A ready-made download, one file of your own at most, and three steps or fewer"><input id="catEasy" type="checkbox"> Easy Setup</label>
       <label class="check" title="Local or online multiplayer"><input id="catMulti" type="checkbox"> Multiplayer</label>
+      <label class="check" title="Plays with a light gun, or aims with the mouse in place of one"><input id="catLightGun" type="checkbox"> Light Gun</label>
       <label class="check" title="Players with a computer like yours say it runs well"><input id="catRunsWell" type="checkbox"> Plays Great</label>
       <label class="check" title="Hides games whose project says AI helped write it"><input id="catNoAI" type="checkbox"> Hide AI-Assisted</label>
     </div>
@@ -474,7 +567,9 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
       <label class="check"><input id="catPlayable" type="checkbox"> Playable Only</label>
       <label class="check"><input id="catMine" type="checkbox"> Games I Have Files For</label>
       <label for="catList">List</label><select id="catList" style="width:auto"><option value="">Any</option></select>
-      <label for="catFeature">What It Adds</label><select id="catFeature" style="width:auto"><option value="">Any</option><option value="fps60">60 FPS</option><option value="widescreen">Widescreen</option><option value="hd">HD</option><option value="raytracing">Ray Tracing</option><option value="mods">Mods</option><option value="online">Online Play</option><option value="coop">Local Multiplayer</option></select>
+      <span id="catGenreWrap" hidden><label for="catGenre">Genre</label> <select id="catGenre" style="width:auto"><option value="">Any</option></select></span>
+      <label class="check" title="PC games that run on the files of a game Steam, GOG or Epic installed on this computer. Games you own but haven't installed aren't counted: Decomp Buddy never signs in to a store."><input id="catStoreGames" type="checkbox"> Uses A Game You Have Installed</label>
+      <label for="catFeature">What It Adds</label><select id="catFeature" style="width:auto"><option value="">Any</option><option value="fps60">60 FPS</option><option value="widescreen">Widescreen</option><option value="hd">HD</option><option value="raytracing">Ray Tracing</option><option value="mods">Mods</option><option value="online">Online Play</option><option value="coop">Local Multiplayer</option><option value="randomizer">Randomizer</option><option value="lightgun">Light Gun</option></select>
       <label for="catAI">AI Use</label><select id="catAI" style="width:auto"><option value="">Any</option><option value="assisted">AI-Assisted</option><option value="none">Not AI-Assisted</option><option value="unsaid">AI-Assistance Not Known</option></select>
       <label class="check"><input id="catInstalled" type="checkbox"> Installed Only</label>
       <label class="check"><input id="catWish" type="checkbox"> Wishlist</label>
@@ -482,6 +577,7 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
     </div>
     <div class="legal" id="where" role="region" aria-label="Where games go" hidden><span><span>Games you set up go into this folder:</span> <strong id="whereDir" translate="no"></strong><br><span>Keep your games on another drive? Pick a folder there - you can change it any time in Settings → Install Folder.</span><br><span>When you uninstall a game and keep your game files, they go here:</span> <strong id="whereRomDir" translate="no"></strong> <button id="whereRomChange" type="button" class="small">Change…</button></span><button id="whereChange" type="button">Change…</button><button id="whereOk" type="button">Keep It</button></div>
     <div class="legal" id="countAsk" role="region" aria-label="Count your set-ups" hidden><span><span>Help count how many games Decomp Buddy has set up?</span><br><span>When a new game finishes setting up, the app tells tanookistudios.com "+1 for this game" - just the game's name. Nothing about you or your computer is sent. You can change this any time in Settings.</span></span><button id="countYes" type="button">Count Mine</button><button id="countNo" type="button">No Thanks</button></div>
+    <div class="legal" id="scanAsk" role="region" aria-label="Scan your game files" hidden><span><span>Already have some game files? Decomp Buddy can look through a folder of them and show which games you can set up right now.</span><br><span>Your files never leave this computer.</span></span><button id="scanAskGo" type="button">Scan My Game Files</button><button id="scanAskNo" type="button">Not Now</button></div>
     <div class="status" id="catalogStatus" role="status" aria-live="polite"></div>
     <div id="addGame" class="addGame" hidden>
       <div class="row"><input id="agRepo" type="text" placeholder="https://github.com/owner/repo" autocomplete="off" spellcheck="false" aria-label="Repository"><input id="agTitle" type="text" placeholder="Game title (optional)" aria-label="Title" style="flex:0 0 220px"><input id="agConsole" type="text" placeholder="Console (optional)" aria-label="Console" style="flex:0 0 160px"></div>
@@ -591,12 +687,27 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
           <p class="sub">More dimming keeps text easier to read over a busy picture.</p>
         </div>
         <div class="lookPart">
+          <label for="lookSeason">Season</label>
+          <select id="lookSeason" style="width:auto" aria-describedby="lookSeasonHelp"><option value="">None</option><option value="spooky">Spooky</option><option value="snowy">Snowy</option></select>
+          <p class="sub" id="lookSeasonHelp">Halloween or winter colors over the whole app. Your accent color, if you chose one, stays on top.</p>
+          <div id="lookSnowRow" hidden><label class="check"><input id="lookSnow" type="checkbox" aria-describedby="lookSnowHelp"> Falling Snow</label>
+          <p class="sub" id="lookSnowHelp">Snow drifts down over the app while Snowy is on. It never covers anything you click, and it stops when your computer is set to reduce motion.</p></div>
+        </div>
+        <div class="lookPart">
+          <label class="check"><input id="lookFont" type="checkbox" aria-describedby="lookFontHelp"> Dyslexia-Friendly Font</label>
+          <p class="sub" id="lookFontHelp">Uses OpenDyslexic for every word in Decomp Buddy: heavier letter bottoms that are harder to flip or mix up. Game names stay as they are.</p>
+          <label class="check"><input id="lookMascot" type="checkbox" aria-describedby="lookMascotHelp"> Mascot Moments</label>
+          <p class="sub" id="lookMascotHelp">The raccoon hops in when a set-up finishes and cheers your 10th game. Never shown when your computer is set to reduce motion.</p>
+        </div>
+        <div class="lookPart">
           <label>Background Music</label>
           <div class="row"><span class="sub" id="musicState" style="flex:1" role="status" aria-live="polite"></span><button id="musicChoose" type="button">Choose Music…</button><button id="musicRemove" type="button" hidden>Remove Music</button></div>
           <label class="check" style="margin-top:6px"><input id="musicOn" type="checkbox"> Play Music</label>
           <label for="musicVolume" style="margin-top:6px">Volume <span class="sub" id="musicVolumeVal"></span></label>
           <input id="musicVolume" type="range" min="0" max="100" step="5" value="50" style="width:240px" aria-describedby="musicVolumeVal">
           <p class="sub">Loops while Decomp Buddy is on screen and stops when its window is hidden or minimized. MP3, OGG or M4A, up to 30 MB.</p>
+          <label class="check" style="margin-top:6px"><input id="lookStartSound" type="checkbox" aria-describedby="lookStartSoundHelp"> Retro Startup Sound</label>
+          <p class="sub" id="lookStartSoundHelp">A short chiptune jingle when Decomp Buddy opens, made on the spot by your computer. Plays at the music volume above.</p>
         </div>
         <div class="lookPart">
           <label for="lookLayout">Library Layout</label>
@@ -621,9 +732,15 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
       </div>
       <div>
         <label>Library Folders</label>
-        <p class="sub">The Install and Transfer folders are always scanned. Add more here - on the PC, the folder you copied over from the Mac.</p>
+        <p class="sub">Every folder your games live in - on another drive too. New games go into the default one; with more than one folder, Set Up asks where each batch should go. The Transfer Folder is always scanned as well. On the PC, add the folder you copied over from the Mac here.</p>
         <div class="srcList" id="libFolders"></div>
-        <div class="row" style="margin-top:8px"><span style="flex:1"></span><button id="libFolderAdd" type="button">Add Folder…</button></div>
+        <div class="row" style="margin-top:8px"><span class="status" id="libFoldersState" style="flex:1" role="status" aria-live="polite"></span><button id="libFolderAdd" type="button">Add Folder…</button></div>
+      </div>
+      <div>
+        <label>Free Up Space</label>
+        <p class="sub">Old versions kept for Roll Back, spare save backups, saved game pages, Windows setups of games you removed, and old logs - across every game. Nothing goes until you tick it, and what you tick goes to the Trash, so you can still get it back.</p>
+        <div class="srcList" id="cleanList"></div>
+        <div class="row" style="margin-top:8px"><span class="status" id="cleanState" style="flex:1" role="status" aria-live="polite"></span><button id="cleanFind" type="button">Look For Leftovers</button><button id="cleanGo" type="button" hidden>Move Ticked To Trash</button></div>
       </div>
       <div>
         <label>Covers For Offline</label>
@@ -638,7 +755,10 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
         <pre id="statsPreview" class="logTail" hidden></pre>
         <label class="check"><input id="askAfterPlay" type="checkbox"> Ask How It Ran After I Play</label>
         <p class="sub">When you close a game you played for a couple of minutes, Decomp Buddy asks how it ran, once for each version. Nothing is sent unless you press Send Report, and it shows you exactly what goes with it.</p>
+        <label class="check"><input id="copyPhotos" type="checkbox" aria-describedby="copyPhotosHelp"> Copy Game Screenshots To Pictures</label>
+        <p class="sub" id="copyPhotosHelp">After you play, pictures the game saved (screenshots, photo mode) are copied into Pictures → Decomp Buddy, one folder per game. The originals stay where the game put them. A game's page gets a Photos button once it has some.</p>
         <label class="check"><input id="startCouch" type="checkbox"> Start In Big Picture Mode</label>
+        <p class="sub" id="handheldNote" hidden></p>
         <div><label for="startView">Open On</label><select id="startView" style="width:auto"><option value="browse">Browse Games</option><option value="library">Installed Games</option></select></div>
       </div>
       <div>
@@ -704,6 +824,7 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
         <div class="srcList" id="romFolderList"></div>
         <div class="row" style="margin-top:8px"><span class="sub" id="romState" style="flex:1" role="status" aria-live="polite"></span><button id="romAdd" type="button">Add Folder…</button><button id="romScan" type="button">Scan Now</button><button id="romCancel" type="button" hidden>Stop</button></div>
         <div class="row" style="margin-top:6px"><span class="sub" id="romFound" style="flex:1" role="status" aria-live="polite"></span><button id="romShow" type="button" hidden>Show Them</button></div>
+        <label class="check"><input id="romRescan" type="checkbox"> Rescan My Game Files When Decomp Buddy Opens</label>
       </div>
       <div>
         <label>DAT Files</label>
@@ -729,6 +850,8 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
         <label>Your Setup</label>
         <div class="row"><span class="sub" style="flex:1">One file with your settings, pending finds, wishlist and library list - to move to another computer, or keep as a backup. AI keys and tokens are never included.</span><button id="exportSetup" type="button">Export Setup</button><button id="importSetup" type="button">Import Setup</button></div>
         <div class="status" id="setupFileState" role="status" aria-live="polite"></div>
+        <div class="row" style="margin-top:8px"><span class="sub" style="flex:1">Back Up Everything makes one .zip with all of that plus a fresh copy of every game's saves, and each game's name, tags and play time. Restoring it on this or another computer puts saves back for games that are set up; the rest go in as soon as you set those games up. Saves here that are newer than the backup's are only replaced if you say so.</span><button id="backupMake" type="button">Back Up Everything…</button><button id="backupRestore" type="button">Restore From Backup…</button></div>
+        <div class="status" id="backupState" role="status" aria-live="polite"></div>
       </div>
       <div>
         <label>Log</label>
@@ -826,7 +949,11 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
   </section>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="ranAsk" class="addGame" hidden role="dialog" aria-labelledby="ranTitle"></div>
+<div id="ranAsk" class="addGame" hidden role="dialog" aria-labelledby="ranTitle" tabindex="-1"></div>
+<div id="seasonCard" class="addGame" hidden role="dialog" aria-labelledby="seasonTitle" tabindex="-1">
+  <h3 id="seasonTitle"></h3><p class="sub" id="seasonBody" style="margin:0"></p>
+  <div class="row"><button type="button" class="primary" id="seasonYes"></button><button type="button" id="seasonNo" data-pad-back>No Thanks</button></div>
+</div>
 <div id="couch" hidden role="dialog" aria-modal="true" aria-label="Big Picture Mode">
   <div class="cbar"><img src="mascot.png" alt=""><strong>Decomp Buddy</strong><span class="grow"></span><span class="chint">A Play · Y Details · B Back · LB/RB Rows · Start Exit</span><button id="couchExit" type="button">Exit Big Picture Mode</button></div>
   <div id="couchRows"></div>
@@ -841,6 +968,7 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
   </div>
 </div>
 <audio id="lookMusic" loop preload="auto" hidden></audio>
+<canvas id="snowfall" aria-hidden="true" hidden></canvas>
 <div id="kirbyDlg" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="kirbyTitle">
   <div class="modal-box kirby">
     <div class="kmain">
@@ -848,7 +976,7 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
       <div id="kirbyLog" class="klog" role="log" aria-live="polite" tabindex="0"></div>
       <form id="kirbyForm" class="row"><input id="kirbyQ" type="text" maxlength="500" aria-label="Your question" placeholder="Something like Zelda that runs on a Steam Deck?" autocomplete="off"><button id="kirbySend" class="primary" type="submit">Ask</button></form>
       <p class="sub">Kirby is an AI and can get things wrong. Your question goes to Tanooki Studios and to Anthropic's Claude to be answered; we don't keep it.</p>
-      <div class="actions"><button id="kirbyClose" type="button">Close</button></div>
+      <div class="actions"><button id="kirbyClose" data-pad-back type="button">Close</button></div>
     </div>
     <img class="kpic" src="kirby.webp" alt="Decomp Buddy's raccoon mascot, taking notes on a clipboard">
   </div>
@@ -857,7 +985,7 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
   <div class="modal-box wn">
     <h2 id="whatsNewTitle">What's New In Decomp Buddy</h2>
     <div id="whatsNewBody" class="wnbody" tabindex="0"></div>
-    <div class="actions"><button id="whatsNewClose" class="primary" type="button">Got It</button></div>
+    <div class="actions"><button id="whatsNewClose" data-pad-back class="primary" type="button">Got It</button></div>
   </div>
 </div>
 <div id="phoneAd" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="phoneAdTitle">
@@ -865,7 +993,13 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
     <img src="phoneapp/01-browse.png" alt="" style="width:120px;border-radius:14px">
     <h2 id="phoneAdTitle" style="margin:10px 0 6px;font-size:20px">Decomp Buddy On Your iPhone</h2>
     <p class="sub" style="font-size:14px;line-height:1.55">Browse games from the couch, install them on this computer, and start them from your phone. Free, and it never leaves your home Wi-Fi.</p>
-    <div class="actions" style="margin-top:14px"><button id="phoneAdGo" class="primary" type="button">Take A Look</button><button id="phoneAdLater" type="button">Not Now</button></div>
+    <div class="actions" style="margin-top:14px"><button id="phoneAdGo" class="primary" type="button">Take A Look</button><button id="phoneAdLater" data-pad-back type="button">Not Now</button></div>
+  </div>
+</div>
+<div id="shotBox" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="shotCount">
+  <div class="shotbox">
+    <img id="shotImg" alt="">
+    <div class="actions"><button id="shotPrev" type="button" aria-label="Previous Screenshot">←</button><span id="shotCount" class="sub" role="status"></span><button id="shotNext" type="button" aria-label="Next Screenshot">→</button><button id="shotClose" type="button">Close</button></div>
   </div>
 </div>
 <div id="pickDlg" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="pickTitle">
@@ -878,7 +1012,7 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
     </div>
     <p class="sub" id="pickNote" role="status" aria-live="polite"></p>
     <div id="pickOut" class="srcList"></div>
-    <div class="actions"><button id="pickGo" class="primary" type="button">Show Me</button><button id="pickClose" type="button">Close</button></div>
+    <div class="actions"><button id="pickGo" class="primary" type="button">Show Me</button><button id="pickClose" data-pad-back type="button">Close</button></div>
   </div>
 </div>
 <div id="nudge" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="nudgeTitle">
@@ -887,7 +1021,7 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
     <div id="nudgeCount" class="sub" style="font-size:12px;margin-top:8px;letter-spacing:.04em;text-transform:uppercase">3 set up</div>
     <h2 id="nudgeTitle" style="margin:6px 0 6px;font-size:20px">Three games in.</h2>
     <p id="nudgeBody" class="sub" style="font-size:14px;line-height:1.55"></p>
-    <div class="actions" style="margin-top:14px"><button id="nudgeTip" class="primary" type="button">Leave A Tip</button><button id="nudgeLater" type="button">Maybe Later</button></div>
+    <div class="actions" style="margin-top:14px"><button id="nudgeTip" class="primary" type="button">Leave A Tip</button><button id="nudgeLater" data-pad-back type="button">Maybe Later</button></div>
   </div>
 </div>
 <div id="uninstallDlg" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="uninstallTitle">
@@ -896,30 +1030,48 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
     <div id="uninstallAsk">
       <p class="sub" style="font-size:14px;line-height:1.55">Its folder goes to the Trash, so you can still get it back until you empty the Trash.</p>
       <p class="sub" id="uninstallDevice" hidden style="font-size:14px;line-height:1.55">The copy on your phone or headset stays there. This removes the copy on this computer.</p>
-      <div class="actions" style="margin-top:14px"><button id="uninstallYes" class="primary" type="button">Uninstall Game</button><button id="uninstallNo" type="button">Cancel</button></div>
+      <div class="actions" style="margin-top:14px"><button id="uninstallYes" class="primary" type="button">Uninstall Game</button><button id="uninstallNo" data-pad-back type="button">Cancel</button></div>
     </div>
     <div id="uninstallRom" hidden>
       <p class="sub" style="font-size:14px;line-height:1.55">What should happen to your game file? <strong id="uninstallFiles" translate="no"></strong></p>
       <p class="sub">Move Rom Out Safely puts it in this folder (you can change it in Settings):</p>
       <p><strong id="uninstallKeepDir" translate="no"></strong></p>
       <p class="sub">Delete Rom sends it to the Trash with the game.</p>
-      <div class="actions" style="margin-top:14px"><button id="uninstallMove" class="primary" type="button">Move Rom Out Safely</button><button id="uninstallDelete" type="button">Delete Rom</button><button id="uninstallBack" type="button">Cancel</button></div>
+      <div class="actions" style="margin-top:14px"><button id="uninstallMove" class="primary" type="button">Move Rom Out Safely</button><button id="uninstallDelete" type="button">Delete Rom</button><button id="uninstallBack" data-pad-back type="button">Cancel</button></div>
     </div>
     <p class="status" id="uninstallState" role="status" aria-live="polite"></p>
   </div>
 </div>
+<div id="padPicker" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="padPickerTitle" style="z-index:90">
+  <div class="modal-box wn">
+    <h2 id="padPickerTitle">Choose</h2>
+    <p class="sub" id="padPickerHint">Move with the D-pad or stick, A opens a folder or picks a file, B cancels.</p>
+    <div class="row" id="padPickerRoots" role="group" aria-label="Places"></div>
+    <div class="row"><button id="padPickerUp" type="button">Up One Folder</button><strong id="padPickerPath" translate="no" aria-live="polite" style="overflow-wrap:anywhere"></strong></div>
+    <div id="padPickerList" class="wnbody srcList" role="group" aria-label="Folders and files"></div>
+    <div class="row" id="padPickerSave" hidden><label for="padPickerName" style="margin:0">File Name</label><input id="padPickerName" type="text" spellcheck="false" autocomplete="off"></div>
+    <p class="status" id="padPickerState" role="status" aria-live="polite"></p>
+    <div class="actions"><button id="padPickerChoose" class="primary" type="button">Choose This Folder</button><button id="padPickerCancel" type="button" data-pad-back>Cancel</button></div>
+  </div>
+</div>
 <script src="i18n.js"></script>
+<script src="shelves.js"></script>
 <script src="app.js"></script>
 <script src="more.js"></script>
 <script src="howitruns.js"></script>
 <script src="kirby.js"></script>
 <script src="finding.js"></script>
+<script src="nextgame.js"></script>
+<script src="romscan.js"></script>
 <script src="modsplus.js"></script>
 <script src="couch.js"></script>
 <script src="kiosk.js"></script>
 <script src="look.js"></script>
 <script src="devices.js"></script>
 <script src="pad.js"></script>
+<script src="picker.js"></script>
+<script src="dialogs.js"></script>
+<script src="milestones.js"></script>
 <div id="splash" aria-hidden="true"><img src="mascot.png" alt=""><p>Decomp <b>Buddy</b></p></div>
 </body>
 </html>

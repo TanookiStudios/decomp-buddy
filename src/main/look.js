@@ -1,10 +1,11 @@
 // Make It Yours: copy a picked picture or music file into userData/theme and hand it to the page.
 // The page only ever names the kind; the file always comes from the saved setting, never a path it sent.
-import { BrowserWindow, ipcMain, dialog, app } from "electron";
+import { ipcMain, app } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { loadSettings, saveSettings } from "./core.js";
 import { cleanLook, lookFileProblem, lookExt, LOOK_FILES, LOOK_MIME } from "../look.js";
+import { showOpen } from "./picker.js";
 
 export const themeDir = () => path.join(app.getPath("userData"), "theme");
 
@@ -18,7 +19,7 @@ export function saveLook(s, look) {
 
 ipcMain.handle("look:choose", async (e, { kind } = {}) => {
   const k = LOOK_FILES[kind]; if (!k) throw new Error("Unknown file kind.");
-  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { properties: ["openFile"], filters: [{ name: kind === "image" ? "Pictures" : "Music", extensions: k.exts }] });
+  const r = await showOpen(e, { properties: ["openFile"], filters: [{ name: kind === "image" ? "Pictures" : "Music", extensions: k.exts }] });
   if (r.canceled || !r.filePaths[0]) return null;
   const src = r.filePaths[0], why = lookFileProblem(kind, src, fs.statSync(src).size);
   if (why) throw new Error(why);

@@ -18,7 +18,7 @@ test("reads versions newest first, with release dates and every language", () =>
   assert.deepEqual(log.versions.map((v) => v.version), ["0.10.0", "0.9.10"]);
   assert.equal(log.versions[1].date, "2026-10-26");
   assert.equal(log.versions[0].date, null);
-  assert.equal(Object.keys(log.versions[0].notes).length, 6);
+  assert.equal(Object.keys(log.versions[0].notes).length, LANGS.length); // every app language, English included
   assert.ok(!log.versions[1].notes.en.includes("released"));
 });
 

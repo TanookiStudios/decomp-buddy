@@ -4,7 +4,7 @@ import fs from "node:fs";
 
 const en = Object.keys(JSON.parse(fs.readFileSync("renderer/i18n/en.json", "utf8")).strings);
 const ph = (s) => [...s.matchAll(/\{\d\}/g)].map((m) => m[0]).sort().join(",");
-for (const code of ["pt-BR", "es", "fr", "de", "ja"]) {
+for (const code of ["pt-BR", "es", "fr", "de", "ja", "it", "pl", "ko", "zh-CN", "ru"]) {
   test(`${code}: every English string has a translation with the same placeholders`, () => {
     const t = JSON.parse(fs.readFileSync(`renderer/i18n/${code}.json`, "utf8")).strings;
     const missing = en.filter((s) => !(s in t));

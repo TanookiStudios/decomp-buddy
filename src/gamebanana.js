@@ -44,10 +44,19 @@ export function modOf(r) {
     hasFiles: r._bHasFiles !== false, obsolete: !!r._bIsObsolete, adult: isAdult(r),
   };
 }
-export async function listMods(gameId, { page = 1, sort = "popular", fetchImpl = fetch } = {}) {
-  const j = await get(`${GB}/Mod/Index?_nPage=${page}&_nPerpage=20&_aFilters%5BGeneric_Game%5D=${Number(gameId)}&_sSort=${SORTS[sort] || SORTS.popular}`, fetchImpl);
+// category: one of the game's mod categories (its Textures one, for the Texture Packs tab) instead of the whole game.
+export async function listMods(gameId, { page = 1, sort = "popular", category = null, fetchImpl = fetch } = {}) {
+  const filter = category ? `Generic_Category%5D=${Number(category)}` : `Generic_Game%5D=${Number(gameId)}`;
+  const j = await get(`${GB}/Mod/Index?_nPage=${page}&_nPerpage=20&_aFilters%5B${filter}&_sSort=${SORTS[sort] || SORTS.popular}`, fetchImpl);
   // count: records on this page before any filtering, so paging still knows whether there's a next page.
   return { total: j._aMetadata?._nRecordCount || 0, complete: !!j._aMetadata?._bIsComplete, count: (j._aRecords || []).length, mods: (j._aRecords || []).filter((r) => r._sModelName === "Mod").map(modOf) };
+}
+
+// A game's texture category on GameBanana ("Textures", "Texture Packs", ...): { id, name } or null when it has none.
+export async function textureCategory(gameId, { fetchImpl = fetch } = {}) {
+  const cats = await get(`${GB}/Mod/Categories?_idGameRow=${Number(gameId)}&_sSort=a_to_z&_bShowEmpty=true`, fetchImpl);
+  const c = (Array.isArray(cats) ? cats : []).find((x) => /^(hd )?textures?( packs?)?$/i.test(String(x._sName).trim())) || (Array.isArray(cats) ? cats : []).find((x) => /texture/i.test(x._sName));
+  return c ? { id: c._idRow, name: c._sName } : null;
 }
 
 const strip = (html) => String(html || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\n{3,}/g, "\n\n").trim();

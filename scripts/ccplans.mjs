@@ -46,7 +46,7 @@ function work() {
     const [owner, repo] = g.repo.split("/"); const host = g.host || "github";
     const key = planKey(host, owner, repo); if (seen.has(key)) continue; seen.add(key);
     const entry = pub.plans?.[key] || {};
-    const targets = [...new Set((g.platforms || []).flatMap((p) => TARGET_OF_PLATFORM[p] || []))]; if (!targets.length) targets.push("windows");
+    const targets = [...new Set((g.platforms || []).flatMap((p) => TARGET_OF_PLATFORM[p] || []))]; if (!targets.length && !(g.platforms || []).includes("Browser")) targets.push("windows"); // a browser port has nothing to install
     // --replan <file>: repos whose newest release no longer fits their steps (scripts/follow.mjs lists them) are redone.
     const missing = REPLAN.has(`${owner}/${repo}`.toLowerCase()) ? [...new Set([...targets, ...Object.keys(entry.targets || {})])] : targets.filter((t) => !entry.targets?.[t]);
     const facts = factsDue(entry, g);
@@ -77,9 +77,9 @@ Facts are read from the README/docs sections of the job.
 - build.method "release": release_asset AND release_tag copied character-for-character from the job's release list, and that asset must be inside that tag, and must be for the target's OS/CPU (Windows x64 → a Windows/win64/x64 .zip/.exe/.7z; Linux x64 → linux/AppImage/.tar.*; macOS arm64 → mac/macos/darwin/universal/arm64 .dmg/.zip). No such asset for that target → "source" (if the docs explain building there), else "unsupported" (or "web_only" for browser builds).
 - Quotes (completeness_quote, deck_quote, controller_notes) copied verbatim from the README/docs text, max 200 chars.
 - Never invent hashes, filenames, or folders the docs don't state - put doubts in "unsure".
-- Targets "android" (an Android phone or handheld) and "quest" (a Meta Quest headset): build.release_asset must be an .apk from the job's release list. No .apk in any release → method "unsupported" (never "source": Decomp Buddy doesn't build apps). For "quest", when several .apks are released, pick the one whose name says quest, oculus or vr; any other .apk is allowed when it's the only one. For "android", never pick an .apk whose name says quest, oculus, vr, xr or openxr.
+- Targets "android" (an Android phone or handheld), "quest" (a Meta Quest headset) and "pico" (a Pico headset): build.release_asset must be an .apk from the job's release list. No .apk in any release → method "unsupported" (never "source": Decomp Buddy doesn't build apps). For "quest", when several .apks are released, pick the one whose name says quest, oculus or vr (never one that says pico); for "pico", the one that says pico, else a generic vr/openxr one (never one that says quest or oculus); any other .apk is allowed when it's the only one. For "android", never pick an .apk whose name says quest, oculus, vr, xr or openxr.
 - build.package_id: the app's Android package name (e.g. "com.drbeef.questzdoom") only when the README, docs or file tree (AndroidManifest.xml, build.gradle applicationId) states it; else null. Never guess it from the repo name. Always null for computer targets.
-- game_files[].push_to: for "android"/"quest" only, the folder on the device's shared storage the docs say the file goes in, relative to /sdcard (docs say "/sdcard/QuestZDoom/wads" → "QuestZDoom/wads"). No leading slash, no "..", no backslashes. null when the docs don't name a folder, and always null for computer targets. drop_into stays "Game Files" (where the file waits on the computer).
+- game_files[].push_to: for "android"/"quest"/"pico" only, the folder on the device's shared storage the docs say the file goes in, relative to /sdcard (docs say "/sdcard/QuestZDoom/wads" → "QuestZDoom/wads"). No leading slash, no "..", no backslashes. null when the docs don't name a folder, and always null for computer targets. drop_into stays "Game Files" (where the file waits on the computer).
 `;
 
 async function prep() {

@@ -58,6 +58,17 @@ test("scanSummary: badge only when every download in the plan is scanned clean",
   assert.equal(scanSummary(entry), null);
 });
 
+test("scanSummary: an ARM Linux copy waiting for its scan (or flagged) never holds the game back", () => {
+  const x64 = build("g-x86_64.zip"), arm = build("g-aarch64.zip");
+  x64.scanned = { sha256: "1", at: "2026-11-29T01", engine: "ClamAV" };
+  const entry = { targets: { linux: { games: [{ game_title: "G", build: x64 }] }, "linux-arm64": { fromLinux: true, games: [{ game_title: "G", build: arm }] } } };
+  assert.deepEqual(scanSummary(entry), { at: "2026-11-29T01", engine: "ClamAV", files: 1 });
+  arm.scanned = { flagged: true };
+  assert.deepEqual(scanSummary(entry), { at: "2026-11-29T01", engine: "ClamAV", files: 1 });
+  arm.scanned = { sha256: "2", at: "2026-11-29T02", engine: "ClamAV" };
+  assert.equal(scanSummary(entry).files, 2);
+});
+
 test("download refuses a file that changed after it was scanned", async () => {
   const s = http.createServer((_q, res) => res.end("swapped bytes"));
   await new Promise((r) => s.listen(0, "127.0.0.1", r));
@@ -85,4 +96,40 @@ test("scanSummary: a build the host lost still counts when we hold our scanned c
   const entry = (build) => ({ targets: { windows: { games: [{ build }] } } });
   assert.equal(scanSummary(entry(b({}))), null); // gone and not ours: nothing to offer
   assert.equal(scanSummary(entry(b({ mirror: true }))).files, 1); // gone from the host, kept by us: still listed
+});
+
+test("scanFiles: this computer's downloads with their scan state, falling back the way setup does", async () => {
+  const { scanFiles } = await import("../src/scan.js");
+  const b = (asset, scanned) => ({ game_title: "Zelda", build: { method: "release", release_tag: "v1", release_asset: asset, ...(scanned ? { scanned } : {}) } });
+  const entry = { targets: {
+    windows: { games: [b("win.zip", { sha256: "a".repeat(64), size: 10, at: "2026-11-01T00:00:00Z", engine: "ClamAV 1.5.4/1/Sun Nov  1 00:00:00 2026" })] },
+    "macos-arm64": { games: [b("mac.zip", { sha256: "b".repeat(64), size: 20, at: "2026-11-02T00:00:00Z", engine: "ClamAV", handChecked: true })] },
+    linux: { games: [b("linux.zip", { flagged: true, signature: "Win.Trojan.X", at: "x", engine: "ClamAV" }), b("linux2.zip")] },
+  } };
+  const w = scanFiles(entry, { target: "windows" });
+  assert.equal(w.here, true); assert.deepEqual(w.files.map((f) => [f.name, f.state, f.sha256.slice(0, 2), f.size]), [["win.zip", "clean", "aa", 10]]);
+  assert.deepEqual(scanFiles(entry, { target: "macos-x64" }).files.map((f) => [f.name, f.state]), [["mac.zip", "hand"]]);
+  assert.deepEqual(scanFiles(entry, { target: "linux" }).files.map((f) => [f.name, f.state, f.signature]), [["linux.zip", "flagged", "Win.Trojan.X"], ["linux2.zip", "waiting", null]]);
+  const none = scanFiles(entry, { target: "android" });
+  assert.equal(none.here, false); assert.equal(none.files.length, 4);
+  assert.deepEqual(scanFiles(entry, { target: "windows", gameTitle: "Other" }).files, []);
+});
+
+test("second scanner: YARA output is read into rule names; warnings aren't hits", async () => {
+  const { parseYara } = await import("../src/scan.js");
+  assert.deepEqual(parseYara("warning: rule \"X\" is slowing down scanning\nWin32_Ransomware_WannaCry /tmp/a.exe\nWin32_Ransomware_WannaCry /tmp/b.exe\nLinux_Backdoor_BPFDoor /tmp/c\n"), ["Linux_Backdoor_BPFDoor", "Win32_Ransomware_WannaCry"]);
+  assert.deepEqual(parseYara(""), []);
+});
+
+test("second scanner: shadow mode records a YARA hit but never blocks; with the gate on it blocks until reviewed for YARA", async () => {
+  const { applyScans, scanKey } = await import("../src/scan.js");
+  const build = { method: "release", release_tag: "v1", release_asset: "g.zip" };
+  const plans = () => ({ plans: { "github:a/b": { targets: { windows: { games: [{ build: { ...build } }] } } } } });
+  const rec = { sha256: "s1", size: 1, tag: "v1", at: "t", engine: "ClamAV", clean: true, engines: { clamav: { clean: true }, yara: { hits: ["Win32_Trojan_Emotet"], rules: "ReversingLabs e0a0be5" } } };
+  const scans = { files: { [scanKey("github:a/b", build)]: rec } };
+  const got = (p) => p.plans["github:a/b"].targets.windows.games[0].build.scanned;
+  let p = plans(); applyScans(p, scans); assert.equal(got(p).sha256, "s1", "shadow mode: still installable");
+  p = plans(); applyScans(p, scans, {}, { yaraGate: true }); assert.deepEqual([got(p).flagged, got(p).signature], [true, "YARA Win32_Trojan_Emotet"]);
+  p = plans(); applyScans(p, scans, { s1: { reason: "ClamAV false alarm" } }, { yaraGate: true }); assert.equal(got(p).flagged, true, "a ClamAV review doesn't clear a YARA hit");
+  p = plans(); applyScans(p, scans, { s1: { reason: "read by hand", yara: true } }, { yaraGate: true }); assert.equal(got(p).sha256, "s1");
 });

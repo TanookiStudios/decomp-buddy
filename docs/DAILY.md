@@ -22,7 +22,9 @@ Give each agent up to 5 batch ids:
 
 **Then check every "play" answer yourself** (in `~/.decomp-buddy-triage/out/*.json`, with its job text in `jobs/`):
 - Malware bait: a random account name plus "free download", password-protected zips, mediafire / mega / linkvertise
-  links, or a README that's mostly a download button. How old the GitHub account is never counts (Maddie, 29 Oct 2026).
+  links, or a README that's mostly a download button. Stars, how old/small/unknown the account is, "nothing vouching for
+  it", "can't verify" and "ships a ready-made program" never count, and there is no "held for safety" (Maddie, 29 Oct and
+  30 Nov 2026: 37 real games were turned away for those). The malware scan keeps players safe.
 - Copies: a fork or same-named repo of a project Decomp Buddy already lists (the job warns), unless the README shows
   it's a distinct, maintained port with its own downloads.
 - A release that bundles the game's own files (ROMs, ISOs, game data) - Decomp Buddy never lists those.
@@ -57,6 +59,10 @@ otherwise leave it held and say so in the final reply.
 ## 6b. Feature badges (agent, only if `features prep` found READMEs to decide)
 > Read ~/.decomp-buddy-features/RULES.md fully and follow it exactly. Do every ~/.decomp-buddy-features/batch-N.md ->
 > write answers-N.json next to it, then run the count check for each. No network. When unsure, null.
+
+## 6e. Genres (agent, only if `genres prep` said there are games to answer)
+> Read ~/.decomp-buddy-genres/RULES.md fully and follow it exactly. Answer every game in ~/.decomp-buddy-genres/pending.json ->
+> write ~/.decomp-buddy-genres/answers.json (keys copied exactly). No network. When unsure, []. The publish step imports it.
 
 ## 6d. Player reports (agent, only if `reports-screen prep` said there are some to read)
 > Read ~/.decomp-buddy-reports/RULES.md fully and follow it exactly. Do ~/.decomp-buddy-reports/batch.md ->

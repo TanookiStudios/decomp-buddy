@@ -4,6 +4,7 @@
 
 import { canonOwner } from "./renames.js";
 import { PLAN_FALLBACK, CONSOLES } from "./targets.js";
+import { pendingArm } from "./scan.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,7 +34,9 @@ export async function fetchPublished({ file, cacheDir } = {}) {
 export function lookupPlan(published, key, target) {
   const e = published?.plans?.[key];
   if (!e) return null;
-  const t = e.targets?.[target] || (PLAN_FALLBACK[target] ? e.targets?.[PLAN_FALLBACK[target]] : null);
+  let t = e.targets?.[target];
+  if (t?.fromLinux) { const games = (t.games || []).filter((gm) => !pendingArm(t, gm)); t = games.length ? { ...t, games } : null; }
+  t ||= PLAN_FALLBACK[target] ? e.targets?.[PLAN_FALLBACK[target]] : null;
   return t ? { analysis: structuredClone(t), tag: e.tag, generatedAt: e.generatedAt } : null;
 }
 
@@ -61,5 +64,5 @@ export function factsDue(entry, game, now = Date.now()) {
 }
 
 // Which plan targets ccplans writes for a platform a catalog card lists (ARM targets fall back to these).
-export const TARGET_OF_PLATFORM = { Windows: ["windows"], macOS: ["macos-arm64"], Linux: ["linux"], Android: ["android"], "Meta Quest": ["quest"],
+export const TARGET_OF_PLATFORM = { Windows: ["windows"], macOS: ["macos-arm64"], Linux: ["linux"], Android: ["android"], "Meta Quest": ["quest"], Pico: ["pico"],
   ...Object.fromEntries(Object.entries(CONSOLES).map(([id, c]) => [c.platform, [id]])) };

@@ -16,3 +16,9 @@ test("the most recently played games on this computer, newest first", () => {
 test("the jump-list link carries the folder and this install's key", () => {
   assert.equal(playLink("C:\\Games\\Zelda 64", "ab12"), "decompbuddy://play?folder=C%3A%5CGames%5CZelda%2064&k=ab12");
 });
+
+test("the tray menu lists recent games under a heading, and nothing when none were played", async () => {
+  const { trayGames } = await import("../src/quickplay.js");
+  assert.deepEqual(trayGames([]), []);
+  assert.deepEqual(trayGames([{ folder: "/g/a", title: "Alpha" }]), [{ label: "Recent Games", enabled: false }, { label: "Alpha", folder: "/g/a" }]);
+});

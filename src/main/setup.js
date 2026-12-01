@@ -11,7 +11,7 @@ import { TARGETS } from "../targets.js";
 import { vaultMatch } from "../vault.js";
 import { fetchPublished } from "../plans.js";
 import { BrowserWindow, dialog } from "electron";
-import { gameFolderName, DownloadCtrl } from "../setup.js";
+import { cueCompanions, gameFolderName, DownloadCtrl } from "../setup.js";
 import { resolveProvider } from "../providers.js";
 import { status as appleStatus } from "../appleai.js";
 import { fetchContextFor } from "../hosts.js";
@@ -24,7 +24,11 @@ import { romIndexFile, datDir, savesOf } from "./files.js";
 import { backupSaves } from "../saves.js";
 import { countSetups } from "./setupcount.js";
 import { kiosk } from "./window.js";
+import { checkGameFolder, gameFolders } from "../gametools.js";
+import { applyPendingSaves } from "./extras.js";
+import { defaultInstallDir } from "../targets.js";
 import { vaultDir, logTo, loadSettings, saveSettings, activeProvider, outDirFor, plansFileFor, currentTarget, state, diskCache, isNetworkError } from "./core.js";
+import { showOpen } from "./picker.js";
 // Store game folders (Steam, GOG, Epic) are only ever copied from, like the game-file library.
 const storeDirs = () => { try { return installedGames().map((g) => g.dir); } catch { return []; } };
 
@@ -54,6 +58,7 @@ ipcMain.handle("verify", async (e, { path: file, gameFile, outDir }) => {
   const via = [convertedFrom && `converted from ${convertedFrom}`, extractedFrom && `from ${extractedFrom}`].filter(Boolean).join(", ");
   return { ...result, resolvedPath: resolved, extractedFrom, convertedFrom, summary: `${path.basename(resolved)} (${via}) - ${result.summary}` };
 });
+
 
 // target: the Download Selected Games flow passes this computer's own; the Install From GitHub page uses Build For.
 ipcMain.handle("analyze", async (e, { urls, target: forTarget }) => {
@@ -140,6 +145,8 @@ async function runJobs(jobs, { s, mode, outDir, log }) {
   });
   writeQueue(q);
   out.results.forEach((r, i) => { if (r.ok) state.pending.delete(jobs[i].id); });
+  // Saves and fields a Restore From Backup kept for a game that wasn't set up then (src/backupall.js).
+  for (const r of out.results.filter((x) => x.ok && x.manifest?.folder)) await applyPendingSaves(path.join(outDir, r.manifest.folder), log).catch((err) => log(`  couldn't put back the backup's saves: ${err.message}`));
   countSetups(jobs.filter((_j, i) => out.results[i]?.ok && isNew[i])); // new games only - an update isn't a new set-up
   const okCount = out.results.filter((r) => r.ok).length;
   if (okCount) { const st = loadSettings(); st.setupCount = (st.setupCount || 0) + okCount; saveSettings(st); out.setupCount = st.setupCount; out.nudgedAt = st.nudgedAt || []; }
@@ -168,7 +175,7 @@ ipcMain.handle("queue:run", async (e) => {
   } finally { state.busy = false; }
 });
 
-ipcMain.handle("setup", async (e, { items }) => {
+ipcMain.handle("setup", async (e, { items, folder = null }) => {
   if (kiosk.locked) throw new Error("That is switched off in Kiosk Mode.");
   if (state.busy) throw new Error("Already working.");
   state.busy = true;
@@ -190,18 +197,23 @@ ipcMain.handle("setup", async (e, { items }) => {
       if (overrides?.folder && overrides.folder.trim() && overrides.folder.trim() !== gameFolderName(it.plan)) it.plan.folder_name = overrides.folder.trim();
       return { ...it, picks: picks || {}, verifications: verifications || {} };
     });
-    // Each game goes into the folder for what it was read for: this computer, another one, or a console.
+    // Each game goes into the folder for what it was read for: this computer, another one, or a console. A game for this
+    // computer goes into the game folder picked under Where Should This Go?, when there's more than one.
+    const all = gameFolders(s.installDir || defaultInstallDir(), s.libraryFolders), chosen = folder && all.find((d) => d === path.resolve(String(folder)));
+    if (folder && !chosen) throw new Error("That folder isn't one of your game folders (Settings → Library Folders).");
+    const pick = chosen && chosen !== all[0] ? chosen : null; // the default (Install Folder) is made on first use; an added one must be there
+    if (pick && checkGameFolder(pick)) throw new Error(checkGameFolder(pick));
     const groups = [...new Set(jobs.map((j) => j.target || currentTarget(s)))];
-    if (groups.length === 1) return await runJobs(jobs, { s, mode, outDir: outDirFor(s, groups[0]), log });
+    if (groups.length === 1) return await runJobs(jobs, { s, mode, outDir: outDirFor(s, groups[0], pick), log });
     const results = new Array(jobs.length); let last = {};
     for (const t of groups) {
       const idx = jobs.map((j, i) => ((j.target || currentTarget(s)) === t ? i : -1)).filter((i) => i >= 0);
-      const out = await runJobs(idx.map((i) => jobs[i]), { s, mode, outDir: outDirFor(s, t), log });
+      const out = await runJobs(idx.map((i) => jobs[i]), { s, mode, outDir: outDirFor(s, t, pick), log });
       // Each result carries its own folder: the renderer joins outDir + manifest.folder.
       out.results.forEach((r, k) => { results[idx[k]] = { ...r, outDir: out.outDir }; });
       last = out;
     }
-    return { ...last, results, outDir: outDirFor(s, groups[0]) };
+    return { ...last, results, outDir: outDirFor(s, groups[0], pick) };
   } finally { state.busy = false; }
 });
 
@@ -209,7 +221,7 @@ ipcMain.handle("setup", async (e, { items }) => {
 // Multi-disc: choose a folder, get each disc assigned to its row (serial, then "Disc N", then name order).
 ipcMain.handle("discs:sort", async (e, { id }) => {
   const it = state.pending.get(id); if (!it) throw new Error("Read the repos again - the analysis is stale.");
-  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: `Folder with the discs for ${it.plan.game_title}`, properties: ["openDirectory"] });
+  const r = await showOpen(e, { title: `Folder with the discs for ${it.plan.game_title}`, properties: ["openDirectory"] });
   if (r.canceled) return null;
   return sortDiscs(r.filePaths[0], it.plan.game_files);
 });

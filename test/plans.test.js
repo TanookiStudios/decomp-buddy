@@ -61,3 +61,11 @@ test("facts are read again after a newer release, at most every 3 days", async (
   assert.equal(factsDue({ ...e, factsAt: "2026-11-09T00:00:00Z" }, { updatedAt: "2026-11-10T00:00:00Z" }, now), false); // read 2 days ago
   assert.equal(factsDue(e, {}, now), false);                                                  // release date unknown
 });
+
+test("lookupPlan: an ARM Linux copy is only handed out once it has scanned clean", () => {
+  const arm = { method: "release", release_asset: "g-aarch64.zip", release_tag: "v1" };
+  const pub = { plans: { "github:a/b": { targets: { linux: { games: [{ game_title: "G", build: { method: "release", release_asset: "g-x86_64.zip" } }] }, "linux-arm64": { fromLinux: true, games: [{ game_title: "G", build: arm }] } } } } };
+  assert.equal(lookupPlan(pub, "github:a/b", "linux-arm64").analysis.games[0].build.release_asset, "g-x86_64.zip");
+  arm.scanned = { sha256: "2" };
+  assert.equal(lookupPlan(pub, "github:a/b", "linux-arm64").analysis.games[0].build.release_asset, "g-aarch64.zip");
+});

@@ -57,7 +57,12 @@ export function newerFromElsewhere(syncRoot, key, { machine, since = null } = {}
 
 // A backup made on another computer records that computer's save folders. Map them onto this
 // computer's documented folders: same count -> by position; one folder -> the first here.
-export function mapSavePaths(recorded, here) {
+// Nothing known here yet (the other computer learned where this game saves): folders inside the game
+// folder ("./x") are the same on every computer, home folders ("~/x") when both are the same kind.
+export function mapSavePaths(recorded, here, { gameDir = null, sameOS = false, home = os.homedir() } = {}) {
+  const portable = (d) => /^\.[\\/]/.test(d || "") || (sameOS && /^~[\\/]/.test(d || ""));
+  if (!here.length && gameDir && recorded.length && recorded.every((p) => portable(p.documented)))
+    return recorded.map((p) => ({ path: path.join(p.documented.startsWith("~") ? home : gameDir, p.documented.slice(2)), documented: p.documented }));
   if (!here.length) throw new Error("This game's saves location isn't known on this computer, so a save from elsewhere can't be put back.");
   if (recorded.length === here.length) return recorded.map((_, i) => here[i]);
   if (recorded.length === 1) return [here[0]];

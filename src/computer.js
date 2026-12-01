@@ -16,3 +16,10 @@ export function tidyGpu(info, platform = process.platform) {
 const prettyLinux = () => { for (const f of ["/run/host/os-release", "/etc/os-release"]) try { const m = fs.readFileSync(f, "utf8").match(/^PRETTY_NAME="?([^"\n]+)"?/m); if (m) return m[1]; } catch {} return "Linux"; };
 export const osName = (platform = process.platform, version = os.version(), release = os.release(), sysver = process.getSystemVersion?.()) =>
   platform === "win32" ? `${version} (${release.split(".")[2] || release})` : platform === "darwin" ? `macOS ${sysver || release}` : prettyLinux();
+// A Steam Deck by its hardware name (LCD "Jupiter", OLED "Galileo"), so Desktop Mode counts as a Deck too: Steam only
+// sets SteamDeck=1 in Gaming Mode.
+export function isSteamDeck(env = process.env, platform = process.platform, read = (f) => fs.readFileSync(f, "utf8")) {
+  if (env.SteamDeck === "1") return true;
+  if (platform !== "linux") return false;
+  try { return /^(Jupiter|Galileo)\b/i.test(String(read("/sys/devices/virtual/dmi/id/product_name")).trim()); } catch { return false; }
+}

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { playableFromLibrary } from "../src/romindex.js";
+import { playableFromLibrary, almostFromLibrary } from "../src/romindex.js";
 
 test("Game File Finder: games whose own files are all in the library, collections by game, BIOS ignored", () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "gff-"));
@@ -23,4 +23,25 @@ test("Game File Finder: games whose own files are all in the library, collection
   assert.equal(got[0].files[0].file, "oot.z64");
   assert.deepEqual(playableFromLibrary(published, idx, "macos-x64").map((g) => g.id), ["github:e/maconly"]);   // Intel Mac reads the Apple Silicon plan
   assert.deepEqual(playableFromLibrary(published, { files: {} }, "windows"), []);
+});
+
+test("Almost Ready: some but not all of a game's own files found, with the plan's labels for what's missing", () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "gfa-"));
+  const d1 = path.join(d, "disc1.cue"), solo = path.join(d, "solo.z64");
+  fs.writeFileSync(d1, "1"); fs.writeFileSync(solo, "s");
+  const idx = { files: { [d1]: { sha1: "d1" }, [solo]: { sha1: "so" } } };
+  const f = (label, sha1, kind = "game") => ({ label, kind, expected_hashes: [{ algo: "sha1", value: sha1 }] });
+  const published = { plans: {
+    "github:a/twodisc": { targets: { windows: { games: [{ game_title: "Two Discs", game_files: [f("Disc 1", "d1"), f("Disc 2", "d2"), f("BIOS", "nope", "bios")] }] } } },
+    "github:b/solo": { targets: { windows: { games: [{ game_title: "Solo", game_files: [f("ROM", "so")] }] } } },          // all there: ready, not almost
+    "github:c/none": { targets: { windows: { games: [{ game_title: "None", game_files: [f("A", "x1"), f("B", "x2")] }] } } }, // nothing found: not almost
+    "github:d/nolabel": { targets: { windows: { games: [{ game_title: "No Label", game_files: [f("Main", "so"), { kind: "game", expected_filename: "extra.bin" }] }] } } },
+  } };
+  const got = almostFromLibrary(published, idx, "windows");
+  assert.deepEqual(got.map((g) => g.id), ["github:a/twodisc", "github:d/nolabel"]);
+  assert.deepEqual(got[0].missing, ["Disc 2"]);                                    // the BIOS never counts as missing
+  assert.deepEqual(got[0].files, [{ label: "Disc 1", file: "disc1.cue", why: "sha1 matches the published hash" }]);
+  assert.deepEqual(got[1].missing, ["A game file"]);
+  assert.deepEqual(playableFromLibrary(published, idx, "windows").map((g) => g.id), ["github:b/solo"]);
+  assert.deepEqual(almostFromLibrary(published, { files: {} }, "windows"), []);
 });

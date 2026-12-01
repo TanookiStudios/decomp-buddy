@@ -1,4 +1,4 @@
-// Phones And Headsets: Android phones/handhelds and Meta Quest headsets over USB (adb, src/adb.js).
+// Phones And Headsets: Android phones/handhelds and Meta Quest or Pico headsets over USB (adb, src/adb.js).
 // A device game is set up like any other (setupGame stages its .apk and game files in the Library folder);
 // installing it here runs `adb install` and copies each game file to /sdcard/<push_to>. The renderer
 // polls devices:list every 2 s, only while its screen is open.

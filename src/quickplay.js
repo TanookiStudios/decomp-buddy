@@ -7,3 +7,5 @@ export function recentGames(library, n = 5) {
 // A Windows jump-list entry starts the app with the same decompbuddy://play link a desktop shortcut uses (it needs
 // this install's key, so a web page can't start games).
 export const playLink = (folder, key) => `decompbuddy://play?folder=${encodeURIComponent(folder)}&k=${key}`;
+// The tray / menu bar menu's games (all three systems): a heading, then each recent game. Nothing when none were played.
+export const trayGames = (recent) => (recent.length ? [{ label: "Recent Games", enabled: false }, ...recent.map(({ folder, title }) => ({ label: title, folder }))] : []);

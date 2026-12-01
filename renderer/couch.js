@@ -38,7 +38,8 @@ function drawCouch() {
   // Always a way to more games: Big Picture Mode is where Steam's shortcut lands, and a new library would otherwise be a dead end.
   const more = `<button class="ctile" type="button" data-couchbrowse="1" aria-label="Get More Games: browse the catalog and set games up"><span class="cnocover">+</span><span class="ctitle">Get More Games</span></button>`;
   $("couchRows").innerHTML = (library.length ? "" : `<p class="chint">Nothing set up yet. Choose Get More Games to pick some - the controller works everywhere.</p>`)
-    + rows.map(([t, list], r) => `<section class="crow" data-row="${r}" aria-label="${esc(t)}"><h2>${esc(t)}</h2><div class="ctiles">${list.map(couchTile).join("")}${t === "All Games" ? more : ""}</div></section>`).join("");
+    + rows.map(([t, list], r) => `<section class="crow" data-row="${r}" aria-label="${esc(t)}"><h2>${esc(t)}</h2><div class="ctiles">${list.map(couchTile).join("")}${t === "All Games" ? more : ""}</div></section>`).join("")
+    + (typeof romCouchRow === "function" ? romCouchRow(rows.length) : ""); // Ready With Your Files (romscan.js)
   $("couchRows").querySelector(".ctile")?.focus();
   $("couchStatus").textContent = "";
 }
@@ -56,6 +57,7 @@ function couchJumpRow(step) {
 }
 const couchGame = () => library.find((g) => g.key === document.activeElement?.dataset?.couch);
 async function couchPlay() {
+  if (document.activeElement?.dataset?.couchsetup) { const id = document.activeElement.dataset.couchsetup; closeCouch(); return romSetUp(id); }
   if (document.activeElement?.dataset?.couchbrowse) { closeCouch(); showView("browse"); setTimeout(() => padTargets()[0]?.focus(), 300); return; }
   const g = couchGame(); if (!g) return;
   if (!couchPlayable(g)) { $("couchStatus").textContent = g.canWine ? (settings.platform === "linux" ? `${g.title} is the Windows version - install Proton from your Steam Library to play it here.` : `${g.title} is the Windows version - set up Wine in Settings to try it on this Mac.`) : `${g.title} is built for ${TARGET_LABEL[g.target] || g.target}.`; return; }
@@ -76,6 +78,7 @@ function couchDetails() {
 function couchBack() { if (!$("couchDetail").hidden) { $("couchDetail").hidden = true; document.querySelector(`[data-couch="${CSS.escape($("couchDetail").dataset.key || "")}"]`)?.focus(); } else closeCouch(); }
 function couchAction(a) {
   if (!$("kioskPad").hidden) return kioskAction(a);
+  if (!$("padPicker").hidden) return padAction(a === "y" ? "a" : a); // the file browser sits above Big Picture Mode: the controller drives it
   if (a === "up" || a === "down" || a === "left" || a === "right") { if ($("couchDetail").hidden) couchMove(a); }
   else if (a === "a") { if (!$("couchDetail").hidden) { $("couchDetail").hidden = true; document.querySelector(`[data-couch="${CSS.escape($("couchDetail").dataset.key)}"]`)?.focus(); } couchPlay(); }
   else if (a === "y") couchDetails();

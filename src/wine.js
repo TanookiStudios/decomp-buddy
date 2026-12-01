@@ -74,7 +74,8 @@ export async function installWine(toolsDir, { download, log = () => {}, ctrl = n
 
 // One prefix per game folder, so one game's Windows settings can't break another's.
 // (Wine creates the prefix itself on first run, but only if the folder it goes in exists.)
-export function prefixFor(prefixesDir, gameFolder) { fs.mkdirSync(prefixesDir, { recursive: true }); return path.join(prefixesDir, crypto.createHash("sha1").update(path.resolve(gameFolder)).digest("hex").slice(0, 12)); }
+export const prefixName = (gameFolder) => crypto.createHash("sha1").update(path.resolve(gameFolder)).digest("hex").slice(0, 12);
+export function prefixFor(prefixesDir, gameFolder) { fs.mkdirSync(prefixesDir, { recursive: true }); return path.join(prefixesDir, prefixName(gameFolder)); }
 
 export function wineLaunchSpec(bin, exe, { args = [], prefix, env = process.env, headless = false } = {}) {
   return {

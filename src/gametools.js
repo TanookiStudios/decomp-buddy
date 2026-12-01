@@ -21,6 +21,17 @@ export function splitArgs(s) {
 
 // How to start one executable with arguments. wait: the returned process lives as long as the game
 // (macOS `open -W`), so "the game closed" can trigger a save sync.
+// Windows laptops with two graphics chips often run games on the weaker built-in one. This is Windows' own
+// per-program choice (Settings → System → Display → Graphics): "GpuPreference=2;" = High Performance. A choice
+// the player already made for this program is left alone. run(cmd, args) resolves, or rejects when reg fails
+// (reg query fails when the value isn't there). Returns true when it set the preference.
+export const GPU_KEY = "HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences";
+export async function preferFastGpu(exe, run) {
+  try { await run("reg", ["query", GPU_KEY, "/v", exe]); return false; } catch {}
+  await run("reg", ["add", GPU_KEY, "/v", exe, "/t", "REG_SZ", "/d", "GpuPreference=2;", "/f"]);
+  return true;
+}
+
 export function launchSpec(exe, { platform = process.platform, args = [], wait = false } = {}) {
   if (platform === "darwin" && /\.app$/i.test(exe)) return { cmd: "open", argv: [...(wait ? ["-W"] : []), "-a", exe, ...(args.length ? ["--args", ...args] : [])], opts: {} };
   // .bat needs cmd.exe; an .exe gets its arguments as-is (no shell re-parsing them).
@@ -59,6 +70,19 @@ export function shortcutFor({ platform = process.platform, desktop, title, exe, 
   }
   return { kind: "text", mode: 0o755, file: path.join(desktop, `${name}.desktop`), text: `[Desktop Entry]\nType=Application\nName=${name}\nExec=${[exe, ...args].map(desktopArg).join(" ")}\nPath=${path.dirname(exe)}\n${icon ? `Icon=${icon}\n` : ""}Terminal=false\n` };
 }
+
+// Settings → Library Folders: a folder can hold games when it's really a folder and isn't one game's own folder.
+// Returns why not, or null.
+export function checkGameFolder(dir) {
+  const d = String(dir || "");
+  if (!path.isAbsolute(d)) return "Pick a folder.";
+  let st; try { st = fs.statSync(d); } catch { return `${d} isn't there. Plug its drive in, or pick another folder.`; }
+  if (!st.isDirectory()) return `${d} is a file, not a folder.`;
+  if (fs.existsSync(path.join(d, "decomp-buddy.json"))) return `${d} is one game's own folder. Pick the folder that holds your games.`;
+  return null;
+}
+// The folders a game for this computer can go into: the Install Folder (the default) first, then the ones you added.
+export const gameFolders = (installDir, extra = []) => [...new Set([installDir, ...extra].filter(Boolean).map((d) => path.resolve(String(d))))];
 
 // Bytes under a path; symlinks are counted as themselves, never followed.
 export function dirSize(p) {

@@ -53,19 +53,20 @@ function becausePicks() {
   return scored.slice(0, 60);
 }
 function renderForYou() {
+  if (typeof renderRomScan === "function") renderRomScan(); // Scan My Game Files (romscan.js) sits above, outside this list
   if (catalogLoading && !catalog.games.length) { $("forYouList").innerHTML = loadingGames(); return; }
   const picks = becausePicks();
   if (picks.length) {
     const bySeed = new Map();
     for (const p of picks) bySeed.set(p.by, [...(bySeed.get(p.by) || []), p.c]);
     $("forYouMeta").textContent = "Picked from the games you've set up and the ones on your wishlist: same makers, same consoles.";
-    $("forYouList").innerHTML = groupedCards([...bySeed].sort((a, b) => b[1].length - a[1].length).map(([seed, list]) => [`Because You Have ${seed.title}`, list]));
+    $("forYouList").innerHTML = forYouTop() + groupedCards([...bySeed].sort((a, b) => b[1].length - a[1].length).map(([seed, list]) => [`Because You Have ${seed.title}`, list]));
     return;
   }
   const ready = catalog.games.filter((g) => g.repoUrl && !installedFor(g) && g.status === "latest" && ["playable", "mostly"].includes(g.facts?.completeness))
     .sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || "")).slice(0, 24);
   $("forYouMeta").textContent = "Set up a game, or star one ☆ for your wishlist, and this page fills with games like it. Until then, here are complete games with a fresh release.";
-  $("forYouList").innerHTML = ready.length ? groupedCards([["Ready To Play", ready]]) : `<p class="muted">${catalog.games.length ? "Nothing to suggest yet." : "Loading the catalog…"}</p>`;
+  $("forYouList").innerHTML = forYouTop() + (ready.length ? groupedCards([["Ready To Play", ready]]) : `<p class="muted">${catalog.games.length ? "Nothing to suggest yet." : "Loading the catalog…"}</p>`);
 }
 for (const id of ["newList", "forYouList"]) $(id).onclick = (e) => $("catalogList").onclick(e);
 
@@ -80,7 +81,7 @@ async function digestCheck() {
   const items = watched.filter((g) => d.seen?.[g.id] && d.seen[g.id] !== g.version).map((g) => ({ id: g.id, title: g.title, from: d.seen[g.id], to: g.version, at: g.updatedAt || null, installed: !!installedFor(g) }));
   settings.digest = { at: new Date().toISOString(), seen: { ...(d.seen || {}), ...seenNow }, items };
   await window.buddy.setSettings({ digest: settings.digest });
-  if (items.length) toast(`What's new this week: ${items.length} of your game${items.length === 1 ? "" : "s"} got a new release - see Installed Games`);
+  if (items.length) toast(`What's new this week: new releases for ${items.length} of your games - see Installed Games`);
 }
 function renderDigest() {
   const items = settings.digest?.items || [];
@@ -118,12 +119,18 @@ async function loadSoon(fresh = false) {
 const repoPage = (g) => `${siteFor(g.host)}/${g.repo}`;
 // A deleted project's source code that we kept (waiting.json "archive"); only ever our own file server.
 const savedCopies = (g) => (g.archive || []).filter((c) => String(c.url).startsWith("https://files.decompbuddy.com/"));
+// How far the decomp is, in the project's own numbers (scripts/progress.mjs); no number, no bar.
+function soonProgress(g) {
+  const p = Number(g.progress?.percent); if (!g.progress || !Number.isFinite(p)) return "";
+  const pct = Math.round(p * 10) / 10;
+  return `<div class="soonProg"><progress max="100" value="${pct}" aria-label="${esc(`${g.title}: ${pct}% Decompiled`)}"></progress><span>${pct}% Decompiled</span>${/^https:\/\//.test(g.progress.source || "") ? `<button class="link" type="button" data-soon="${esc(g.progress.source)}" aria-label="${esc(`Where the ${g.title} progress number comes from`)}">Where From?</button>` : ""}</div>`;
+}
 function renderSoon() {
   if (!soon) return;
   const q = $("soonSearch").value.trim().toLowerCase(), con = $("soonConsole").value;
   const list = soon.games.filter((g) => (!con || (g.console || "Unknown") === con) && (!q || `${g.title} ${g.repo}`.toLowerCase().includes(q)));
   $("soonMeta").textContent = `${list.length} of ${soon.games.length} game(s)${soon.stale ? ` - couldn't reach the website, showing the list from ${fmtDate(soon.at)}` : soon.from === "built-in" ? ` - the list built into the app, from ${fmtDate(soon.at)}` : ""}.`;
-  $("soonList").innerHTML = list.map((g) => `<div class="srcRow two">${g.boxartUrl ? `<img class="soonArt" src="${esc(g.boxartUrl)}" alt="${esc(`${g.title} box art`)}" loading="lazy" width="40" height="40">` : "<span></span>"}<div><div class="lab" translate="no">${esc(g.title)}</div><div class="u wrap"><span translate="no">${esc(g.console || "Unknown")} · ${esc(g.repo)}</span>${g.notes ? ` - <span translate="no">${esc(g.notes)}</span>` : ""}</div></div>${(() => { const k = soonKey(g), on = watching.has(k); return `<button class="small${on ? " primary" : ""}" type="button" data-watch="${esc(k)}" data-title="${esc(g.title)}" aria-pressed="${on}" aria-label="${esc(on ? `Stop notifying me about ${g.title}` : `Notify me when ${g.title} is playable`)}">${on ? "Notifying You" : "Notify Me"}</button>`; })()}${savedCopies(g).map((c) => `<button class="small" type="button" data-soon="${esc(c.url)}" title="${esc(c.label)}" aria-label="${esc(`Download the source code of ${g.title}: ${c.label}`)}">Download Source</button>`).join("")}${g.gone ? "" : `<button class="small" type="button" data-soon="${esc(repoPage(g))}" aria-label="${esc(`Open ${g.title} on GitHub`)}">Open</button>`}</div>`).join("")
+  $("soonList").innerHTML = list.map((g) => `<div class="srcRow two">${g.boxartUrl ? `<img class="soonArt" src="${esc(g.boxartUrl)}" alt="${esc(`${g.title} box art`)}" loading="lazy" width="40" height="40">` : "<span></span>"}<div><div class="lab" translate="no">${esc(g.title)}</div><div class="u wrap"><span translate="no">${esc(g.console || "Unknown")} · ${esc(g.repo)}</span>${g.notes ? ` - <span translate="no">${esc(g.notes)}</span>` : ""}</div>${soonProgress(g)}</div>${(() => { const k = soonKey(g), on = watching.has(k); return `<button class="small${on ? " primary" : ""}" type="button" data-watch="${esc(k)}" data-title="${esc(g.title)}" aria-pressed="${on}" aria-label="${esc(on ? `Stop notifying me about ${g.title}` : `Notify me when ${g.title} is playable`)}">${on ? "Notifying You" : "Notify Me"}</button>`; })()}${savedCopies(g).map((c) => `<button class="small" type="button" data-soon="${esc(c.url)}" title="${esc(c.label)}" aria-label="${esc(`Download the source code of ${g.title}: ${c.label}`)}">Download Source</button>`).join("")}${g.gone ? "" : `<button class="small" type="button" data-soon="${esc(repoPage(g))}" aria-label="${esc(`Open ${g.title} on GitHub`)}">Open</button>`}</div>`).join("")
     || `<p class="sub">Nothing matches.</p>`;
   $("soonList").querySelectorAll("[data-soon]").forEach((b) => (b.onclick = () => window.buddy.openExternal(b.dataset.soon)));
   $("soonList").querySelectorAll("[data-watch]").forEach((b) => (b.onclick = async () => { showWatch(await window.buddy.watchToggle(b.dataset.watch, b.dataset.title)); const again = $("soonList").querySelector(`[data-watch="${CSS.escape(b.dataset.watch)}"]`); again?.focus(); }));

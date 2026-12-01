@@ -1,0 +1,17 @@
+# Created by scripts/packages.mjs
+PackageIdentifier: TanookiStudios.DecompBuddy
+PackageVersion: 0.34.5
+InstallerType: nullsoft
+Scope: user
+InstallModes:
+- interactive
+- silent
+- silentWithProgress
+UpgradeBehavior: install
+ReleaseDate: 2026-11-29
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/TanookiStudios/decomp-buddy/releases/download/v0.34.5/Decomp.Buddy.Setup.0.34.5.exe
+  InstallerSha256: 5439DFB66B2E2CB9CCA6FE6BF48D0CEDB7709DF1A56941FF45D3EA4C7ACDD2DD
+ManifestType: installer
+ManifestVersion: 1.6.0

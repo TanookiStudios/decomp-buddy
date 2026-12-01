@@ -24,3 +24,16 @@ export function pickGames(games, answers = {}, { n = 3, rand = Math.random } = {
   }
   return { picks: out, relaxed: relaxed > 0 && pool.length > 0 };
 }
+
+// Daily Pick: one game a day, the same for everyone on that date (seeded by "YYYY-MM-DD", no randomness), from games
+// that play start to finish or mostly, scanned clean, with art. The "why" is only the game's own words: the quotes
+// from its README behind its completeness and feature badges. Works on the public catalog and the app's own.
+const quotesOf = (g) => { const f = g.facts || {}; return [f.completenessQuote || f.completeness_quote, ...Object.values(f.features || {})].filter((q) => typeof q === "string" && q.length > 8).slice(0, 3); };
+export function dailyPick(games, date) {
+  const pool = games.filter((g) => ["playable", "mostly"].includes(g.facts?.completeness) && g.scan?.at && !g.scan.flagged && (g.iconUrl || g.boxartUrl) && quotesOf(g).length)
+    .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  if (!pool.length) return null;
+  let h = 2166136261; for (const c of String(date)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } // FNV-1a: a fixed number per date
+  const game = pool[(h >>> 0) % pool.length];
+  return { game, why: quotesOf(game) };
+}

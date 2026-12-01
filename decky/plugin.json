@@ -1,0 +1,11 @@
+{
+  "name": "Decomp Buddy",
+  "author": "Tanooki Studios",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["games", "library", "ports"],
+    "description": "Browse, install and play fan-made PC ports from Decomp Buddy without leaving Gaming Mode.",
+    "image": "https://decompbuddy.com/assets/og.png"
+  }
+}

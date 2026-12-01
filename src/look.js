@@ -7,6 +7,10 @@ export const LOOK_FILES = {
 };
 export const LOOK_MIME = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", mp3: "audio/mpeg", ogg: "audio/ogg", m4a: "audio/mp4" };
 export const LAYOUTS = ["grid", "list", "compact"];
+// Reading font: "" is the app's own; "dyslexic" is OpenDyslexic (renderer/fonts, SIL Open Font License).
+export const FONTS = ["", "dyslexic"];
+// Seasonal looks: color presets over the house colors. Only ever switched on by the player.
+export const SEASONS = ["", "spooky", "snowy"];
 
 const extOf = (name) => String(name).toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || "";
 // A stored name: letters, digits, - and _, then one allowed extension - never a path.
@@ -19,7 +23,20 @@ export function cleanLook(l = {}) {
     bgImage: fileName(l.bgImage, "image"), bgDim: num(l.bgDim, 0, 0.9, 0.6),
     music: fileName(l.music, "music"), musicVolume: num(l.musicVolume, 0, 1, 0.5), musicOn: !!l.musicOn,
     layout: LAYOUTS.includes(l.layout) ? l.layout : "grid", cardSize: Math.round(num(l.cardSize, 100, 240, 150)),
+    font: FONTS.includes(l.font) ? l.font : "", season: SEASONS.includes(l.season) ? l.season : "",
+    mascot: l.mascot !== false, startSound: !!l.startSound, // Mascot Moments on, Startup Sound off, to start
+    snow: l.snow !== false, // Falling Snow: on with the Snowy look until switched off
   };
+}
+
+// The seasonal look that's in season on a day, and the key its one-time card is remembered by:
+// Spooky through October, Snowy from December 1 to January 15 (keyed by December's year).
+export function seasonFor(d = new Date()) {
+  const m = d.getMonth() + 1, day = d.getDate(), y = d.getFullYear();
+  if (m === 10) return { id: "spooky", key: `spooky-${y}` };
+  if (m === 12) return { id: "snowy", key: `snowy-${y}` };
+  if (m === 1 && day <= 15) return { id: "snowy", key: `snowy-${y - 1}` };
+  return null;
 }
 
 // Why a picked file can't be used, or "" when it can.

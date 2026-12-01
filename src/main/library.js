@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { iconFor } from "../catalog.js";
 import { shrinkCover } from "./catalog.js";
-import { targetIsHost, TARGETS } from "../targets.js";
+import { targetIsHost, TARGETS, CONSOLES } from "../targets.js";
 import { addToVault, removeFromVault } from "../vault.js";
 import { steamDir, steamRunning, userConfigDir, installShortcut, selfSteamLaunch } from "../steam.js";
 import { renderMarkdown, imagesIn } from "../readme.js";
@@ -12,12 +12,16 @@ import { gh } from "../github.js";
 import { readManifests, upgradeManifest } from "../installhtml.js";
 import { updateQuickPlay, quickPlayItems } from "./quickplay.js";
 import { createWindow } from "./window.js";
-import { spawn } from "node:child_process";
-import { splitArgs, launchSpec, findExecutable } from "../gametools.js";
+import { spawn, execFileSync } from "node:child_process";
+import { splitArgs, launchSpec, findExecutable, preferFastGpu } from "../gametools.js";
 export { findExecutable };
 import { wineStatus, wineLaunchSpec, prefixFor, installWine, rosettaReady } from "../wine.js";
 import { findRunners, compatLaunchSpec, pickRunner, umuPath } from "../proton.js";
 import { romsOf } from "../uninstall.js";
+import { offlineSpec } from "../sandbox.js";
+import { offlineTool } from "./offline.js";
+import { addPlay } from "../playtime.js";
+import { shiftLaunchLogs } from "../logs.js";
 export const wineDir = () => path.join(app.getPath("userData"), "tools", "wine");
 const prefixesDir = () => path.join(app.getPath("userData"), "wine", "prefixes");
 // Windows builds on a Mac (Decomp Buddy's own Wine) or on Linux (Proton from Steam, umu-run, or Wine). Looked up once a minute at most.
@@ -26,6 +30,7 @@ export function linuxRunners() { if (Date.now() - runnersAt > 60_000) { runnersC
 const compatHost = (m) => process.platform !== "win32" && (m.target || "windows").startsWith("windows");
 const compatReady = () => (process.platform === "darwin" ? wineStatus(wineDir()).installed : linuxRunners().length > 0);
 import { vaultDir, logTo, loadSettings, libraryDirs, state, diskCache, isNetworkError } from "./core.js";
+import { showOpen } from "./picker.js";
 
 // ---------- Library ----------
 const ART_NAMES = ["artwork.png", "artwork.jpg", "folder.ico"];
@@ -44,13 +49,14 @@ export async function listLibrary() {
     // A Windows copy on a Mac can still play through Wine (experimental) once Wine is set up.
     const canWine = compatHost(m);
     const exe = m.status === "ready" || m.status === "files_needed" ? findExecutable(folder, m.plan?.build?.executable, canWine ? "win32" : process.platform) : null;
-    out.push({ key: `${dir}|${m.folder}`, folder, dir, modsSupported: !!m.plan?.mods?.supported, canBuild: m.plan?.build?.method === "source" && runsHere && process.platform !== "win32", buildSteps: m.plan?.build?.build_steps || [], title: m.displayName || m.plan?.game_title || m.folder, originalTitle: m.plan?.game_title || m.folder, tags: Array.isArray(m.tags) ? m.tags : [], hidden: !!m.hidden, autoUpdate: m.autoUpdate ?? null, skipTag: m.skipTag || null, console: m.plan?.console || "", repo: m.repo, repoUrl: m.repoUrl, target: m.target || "windows", tag: m.release?.tag || null, status: m.status, setUpAt: m.setUpAt, lastPlayed: m.lastPlayed || null, playMinutes: m.playMinutes || 0, thanked: !!m.thanked, steamAppId: m.steamAppId || null, adopted: !!m.adopted, launchArgs: m.launchArgs || "", exe, runsHere, canWine, wineReady: canWine && compatReady(), compatName: process.platform === "darwin" ? "Wine" : (pickRunner(linuxRunners(), m.runner)?.kind === "wine" ? "Wine" : "Proton"), runner: m.runner || null,
+    out.push({ key: `${dir}|${m.folder}`, folder, dir, modsSupported: !!m.plan?.mods?.supported, canBuild: m.plan?.build?.method === "source" && runsHere && process.platform !== "win32", buildSteps: m.plan?.build?.build_steps || [], title: m.displayName || m.plan?.game_title || m.folder, originalTitle: m.plan?.game_title || m.folder, tags: Array.isArray(m.tags) ? m.tags : [], hidden: !!m.hidden, autoUpdate: m.autoUpdate ?? null, skipTag: m.skipTag || null, console: m.plan?.console || "", repo: m.repo, repoUrl: m.repoUrl, target: m.target || "windows", tag: m.release?.tag || null, status: m.status, setUpAt: m.setUpAt, lastPlayed: m.lastPlayed || null, playMinutes: m.playMinutes || 0, playByDay: m.playByDay || {}, thanked: !!m.thanked, photos: m.photos || 0, steamAppId: m.steamAppId || null, adopted: !!m.adopted, launchArgs: m.launchArgs || "", exe, runsHere, canWine, wineReady: canWine && compatReady(), compatName: process.platform === "darwin" ? "Wine" : (pickRunner(linuxRunners(), m.runner)?.kind === "wine" ? "Wine" : "Proton"), runner: m.runner || null,
       art: art ? `data:${art.endsWith(".jpg") ? "image/jpeg" : art.endsWith(".ico") ? "image/x-icon" : "image/png"};base64,${fs.readFileSync(art).toString("base64")}` : null,
       filesNeeded: (m.plan?.game_files || []).filter((f) => !f.placed).length, roms: romsOf(folder, m).map((p) => path.basename(p)),
-      ...(TARGETS[m.target]?.kind === "console" ? { onConsole: true, consoleLabel: TARGETS[m.target].label } : {}),
+      ...(TARGETS[m.target]?.kind === "console" ? { onConsole: true, consoleLabel: TARGETS[m.target].label, sdCard: !!CONSOLES[m.target]?.sdLayout } : {}),
       ...(onDevice ? { onDevice: true, device: m.device || null, packageId: m.package_id || null, deviceReady: !!m.device && ready.has(m.device.serial) } : {}) });
   }
   const sorted = out.sort((a, b) => (b.lastPlayed || b.setUpAt || "").localeCompare(a.lastPlayed || a.setUpAt || ""));
+  try { (await import("./milestones.js")).keepStamps(sorted); } catch {} // Console Collection Stamps, kept in settings
   try { updateQuickPlay(sorted, { playGame, createWindow }); } catch {} // the Dock / taskbar menu of recent games
   return sorted;
 }
@@ -78,6 +84,19 @@ export async function playFromShortcut(win, { folder, key }) {
 }
 // Games started from here that haven't closed yet (Auto Update never touches one while it runs).
 export const runningGames = new Set();
+// Running games -> the time their play is counted up to. Quitting Decomp Buddy with a game still open banks
+// the minutes so far (the game's own exit is never heard once the app is gone).
+export const playSessions = new Map();
+export function bankPlay(folder, now = Date.now()) {
+  const from = playSessions.get(folder); if (from == null) return 0;
+  playSessions.set(folder, now);
+  const m = upgradeManifest(JSON.parse(fs.readFileSync(path.join(folder, "decomp-buddy.json"), "utf8")));
+  const byDay = addPlay(m.playByDay, from, now);
+  const added = Object.values(addPlay({}, from, now)).reduce((a, b) => a + b, 0);
+  if (added > 0) stampManifest(folder, { playMinutes: (m.playMinutes || 0) + added, playByDay: byDay });
+  return Math.max(0, added);
+}
+app.on("before-quit", () => { for (const f of playSessions.keys()) try { bankPlay(f); } catch {} });
 export function playGame(sender, folder) {
   const e = { sender };
   const m = upgradeManifest(JSON.parse(fs.readFileSync(path.join(folder, "decomp-buddy.json"), "utf8")));
@@ -97,22 +116,30 @@ export function playGame(sender, folder) {
     if (!r) throw new Error("This is the Windows version. To play it here, install Proton from Steam (Library → search \"Proton\" → Install) or Wine, then try again.");
     spec = compatLaunchSpec(r, exe, { args, prefix: prefixFor(prefixesDir(), folder), steamRoot: steamDir(), umu: r.kind === "proton" ? umuPath() : null }); via = r.label;
   } else spec = launchSpec(exe, { args, wait: sync || process.platform === "darwin" }); // Mac: wait for the app to quit, so play time counts
+  // Play Without Internet (src/sandbox.js): the start is wrapped so the game can't reach the internet. On Windows a
+  // firewall rule does it instead, set when the switch was turned on.
+  if (m.offline && process.platform !== "win32") { const t = offlineTool(); spec = offlineSpec(spec, { tool: t.tool, exe }); if (!spec) throw new Error(`Play Without Internet is on, but it can't work here: ${t.why || "the game's program wasn't found inside the app."} Turn it off in More to play.`); via = via ? `${via}, no internet` : "no internet"; }
   const { cmd, argv, opts } = spec;
   // Test harness (scripts/smoke.sh): never start a real program on the machine running the tests.
   if (process.env.DECOMP_NO_LAUNCH) { logTo(e.sender, `(test run: would start ${cmd} ${argv.join(" ")})`); return { exe, dryRun: true, cmd, argv }; }
+  // Windows: the faster graphics chip on laptops that have two (skipped quietly if Windows says no). The reg calls
+  // are synchronous, so the setting is in place before the game starts.
+  if (process.platform === "win32" && !viaWine && /\.exe$/i.test(exe)) preferFastGpu(exe, (c, a) => execFileSync(c, a, { windowsHide: true, stdio: "ignore" })).then((set) => set && logTo(e.sender, "Windows will run this game on the faster graphics chip.")).catch(() => {});
   logTo(e.sender, `--- Play${via ? ` (${via})` : ""}: ${exe}${args.length ? ` ${args.join(" ")}` : ""}`);
-  // What the game prints goes to a log beside it, so a game that won't start can say why.
+  // What the game prints goes to a log beside it, so a game that won't start can say why. The last five are kept.
   const logPath = path.join(folder, "decomp-buddy-launch.log");
   let out = "ignore";
-  try { out = fs.openSync(logPath, "w"); fs.writeSync(out, `Decomp Buddy started ${cmd} ${argv.join(" ")}\n${new Date().toISOString()}\n\n`); } catch {}
+  try { shiftLaunchLogs(logPath); out = fs.openSync(logPath, "w"); fs.writeSync(out, `Decomp Buddy started ${cmd} ${argv.join(" ")}\n${new Date().toISOString()}\n\n`); } catch {}
   const child = spawn(cmd, argv, { ...opts, detached: true, stdio: ["ignore", out, out] });
   if (typeof out === "number") fs.closeSync(out);
   const startedAt = Date.now();
   runningGames.add(folder); child.on("exit", () => runningGames.delete(folder));
-  // Play time: whole minutes per session, added up in the game's manifest (kept across updates).
+  playSessions.set(folder, startedAt);
+  // Play time: whole minutes, added up in the game's manifest per day (kept across updates).
   child.on("exit", () => {
+    try { bankPlay(folder); } catch {}
+    playSessions.delete(folder);
     const mins = Math.round((Date.now() - startedAt) / 60000); if (mins < 1) return;
-    try { const mm = upgradeManifest(JSON.parse(fs.readFileSync(path.join(folder, "decomp-buddy.json"), "utf8"))); stampManifest(folder, { playMinutes: (mm.playMinutes || 0) + mins }); } catch {}
     // A real session just ended: the app can ask how it ran (two minutes or more, so a quick look doesn't count).
     if (mins >= 2 && !e.sender.isDestroyed()) e.sender.send("game:played", { folder, minutes: mins });
   });
@@ -123,8 +150,9 @@ export function playGame(sender, folder) {
     logTo(e.sender, `${path.basename(exe)} closed right away (${signal || `exit code ${code}`}). Its output is in ${logPath}.`);
     if (!e.sender.isDestroyed()) e.sender.send("game:failed", { folder, title: m.displayName || m.plan?.game_title || m.folder, code, signal, tail, logPath });
   });
-  if (sync) child.on("exit", () => { import("./game.js").then((g) => g.pushSaves(folder, { reason: "after-play", log: (x) => logTo(e.sender, x) })).catch((err) => logTo(e.sender, `Save sync skipped: ${err.message}`)); });
-  else child.unref();
+  // Then: learn where it saves if that isn't known, and sync them (or ask once whether to).
+  child.on("exit", () => { import("./game.js").then((g) => g.afterPlay(folder, e.sender, startedAt)).catch((err) => logTo(e.sender, `Save sync skipped: ${err.message}`)); });
+  if (!sync) child.unref();
   stampManifest(folder, { lastPlayed: new Date().toISOString() });
   listLibrary().catch(() => {}); // moves it to the top of Quick Play
   return { exe };
@@ -185,7 +213,7 @@ async function gameDetailLive(owner, repo, host, key) {
   return out;
 }
 ipcMain.handle("vault:add", async (e) => {
-  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: "Choose a BIOS / system file", properties: ["openFile"] });
+  const r = await showOpen(e, { title: "Choose a BIOS / system file", properties: ["openFile"] });
   if (r.canceled) return null;
   return addToVault(vaultDir(), r.filePaths[0]);
 });

@@ -44,8 +44,11 @@ export function portableTwin(name, assets, target) {
 // collection: the repo ships several games, one release each - a newer release without this game's file is another game.
 export function nextStep(build, releases, { owner, knownUploaders = [], collection = false, target = null } = {}) {
   const all = releases || [], at = all.findIndex((r) => r.tag === build.release_tag);
-  // Only releases newer than the one installed now (GitHub lists newest first), stable, with files.
-  const newer = (at < 0 ? all : all.slice(0, at)).filter((r) => !r.prerelease && !r.draft && (r.assets || []).length);
+  // Only releases newer than the one installed now (GitHub lists newest first), stable, with files. A project that only
+  // ever publishes pre-releases (betas, alphas) would otherwise stay on its first one forever (Savage Wind, 30 Nov 2026):
+  // once the installed build is a pre-release, newer numbered pre-releases count too - never a rolling "nightly" tag.
+  const onPre = at >= 0 && !!all[at].prerelease, ROLLING = /^(nightly|latest|continuous|rolling|dev|canary|tip|edge)([-_.].*)?$/i;
+  const newer = (at < 0 ? all : all.slice(0, at)).filter((r) => !r.draft && (r.assets || []).length && (!r.prerelease || (onPre && !ROLLING.test(r.tag))));
   // The newest of those with this build's file: a collection that ships one game per release only moves when this game's file does.
   let newest = null, asset = null;
   for (const r of newer) { asset = matchAsset(build.release_asset, build.release_tag, r.assets); if (asset) { newest = r; break; } }

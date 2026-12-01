@@ -128,7 +128,9 @@ export async function setupBatch(items, { outDir = defaultOutDir(), mode = "move
       const glog = (m) => log(`${tag}${m}`);
       try {
         if (ctrl?.cancelled) throw new Error("Cancelled.");
-        results[i] = { url: item.url, ok: true, manifest: await setupGame({ plan: item.plan, ctx: item.ctx, outDir, picks: item.picks, verifications: item.verifications, artworkPath: item.artworkPath, target: item.target || "windows", mode: shared(item) ? "copy" : mode, log: glog, keep, ctrl }) };
+        const options = { outDir, mode: shared(item) ? "copy" : mode, log: glog, keep, ctrl };
+        const manifest = await setupGame({ ...item, ...options, target: item.target || "windows" });
+        results[i] = { url: item.url, ok: true, manifest };
       } catch (err) {
         glog(`✗ ${item.url}: ${err.message}`);
         results[i] = { url: item.url, ok: false, error: err.message };

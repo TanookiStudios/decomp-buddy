@@ -9,6 +9,9 @@ import { parseRepoUrl } from "../src/github.js";
 import { sweepMacJunk } from "../src/junk.js";
 import { extractZip, gameFolderName, setupGame, placeFile, cueCompanions, aboutText } from "../src/setup.js";
 import { readManifests, renderInstallHtml } from "../src/installhtml.js";
+import { findExecutable } from "../src/gametools.js";
+import { execFileSync } from "node:child_process";
+import sevenZip from "7zip-bin";
 import { Plan } from "../src/plan.js";
 import { setupBatch, analyzeOne } from "../src/run.js";
 
@@ -72,6 +75,47 @@ test("plan schema accepts the shape we execute", () => {
   assert.ok(Plan.safeParse(fakePlan).success);
   assert.equal(gameFolderName(fakePlan), "Skate 3 - Xbox 360");
   assert.equal(gameFolderName({ game_title: "Mario: Kart?", console: "N64/" }), "Mario Kart - N64");
+});
+
+test("extensionless Mac releases install by content and preserve the previous executable on update", async (t) => {
+  const out = tmp();
+  t.after(() => fs.rmSync(out, { recursive: true, force: true }));
+  const name = "six-golden-coins-macos-arm64";
+  const install = (bytes, tag = "v1") => {
+    const plan = structuredClone(fakePlan);
+    plan.build.release_asset = name;
+    const ctx = { fullName: "x/y", url: "u", releases: [{ tag, url: "u", assets: [{ name, url: `data:application/octet-stream;base64,${bytes.toString("base64")}` }] }] };
+    return setupGame({ plan, ctx, outDir: out, target: "macos-arm64" });
+  };
+  const binary = Buffer.alloc(16384);
+  binary.writeUInt32LE(0xfeedfacf);
+  binary.writeUInt32LE(0x0100000c, 4);
+  binary.writeUInt32LE(2, 12);
+  const first = await install(binary);
+  const dir = path.join(out, first.folder);
+  assert.equal(first.status, "ready");
+  assert.deepEqual(first.release.files, [name]);
+  assert.equal(first.plan.build.executable, name);
+  if (process.platform !== "win32") assert.equal(findExecutable(dir, name, "darwin"), path.join(dir, name));
+  const second = Buffer.from(binary);
+  second[100] = 2;
+  await install(second, "v2");
+  assert.deepEqual(fs.readFileSync(path.join(dir, "Versions", "v1", name)), binary);
+  assert.deepEqual(fs.readFileSync(path.join(dir, name)), second);
+  binary.writeUInt32LE(0x01000007, 4);
+  assert.equal((await install(binary)).status, "needs_attention");
+  assert.equal((await install(Buffer.from("Unknown format"))).status, "needs_attention");
+
+  const payload = "game-data";
+  fs.writeFileSync(path.join(out, payload), "contents");
+  for (const type of ["zip", "7z"]) {
+    const archive = path.join(out, `release.${type}`);
+    execFileSync(sevenZip.path7za, ["a", `-t${type}`, archive, payload], { cwd: out });
+    const m = await install(fs.readFileSync(archive));
+    assert.equal(m.status, "ready");
+    assert.deepEqual(m.release.files, [payload]);
+    assert.equal(fs.readFileSync(path.join(dir, payload), "utf8"), "contents");
+  }
 });
 
 test("setup lays out the folder and install.html lists it", async () => {

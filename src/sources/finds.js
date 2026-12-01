@@ -2,7 +2,7 @@
 // lists yet. Published on tanookistudios.com; a copy is bundled with each release as
 // the offline fallback. Every user also keeps a local list of their own added games.
 //
-// finds.json: { "updatedAt": iso, "games": [{ "repo": "owner/name", "title", "console", "platforms": [], "iconUrl", "notes", "addedAt" }] }
+// finds.json: { "updatedAt": iso, "games": [{ "repo": "owner/name", "title", "console", "platforms": [], "iconUrl", "notes", "addedAt", "playUrl" (a browser port: where it plays) }] }
 
 import fs from "node:fs";
 import path from "node:path";
@@ -27,7 +27,7 @@ export function findsToGames(picks, sourceId = SOURCE.id) {
       title: p.title || repo.replace(/[-_]+/g, " "), project: repo, console: p.console || "Unknown",
       platforms: Array.isArray(p.platforms) ? p.platforms : [], repoUrl: `https://github.com/${key}`, repoHost: "github", owner, repo,
       version: p.version || null, releaseUrl: p.version ? `https://github.com/${key}/releases/tag/${p.version}` : `https://github.com/${key}/releases`, status: p.status || "unknown", updatedAt: p.updatedAt || p.addedAt || "",
-      iconUrl: p.iconUrl || "", website: p.website || "", aiAssisted: false, description: p.notes || "", region: p.region || "", addedAt: p.addedAt || "",
+      iconUrl: p.iconUrl || "", website: p.website || "", ...(/^https:\/\//i.test(p.playUrl || "") ? { playUrl: p.playUrl } : {}), aiAssisted: false, description: p.notes || "", region: p.region || "", addedAt: p.addedAt || "",
     };
   }).filter(Boolean);
 }
@@ -38,7 +38,19 @@ const CONSOLE_HINTS = [
   [/game ?boy ?advance|\bgba\b/i, "Game Boy Advance"], [/game ?boy ?color|\bgbc\b/i, "Game Boy Color"], [/game ?boy|\bgb\b/i, "Game Boy"], [/nintendo ?ds|\bnds\b/i, "Nintendo DS"],
   [/\bsnes\b|super nintendo/i, "SNES"], [/\bnes\b|famicom/i, "NES"], [/dreamcast/i, "Dreamcast"], [/mega ?drive|genesis/i, "Mega Drive"], [/\bxbox\b/i, "Xbox"],
 ];
-const PLATFORM_OF_ASSET = [[/win(dows|64|32)?[-_.]|\.exe$|\.msi$|-win\b|^(?!.*(linux|mac|osx|darwin|android|\.apk)).*[-_.]pc[-_.]/i, "Windows"], [/mac(os)?|darwin|\.dmg$|\.pkg$/i, "macOS"], [/linux|\.appimage$|\.deb$|\.tar\.zst$/i, "Linux"], [/^(?!.*(quest|oculus|openxr|(^|[^a-z])vr([^a-z]|$))).*(android.*|\.apk)$/i, "Android"], [/^(?=.*(quest|oculus|openxr|(^|[^a-z])vr([^a-z]|$))).*\.apk$/i, "Meta Quest"]]; // a Quest .apk isn't a phone app
+// Which computer a release file is for, by its name (also shown on decompbuddy.com/developers/naming, which imports this).
+// A Linux file naming aarch64/arm64 is the ARM Linux build, not the PC one.
+const LINUX_FILE = String.raw`(linux|\.appimage$|\.deb$|\.tar\.zst$)`, ARM = String.raw`(aarch64|arm64)`;
+export const PLATFORM_OF_ASSET = [[/(?<!dar)win(dows|64|32)?[-_.]|\.exe$|\.msi$|-win\b|^(?!.*(linux|mac|osx|darwin|android|\.apk)).*[-_.]pc[-_.]/i, "Windows"], [/mac(os)?|darwin|\.dmg$|\.pkg$/i, "macOS"],
+  [new RegExp(`^(?!.*${ARM}).*${LINUX_FILE}`, "i"), "Linux"], [new RegExp(`^(?=.*${ARM}).*${LINUX_FILE}`, "i"), "Linux (ARM)"],
+  [/^(?!.*(quest|oculus|openxr|pico|(^|[^a-z])vr([^a-z]|$))).*(android.*|\.apk)$/i, "Android"], [/^(?!.*pico)(?=.*(quest|oculus|openxr|(^|[^a-z])vr([^a-z]|$))).*\.apk$/i, "Meta Quest"],
+  [/^(?=.*pico).*\.apk$/i, "Pico"]]; // a Quest or Pico .apk isn't a phone app
+// The platforms one release file name stands for: a console-only file type settles it; otherwise the patterns above.
+export function platformsOfAsset(name) {
+  const c = consoleOfAsset(name);
+  if (c) return [CONSOLES[c].platform]; // a console-only file type isn't also a Mac .pkg or a Windows build
+  return PLATFORM_OF_ASSET.filter(([re, p]) => re.test(name) && !(p === "macOS" && /(^|[^a-z0-9])(ps[345]|psvr)([^a-z0-9]|$)/i.test(name))).map(([, p]) => p);
+}
 
 // One repo's facts, from either API: meta = { full_name, description, homepage, pushed_at, topics,
 // stargazers_count, fork }, live = non-draft releases newest first, each { tag_name, prerelease, published_at, assets: [{ name }] }.
@@ -49,9 +61,8 @@ function infoFrom(key, meta, releases) {
   const platforms = new Set();
   const named = new Set(); // consoles only named in file names: a hint the sorter checks against the README
   for (const r of live) for (const a of r.assets || []) {
-    const c = consoleOfAsset(a.name);
-    if (c) { platforms.add(CONSOLES[c].platform); continue; } // a console-only file type isn't also a Mac .pkg or a Windows build
-    for (const [re, p] of PLATFORM_OF_ASSET) if (re.test(a.name) && !(p === "macOS" && /(^|[^a-z0-9])ps[34]([^a-z0-9]|$)/i.test(a.name))) platforms.add(p);
+    const ps = platformsOfAsset(a.name); for (const p of ps) platforms.add(p);
+    if (consoleOfAsset(a.name)) continue;
     const n = consoleNamedIn(a.name); if (n) named.add(CONSOLES[n].platform);
   }
   const text = `${meta.name || ""} ${meta.description || ""} ${(meta.topics || []).join(" ")}`;

@@ -40,3 +40,18 @@ export function canonGame(raw) {
   const swap = (s) => (typeof s === "string" ? s.replace(new RegExp(`(github\\.com/|github:|raw\\.githubusercontent\\.com/)${g.owner}/`, "ig"), `$1${owner}/`) : s);
   return { ...g, owner, id: swap(g.id), repoUrl: swap(g.repoUrl), releaseUrl: swap(g.releaseUrl), iconUrl: swap(g.iconUrl) };
 }
+// What people type for a console in a search box ("n64", "ps2", "gba"). Whole search words only (src/searchquery.js),
+// so a title word never turns into a console: no "mac", "arcade" or "saturn" here on purpose.
+export const CONSOLE_NICKNAMES = {
+  n64: "Nintendo 64", "nintendo 64": "Nintendo 64", ps1: "PlayStation", psx: "PlayStation", psone: "PlayStation", playstation: "PlayStation", "playstation 1": "PlayStation",
+  ps2: "PlayStation 2", "playstation 2": "PlayStation 2", ps3: "PlayStation 3", "playstation 3": "PlayStation 3", ps4: "PlayStation 4", "playstation 4": "PlayStation 4",
+  psp: "PlayStation Portable", "playstation portable": "PlayStation Portable", xbox: "Xbox", x360: "Xbox 360", "xbox 360": "Xbox 360",
+  gc: "GameCube", gcn: "GameCube", ngc: "GameCube", gamecube: "GameCube", wii: "Wii", wiiu: "Wii U", "wii u": "Wii U",
+  switch: "Nintendo Switch", "nintendo switch": "Nintendo Switch", "switch 2": "Nintendo Switch 2", "nintendo switch 2": "Nintendo Switch 2",
+  nes: "NES", famicom: "NES", snes: "SNES", sfc: "SNES", "super famicom": "SNES", "super nintendo": "SNES",
+  gb: "Game Boy", "game boy": "Game Boy", gameboy: "Game Boy", gbc: "Game Boy Color", "game boy color": "Game Boy Color", gba: "Game Boy Advance", "game boy advance": "Game Boy Advance",
+  nds: "Nintendo DS", "nintendo ds": "Nintendo DS", "3ds": "Nintendo 3DS", "nintendo 3ds": "Nintendo 3DS", n3ds: "Nintendo 3DS",
+  genesis: "Mega Drive", "mega drive": "Mega Drive", megadrive: "Mega Drive", "sega cd": "Sega CD", "mega cd": "Sega CD", "master system": "Master System", sms: "Master System",
+  dreamcast: "Dreamcast", dc: "Dreamcast", "sega saturn": "Saturn", "game gear": "Game Gear", tg16: "PC Engine", turbografx: "PC Engine", "pc engine": "PC Engine",
+  dos: "IBM PC (MS-DOS)", "ms dos": "IBM PC (MS-DOS)", msdos: "IBM PC (MS-DOS)", amiga: "Amiga", c64: "Commodore 64", "commodore 64": "Commodore 64", "neo geo": "Neo Geo", neogeo: "Neo Geo",
+};

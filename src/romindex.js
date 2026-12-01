@@ -36,6 +36,7 @@ export async function scanLibrary(folders, indexFile, { onProgress = () => {}, s
   for (const p of files) {
     if (state.cancelled) break;
     i++;
+    if (i % 200 === 0) await new Promise((r) => setImmediate(r)); // a big unchanged library mustn't freeze the app while it's checked
     let st; try { st = fs.statSync(p); } catch { continue; }
     const old = idx.files[p];
     if (old && old.size === st.size && old.mtimeMs === st.mtimeMs) { keep[p] = old; continue; }
@@ -46,8 +47,10 @@ export async function scanLibrary(folders, indexFile, { onProgress = () => {}, s
     if (fresh % 20 === 0) writeIndex(indexFile, { ...idx, files: { ...idx.files, ...keep } });
     onProgress({ done: i, total: files.length, file: path.basename(p) });
   }
-  // A cancelled scan keeps what it had for the files it didn't reach.
-  const files2 = state.cancelled ? { ...idx.files, ...keep } : keep;
+  // A cancelled scan keeps what it had for the files it didn't reach; so does a folder that isn't there right now (an
+  // unplugged drive at the scan on start), so plugging it back in doesn't mean fingerprinting all of it again.
+  const away = folders.filter((f) => f && !fs.existsSync(f)).map((f) => path.resolve(f) + path.sep);
+  const files2 = state.cancelled ? { ...idx.files, ...keep } : { ...Object.fromEntries(Object.entries(idx.files).filter(([p]) => away.some((f) => p.startsWith(f)))), ...keep };
   const out = { folders, scannedAt: new Date().toISOString(), files: files2 };
   writeIndex(indexFile, out);
   return { total: Object.keys(files2).length, hashed: fresh, bytes, cancelled: !!state.cancelled };
@@ -79,21 +82,37 @@ export function findInLibrary(idx, gameFile, entries = liveEntries(idx)) {
   return null;
 }
 
-// Game File Finder: every published game whose own game files (BIOS and add-ons aside) are all in the library,
-// for one target. ids are the catalog's card ids (collections get "#<game slug>"), so Browse can filter on them.
-export function playableFromLibrary(published, idx, target) {
-  const entries = liveEntries(idx), out = [];
-  if (!entries.length) return out;
+// Every published game for one target that needs some of your own game files (BIOS and add-ons aside), with what the
+// library found for each (null = not found). ids are the catalog's card ids (collections get "#<game slug>").
+function* libraryMatches(published, idx, target) {
+  const entries = liveEntries(idx);
+  if (!entries.length) return;
   for (const [key, e] of Object.entries(published?.plans || {})) {
     const t = e.targets?.[target] || (PLAN_FALLBACK[target] ? e.targets?.[PLAN_FALLBACK[target]] : null);
     const games = t?.games || [];
     for (const g of games) {
       const need = (g.game_files || []).filter((f) => (f.kind || "game") === "game");
       if (!need.length) continue;                      // needs none of your files: nothing for the library to unlock
-      const found = need.map((f) => findInLibrary(idx, f, entries));
-      if (!found.every(Boolean)) continue;
-      out.push({ id: games.length > 1 ? `${key}#${slug(g.game_title)}` : key, title: g.game_title, files: need.map((f, i) => ({ label: f.label, file: path.basename(found[i].path), why: found[i].why })) });
+      yield { id: games.length > 1 ? `${key}#${slug(g.game_title)}` : key, title: g.game_title, need, found: need.map((f) => findInLibrary(idx, f, entries)) };
     }
+  }
+}
+const matched = (m) => m.need.map((f, i) => m.found[i] && { label: f.label, file: path.basename(m.found[i].path), why: m.found[i].why }).filter(Boolean);
+
+// Game File Finder: every published game whose own game files are all in the library, for one target.
+export function playableFromLibrary(published, idx, target) {
+  const out = [];
+  for (const m of libraryMatches(published, idx, target)) if (m.found.every(Boolean)) out.push({ id: m.id, title: m.title, files: matched(m) });
+  return out;
+}
+
+// Almost Ready: games that need several of your files and the library has some of them but not all.
+// missing: the plan's own labels for what's still needed.
+export function almostFromLibrary(published, idx, target) {
+  const out = [];
+  for (const m of libraryMatches(published, idx, target)) {
+    const n = m.found.filter(Boolean).length;
+    if (n && n < m.need.length) out.push({ id: m.id, title: m.title, files: matched(m), missing: m.need.filter((_, i) => !m.found[i]).map((f) => f.label || "A game file") });
   }
   return out;
 }

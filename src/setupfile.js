@@ -3,8 +3,8 @@
 
 export const KIND = "decomp-buddy-setup";
 // deviceId, syncDir and voterId belong to this computer: a copy on another one would confuse save sync.
-// So do the kiosk PIN hash and the look (its picture and music are files kept on this computer).
-const SECRET = new Set(["providers", "github", "window", "lastVersion", "discovered", "deviceId", "syncDir", "voterId", "myReports", "shortcutKey", "statsSentAt", "kiosk", "look"]);
+// So do the kiosk PIN hash, the handheld this is (ROG Ally Mode) and the look (its picture and music are files kept on this computer).
+const SECRET = new Set(["providers", "github", "window", "lastVersion", "discovered", "deviceId", "syncDir", "voterId", "myReports", "monthVotes", "shortcutKey", "statsSentAt", "kiosk", "look", "handheld"]);
 
 export function buildExport(settings, { version, library = [], vault = [] } = {}) {
   const s = Object.fromEntries(Object.entries(settings).filter(([k]) => !SECRET.has(k)));
@@ -28,7 +28,7 @@ export function mergeImport(current, file) {
   mergeList("localFinds", (x) => String(x.repo).toLowerCase());
   mergeList("pendingSharedSources", (x) => `${x.type}:${String(x.value).toLowerCase()}`);
   mergeList("libraryFolders", (x) => x);
-  for (const name of ["wishlist", "discoverDismissed", "deadRepos", "mine"]) {
+  for (const name of ["wishlist", "discoverDismissed", "deadRepos", "mine", "stamps"]) {
     const before = Object.keys(out[name] || {}).length;
     out[name] = { ...(inc[name] || {}), ...(out[name] || {}) };
     const n = Object.keys(out[name]).length - before; if (n) added[name] = n;

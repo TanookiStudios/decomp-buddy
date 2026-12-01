@@ -22,3 +22,10 @@ test("import merges: lists gain what's missing, nothing here is overwritten", ()
   assert.deepEqual(r.added, { localFinds: 1, wishlist: 1 });
   assert.throws(() => mergeImport(mine, { kind: "other" }), /isn't a Decomp Buddy setup file/);
 });
+
+test("Console Collection Stamps travel with the setup file and merge; a stamp already here keeps its date", () => {
+  const file = buildExport({ stamps: { "Nintendo 64": "2026-01-02", Dreamcast: "2025-05-05" } }, { version: "0.35.0" });
+  const r = mergeImport({ stamps: { "Nintendo 64": "2025-12-01" } }, file);
+  assert.deepEqual(r.settings.stamps, { "Nintendo 64": "2025-12-01", Dreamcast: "2025-05-05" });
+  assert.equal(r.added.stamps, 1);
+});

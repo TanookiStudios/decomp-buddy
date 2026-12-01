@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveProvider } from "../providers.js";
+import { rotateLog } from "../logs.js";
 import { TARGETS, targetIsHost, defaultInstallDir, defaultTransferDir } from "../targets.js";
 
 export const here = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -15,7 +16,9 @@ export const romKeepDir = (s) => s.romKeepDir || path.join(app.getPath("document
 export const settingsFile = () => path.join(app.getPath("userData"), "settings.json");
 export const logFile = () => path.join(app.getPath("userData"), "decomp-buddy.log");
 // Every line shown in the app also lands in a file, so "what happened?" has an answer later.
+let logWrites = 0;
 export function logTo(sender, m) {
+  if (logWrites++ % 500 === 0) try { rotateLog(logFile()); } catch {} // checked now and then: the log stays under about 5 MB
   try { fs.appendFileSync(logFile(), `${new Date().toISOString()} ${m}\n`); } catch {}
   safeSend(sender, "log", m);
 }
@@ -42,9 +45,11 @@ export function activeProvider(s) {
 // Which folder a target lands in: games for this machine (or a phone/headset plugged into it) -> install folder; others -> transfer folder.
 // Console games wait in their own folder inside the Install Folder, ready to copy to a USB stick or SD card.
 export const consoleDir = (s) => path.join(s.installDir || defaultInstallDir(), "Console Games");
-export function outDirFor(s, target) {
+// pick: the game folder chosen at set-up (Where Should This Go?), already checked; it only applies to games for this computer.
+export function outDirFor(s, target, pick = null) {
   const id = TARGETS[target] ? target : "windows";
   if (TARGETS[id].kind === "console") return consoleDir(s);
+  if (pick && (targetIsHost(id) || TARGETS[id].kind === "device")) return pick;
   return targetIsHost(id) || TARGETS[id].kind === "device" ? (s.installDir || defaultInstallDir()) : (s.transferDir || s.outDir || defaultTransferDir());
 }
 // On Maddie's Mac the site repo is right there; everyone else fills the path in by hand.

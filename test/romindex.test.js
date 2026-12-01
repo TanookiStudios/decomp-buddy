@@ -26,3 +26,17 @@ test("scanLibrary: indexes rom-like files, rescans only what changed, drops what
   assert.equal(findInLibrary(idx, { label: "Majora's Mask ROM" }), null); // no confident evidence, no auto-fill
   assert.equal(findInLibrary(idx, { kind: "bios", expected_filename: "game.z64" }), null);
 });
+
+test("scanLibrary: a folder that isn't there right now (unplugged drive) keeps its files in the index", async () => {
+  const usb = fs.mkdtempSync(path.join(os.tmpdir(), "usb-")), home = fs.mkdtempSync(path.join(os.tmpdir(), "home-"));
+  const idxFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "idx-")), "romindex.json");
+  fs.writeFileSync(path.join(usb, "a.z64"), "a"); fs.writeFileSync(path.join(home, "b.z64"), "b"); fs.writeFileSync(path.join(home, "c.z64"), "c");
+  const hash = async () => ({ sha1: "x", md5: "x", crc32: "x" });
+  assert.equal((await scanLibrary([usb, home], idxFile, { hash })).total, 3);
+  const parked = `${usb}-parked`; fs.renameSync(usb, parked);          // the drive is unplugged
+  fs.rmSync(path.join(home, "c.z64"));                                 // a file really deleted from a folder that is there
+  const r = await scanLibrary([usb, home], idxFile, { hash });
+  assert.deepEqual(Object.keys(readIndex(idxFile).files).map((p) => path.basename(p)).sort(), ["a.z64", "b.z64"]);
+  assert.equal(r.total, 2);
+  fs.renameSync(parked, usb);
+});

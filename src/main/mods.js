@@ -1,19 +1,20 @@
 // Moved out of main.js unchanged (2026-09-23): mods IPC handlers.
-import { BrowserWindow, ipcMain, dialog } from "electron";
+import { ipcMain } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { listMods, addModFile, downloadPack, setModEnabled, packLinks, applyOrder, findConflicts, modsDir, baseName, resyncEnabled } from "../mods.js";
-import { searchGames, listMods as gbList, modFiles, KNOWN_GAMES, hideAdult } from "../gamebanana.js";
+import { listMods, addModFile, downloadPack, setModEnabled, packLinks, applyOrder, findConflicts, modsDir, baseName, resyncEnabled, curatedPacks, TEXTUREPACKS_URL } from "../mods.js";
+import { searchGames, listMods as gbList, modFiles, KNOWN_GAMES, hideAdult, textureCategory } from "../gamebanana.js";
 import { COMMUNITIES, fetchPackages, searchPackages, withDependencies, newerVersion } from "../thunderstore.js";
 import { upgradeManifest, readManifests } from "../installhtml.js";
 import { logTo, state, loadSettings, saveSettings, diskCache, libraryDirs } from "./core.js";
+import { showOpen } from "./picker.js";
 
 // ---------- Mods ----------
 const manifestOf = (folder) => upgradeManifest(JSON.parse(fs.readFileSync(path.join(folder, "decomp-buddy.json"), "utf8")));
 ipcMain.handle("mods:list", (_e, { folder }) => { const m = manifestOf(folder); const cg = state.catalogGames.find((g) => g.owner && `${g.owner}/${g.repo}`.toLowerCase() === String(m.repo).toLowerCase()); return { mods: m.plan.mods, texturesUrl: cg?.texturesUrl || "", community: COMMUNITIES[String(m.repo).toLowerCase()] || null, items: listMods(folder, m.plan.mods) }; });
 ipcMain.handle("mods:add", async (e, { folder }) => {
-  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: "Choose a mod or texture pack", properties: ["openFile", "multiSelections"] });
+  const r = await showOpen(e, { title: "Choose a mod or texture pack", properties: ["openFile", "multiSelections"] });
   if (r.canceled) return [];
   return r.filePaths.map((f) => addModFile(folder, f));
 });
@@ -52,11 +53,20 @@ ipcMain.handle("gb:game", async (_e, { repo, title }) => {
 });
 ipcMain.handle("gb:search", (_e, { q }) => cached(`search-${q}`, 86400e3, () => searchGames(q)));
 ipcMain.handle("gb:setGame", (_e, { repo, id }) => { const s = loadSettings(); s.gbGames = { ...(s.gbGames || {}), [String(repo).toLowerCase()]: id === null ? null : Number(id) }; saveSettings(s); return true; });
-ipcMain.handle("gb:mods", async (_e, { gameId, page = 1, sort = "popular" }) => {
-  const r = await cached(`mods2-${gameId}-${sort}-${page}`, 3600e3, () => gbList(gameId, { page, sort })); // mods2: entries carry the adult flag
+ipcMain.handle("gb:mods", async (_e, { gameId, page = 1, sort = "popular", textures = false }) => {
+  // Texture Packs tab: only the game's texture category (none on GameBanana: an empty list that says so).
+  const cat = textures ? await cached(`texcat-${gameId}`, 86400e3, () => textureCategory(gameId)) : null;
+  if (textures && !cat) return { total: 0, complete: true, count: 0, mods: [], hidden: 0, noTextures: true };
+  const r = await cached(`mods2-${gameId}-${cat?.id || ""}-${sort}-${page}`, 3600e3, () => gbList(gameId, { page, sort, category: cat?.id })); // mods2: entries carry the adult flag
   const mods = hideAdult(r.mods, !!loadSettings().showAdultMods);
   return { ...r, mods, hidden: r.mods.length - mods.length };
 });
+ipcMain.handle("tex:curated", async (_e, { repo }) => curatedPacks(await cached("texturepacks", 86400e3, async () => {
+  const res = await fetch(process.env.DECOMP_TEXTUREPACKS_URL || TEXTUREPACKS_URL, { headers: { "User-Agent": "decomp-buddy" }, signal: AbortSignal.timeout(15_000), cache: "no-store" });
+  if (res.status === 404) return {}; // not published yet: no picks
+  if (!res.ok) throw new Error(`tanookistudios.com answered ${res.status}`);
+  return res.json();
+}).catch(() => ({})), repo));
 ipcMain.handle("gb:mod", (_e, { modId }) => cached(`mod-${modId}`, 3600e3, () => modFiles(modId)));
 // Download one file of a mod into Decomp Buddy Mods, check GameBanana's MD5, and remember where it came from.
 export async function installGbFile(folder, modId, fileId, log) {

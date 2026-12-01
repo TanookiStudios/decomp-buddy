@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export const LANGS = ["en", "es", "pt-BR", "fr", "de", "ja"];
+export const LANGS = ["en", "es", "pt-BR", "fr", "de", "ja", "it", "pl", "ko", "zh-CN", "ru"];
 export const SECTIONS = ["New", "Better", "Fixed", "Removed"];
 
 const cmp = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };

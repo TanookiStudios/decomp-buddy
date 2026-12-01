@@ -1,4 +1,4 @@
-// Phones, handhelds and Meta Quest headsets over USB, through Google's adb (Android Platform-Tools).
+// Phones, handhelds and Meta Quest or Pico headsets over USB, through Google's adb (Android Platform-Tools).
 // Everything here takes a `run(args)` made by adbRunner(), so tests swap in a fake adb (test/fixtures/fake-adb.mjs).
 // Google's tools are downloaded only after the player agrees to Google's terms (src/main/devices.js),
 // from the same repository index Android Studio reads, and checked against the SHA-1 it publishes.
@@ -44,10 +44,10 @@ export function parseDevices(text) {
 }
 export const listDevices = async (run) => parseDevices(await run(["devices", "-l"], { timeout: 15_000 }));
 
-// Three getprop lines (manufacturer, model, ABI list) -> { kind: "quest" | "android", manufacturer, model, abis }.
+// Three getprop lines (manufacturer, model, ABI list) -> { kind: "quest" | "pico" | "android", manufacturer, model, abis }.
 export function classifyProps(text) {
   const [manufacturer = "", model = "", abilist = ""] = String(text).split(/\r?\n/).map((s) => s.trim());
-  const kind = /^(oculus|meta)\b/i.test(manufacturer) || /^quest/i.test(model) ? "quest" : "android";
+  const kind = /^(oculus|meta)\b/i.test(manufacturer) || /^quest/i.test(model) ? "quest" : /^pico\b/i.test(manufacturer) || /^pico/i.test(model) ? "pico" : "android";
   return { kind, manufacturer, model, abis: abilist.split(",").filter(Boolean) };
 }
 export const classify = async (run, serial) => classifyProps(await run(["-s", serial, "shell", "getprop ro.product.manufacturer; getprop ro.product.model; getprop ro.product.cpu.abilist"], { timeout: 15_000 }));

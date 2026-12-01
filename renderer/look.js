@@ -4,6 +4,50 @@
 
 const lookShown = { bgImage: null, music: null };
 // Black or white text on the accent, whichever reads better (WCAG relative luminance).
+// ---- Falling Snow (with the Snowy look): flakes drift down over the whole window on a canvas nothing can click
+// (pointer-events: none). About 30 frames a second, fewer flakes on a small window, paused while the window is hidden,
+// and never under reduced motion. White on the dark look, soft blue on the light one.
+let snowOn = false, snowRaf = 0, snowLast = 0, flakes = [];
+const snowFit = () => { const c = $("snowfall"), r = window.devicePixelRatio || 1; c.width = window.innerWidth * r; c.height = window.innerHeight * r; c.getContext("2d").setTransform(r, 0, 0, r, 0, 0); };
+window.addEventListener("resize", () => snowOn && snowFit());
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function snowfall(want) {
+  snowOn = !!want && !reducedMotion.matches;
+  const c = $("snowfall"); c.hidden = !snowOn;
+  cancelAnimationFrame(snowRaf); snowRaf = 0;
+  if (!snowOn) { flakes = []; return; }
+  snowFit();
+  const flake = (top) => ({ x: Math.random() * window.innerWidth, y: top ? -10 : Math.random() * window.innerHeight, r: 0.8 + Math.random() * 2.4, v: 18 + Math.random() * 42, sway: Math.random() * Math.PI * 2, a: 0.45 + Math.random() * 0.5 });
+  flakes = []; snowNew = flake;
+  const tick = (t) => {
+    if (!snowOn) return;
+    snowRaf = requestAnimationFrame(tick);
+    if (document.hidden || t - snowLast < 33) return;
+    const dt = Math.min(0.1, (t - (snowLast || t)) / 1000); snowLast = t;
+    snowDraw(dt);
+  };
+  snowRaf = requestAnimationFrame(tick);
+}
+let snowNew = null;
+// One frame: move every flake on by dt seconds and draw them.
+function snowDraw(dt) {
+  const c = $("snowfall"), r = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(window.innerWidth * r) || c.height !== Math.round(window.innerHeight * r)) snowFit(); // started hidden or tiny: fit now
+  // As many flakes as the window has room for (a window that started hidden had none to begin with).
+  const want = Math.min(140, Math.round((window.innerWidth * window.innerHeight) / 9000));
+  while (flakes.length < want) flakes.push(snowNew(false));
+  flakes.length = Math.min(flakes.length, want);
+  const ctx = c.getContext("2d"), dark = getComputedStyle(document.documentElement).colorScheme.includes("dark");
+  ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  for (const f of flakes) {
+    f.y += f.v * dt; f.sway += dt; f.x += Math.sin(f.sway) * 12 * dt;
+    if (f.y > window.innerHeight + 5) Object.assign(f, snowNew(true));
+    ctx.globalAlpha = f.a; ctx.fillStyle = dark ? "#ffffff" : "#7fa9cf";
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+  }
+}
+reducedMotion.addEventListener("change", () => snowfall(settings.look?.season === "snowy" && settings.look?.snow !== false));
+
 function accentFg(hex) {
   const lin = (c) => { c = parseInt(c, 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
   const [r, g, b] = [hex.slice(1, 3), hex.slice(3, 5), hex.slice(5, 7)].map(lin);
@@ -15,6 +59,7 @@ async function applyLook() {
   // buttons stay pink and only the main one changes (a player's report, 27 Nov 2026).
   const tint = l.accent && `#${[1, 3, 5].map((i) => Math.round(parseInt(l.accent.slice(i, i + 2), 16) * 0.4 + 255 * 0.6).toString(16).padStart(2, "0")).join("")}`;
   for (const [k, v] of [["--accent", l.accent], ["--accentfg", l.accent && accentFg(l.accent)], ["--pastel", tint], ["--pastelfg", tint && accentFg(tint)]]) v ? root.setProperty(k, v) : root.removeProperty(k);
+  for (const [k, v] of [["font", l.font], ["season", l.season]]) if (v) document.documentElement.dataset[k] = v; else delete document.documentElement.dataset[k];
   $("shelves").className = `shelf-wrap layout-${l.layout || "grid"}`; $("shelves").style.setProperty("--cardsize", `${l.cardSize || 150}px`);
   main.style.setProperty("--bgdim", `${Math.round((l.bgDim ?? 0.6) * 100)}%`);
   audio.volume = l.musicVolume ?? 0.5;
@@ -31,7 +76,10 @@ async function applyLook() {
     if (m) audio.src = URL.createObjectURL(new Blob([m.bytes], { type: m.type }));
   }
   lookMusic();
+  // Once per start: the startup jingle (if switched on, and only with the window showing) and the seasonal card.
+  if (!lookStarted) { lookStarted = true; if (l.startSound && !document.hidden) playJingle(); setTimeout(offerSeason, 4000); }
 }
+let lookStarted = false;
 // Plays only while switched on and the window is showing: never on first run (it starts off).
 function lookMusic() {
   const audio = $("lookMusic");
@@ -51,6 +99,7 @@ function lookControls(l) {
   $("musicVolume").value = Math.round((l.musicVolume ?? 0.5) * 100); $("musicVolumeVal").textContent = `${$("musicVolume").value}%`;
   $("lookLayout").value = l.layout || "grid";
   $("cardSize").value = l.cardSize || 150; $("cardSizeVal").textContent = `${$("cardSize").value} px`;
+  $("lookSeason").value = l.season || ""; $("lookSnowRow").hidden = l.season !== "snowy"; $("lookSnow").checked = l.snow !== false; snowfall(l.season === "snowy" && l.snow !== false); $("lookFont").checked = l.font === "dyslexic"; $("lookMascot").checked = l.mascot !== false; $("lookStartSound").checked = !!l.startSound;
 }
 
 const lookSay = (m, cls = "") => { $("lookState").textContent = m; $("lookState").className = `sub ${cls}`; };
@@ -76,6 +125,53 @@ $("musicVolume").onchange = () => setLook({ musicVolume: Number($("musicVolume")
 $("lookLayout").onchange = () => setLook({ layout: $("lookLayout").value });
 $("cardSize").oninput = () => { $("cardSizeVal").textContent = `${$("cardSize").value} px`; $("shelves").style.setProperty("--cardsize", `${$("cardSize").value}px`); };
 $("cardSize").onchange = () => setLook({ cardSize: Number($("cardSize").value) });
+$("lookSeason").onchange = () => setLook({ season: $("lookSeason").value });
+$("lookSnow").onchange = () => setLook({ snow: $("lookSnow").checked });
+$("lookFont").onchange = () => setLook({ font: $("lookFont").checked ? "dyslexic" : "" });
+$("lookMascot").onchange = () => setLook({ mascot: $("lookMascot").checked });
+$("lookStartSound").onchange = () => { setLook({ startSound: $("lookStartSound").checked }); if ($("lookStartSound").checked) playJingle(); }; // a taste of it
 $("lookReset").onclick = async () => { await setLook(null); lookSay("Back to the standard look.", "ok"); };
+// ---- Retro Startup Sound: four square-wave notes made by Web Audio on the spot (no audio file to license), about
+// two thirds of a second, at the Background Music volume. Schedules onto any audio context (the smoke renders it offline).
+function retroJingle(ctx, volume = 0.5) {
+  const out = ctx.createGain(); out.gain.value = 0.12 * volume; out.connect(ctx.destination);
+  const t0 = ctx.currentTime + 0.05;
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + i * 0.11, len = i === 3 ? 0.35 : 0.1;
+    o.type = "square"; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(out); o.start(t); o.stop(t + len + 0.02);
+  });
+  return t0 + 0.33 + 0.37; // when it's over
+}
+function playJingle() {
+  try { const ctx = new window.AudioContext(), end = retroJingle(ctx, settings.look?.musicVolume ?? 0.5); setTimeout(() => ctx.close(), (end + 0.3) * 1000); } catch {}
+}
+
+// ---- Mascot Moments: the mascot hops in (CSS only) when a set-up finishes; the 10-games note gets a hop too (app.js).
+// Off with the switch, and never under reduced motion.
+const mascotOn = () => settings.look?.mascot !== false && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+function mascotMoment() {
+  if (!mascotOn()) return false;
+  const img = document.createElement("img"); img.src = "mascot.png"; img.alt = ""; img.className = "mascotPop"; img.setAttribute("aria-hidden", "true");
+  const done = () => img.remove(); img.addEventListener("animationend", done); setTimeout(done, 2500);
+  document.body.append(img);
+  return true;
+}
+
+// ---- Seasonal looks: in season (October, and December to mid-January) a card offers it once. Never switched on by itself.
+const SEASON_CARD = {
+  spooky: ["Spooky Season Is Here", "Want Decomp Buddy in Halloween colors for October? You can switch back any time in Settings → Make It Yours → Season.", "Try Spooky"],
+  snowy: ["Snowy Season Is Here", "Want Decomp Buddy in winter colors for the holidays? You can switch back any time in Settings → Make It Yours → Season.", "Try Snowy"],
+};
+function offerSeason() {
+  const now = settings.season; if (!now || (settings.seasonAsked || []).includes(now.key) || settings.look?.season === now.id || !$("ranAsk").hidden) return;
+  const [title, body, yes] = SEASON_CARD[now.id];
+  $("seasonTitle").textContent = title; $("seasonBody").textContent = body; $("seasonYes").textContent = yes;
+  const answered = (on) => { $("seasonCard").hidden = true; settings.seasonAsked = [...(settings.seasonAsked || []), now.key]; window.buddy.setSettings({ seasonAsked: settings.seasonAsked }).then(() => on && setLook({ season: now.id })); };
+  $("seasonYes").onclick = () => answered(true); $("seasonNo").onclick = () => answered(false);
+  $("seasonCard").hidden = false; // no focus grab: it came up by itself
+}
+
 // refresh() (app.js) may have finished before this script ran; it calls applyLook itself after that.
 if (settings.look) applyLook();

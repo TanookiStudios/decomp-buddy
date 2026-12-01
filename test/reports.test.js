@@ -30,3 +30,14 @@ test("screening: a plain computer with no note shows by itself; a note, a link o
   assert.equal(screen({ ...pc, gpu: "call me on 555-0100" }), "read");
   assert.equal(screen({ ...pc, os: "Windows <script>" }), "read");
 });
+
+test("a Steam Deck is known by its hardware name too, so Desktop Mode reports count as Deck reports", async () => {
+  const { isSteamDeck } = await import("../src/computer.js");
+  const dmi = (name) => (f) => { if (f !== "/sys/devices/virtual/dmi/id/product_name") throw new Error("wrong file"); return name; };
+  assert.equal(isSteamDeck({ SteamDeck: "1" }, "linux", dmi("Whatever")), true);
+  assert.equal(isSteamDeck({}, "linux", dmi("Jupiter\n")), true);
+  assert.equal(isSteamDeck({}, "linux", dmi("Galileo\n")), true);
+  assert.equal(isSteamDeck({}, "linux", dmi("ROG Ally RC71L\n")), false);
+  assert.equal(isSteamDeck({}, "linux", () => { throw new Error("no such file"); }), false);
+  assert.equal(isSteamDeck({}, "win32", dmi("Jupiter")), false);
+});
