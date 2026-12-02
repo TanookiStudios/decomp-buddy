@@ -224,7 +224,20 @@ ipcMain.handle("addons:fetch", async (_e, { id, url, method = "GET", headers, bo
 });
 
 // ---- files the player picks: DecompBuddy.files.open / .save. The player chooses every file in the system's own
-// window; an add-on never sees a path or anything else on the disk.
+// window; an add-on never sees a path or anything else on the disk. Each one it opened or saved gets a ref (a random
+// name, this session only, for that add-on only): a Game Setup panel can offer that file for a row (setup.attach),
+// and the app, never the add-on, turns the ref back into the file after the player says yes.
+const fileRefs = new Map(); // ref -> { id, path }
+function refFor(id, file) {
+  if (fileRefs.size >= 500) fileRefs.delete(fileRefs.keys().next().value);
+  const ref = crypto.randomBytes(16).toString("hex"); fileRefs.set(ref, { id, path: file }); return ref;
+}
+ipcMain.handle("addons:file-ref", (_e, { id, ref }) => {
+  const r = fileRefs.get(String(ref || "")); if (!r || r.id !== id || !byId(id)?.on) return null;
+  try { const st = fs.statSync(r.path); return st.isFile() ? { path: r.path, name: path.basename(r.path), size: st.size } : null; } catch { return null; }
+});
+// Test harness only: a ref for a file the smoke made (a real one comes from the player's own file window).
+if (process.env.DECOMP_HEADLESS && process.env.DECOMP_TEST_FILE_REFS) ipcMain.handle("addons:test-ref", (_e, { id, file }) => refFor(id, String(file)));
 const addonWin = (e) => BrowserWindow.fromWebContents(e.sender);
 ipcMain.handle("addons:file-open", async (e, { id, accept = [], as = "text" }) => {
   const a = byId(id); if (!a || !a.on) throw new Error("No such add-on.");
@@ -234,16 +247,16 @@ ipcMain.handle("addons:file-open", async (e, { id, accept = [], as = "text" }) =
   const f = r.filePaths[0], size = fs.statSync(f).size;
   if (size > LIMITS.fileOpen) throw new Error(`That file is bigger than ${mbOf(LIMITS.fileOpen)}.`);
   const buf = fs.readFileSync(f);
-  return { name: path.basename(f), size, data: buf.toString(as === "base64" ? "base64" : "utf8") };
+  return { name: path.basename(f), size, data: buf.toString(as === "base64" ? "base64" : "utf8"), ref: refFor(id, f) };
 });
-ipcMain.handle("addons:file-save", async (e, { id, name, data, encoding = "text" }) => {
+ipcMain.handle("addons:file-save", async (e, { id, name, data, encoding = "text", withRef = false }) => {
   const a = byId(id); if (!a || !a.on) throw new Error("No such add-on.");
   const buf = Buffer.from(String(data ?? ""), encoding === "base64" ? "base64" : "utf8");
   if (buf.length > LIMITS.fileSave) throw new Error(`That file is bigger than ${mbOf(LIMITS.fileSave)}.`);
   const r = await dialog.showSaveDialog(addonWin(e), { title: `Save from ${a.name}`, defaultPath: path.join(app.getPath("downloads"), path.basename(String(name || "file.txt")).replace(/[\\/:*?"<>|]/g, "_").slice(0, 120)) });
   if (r.canceled || !r.filePath) return null;
   fs.writeFileSync(r.filePath, buf);
-  return path.basename(r.filePath);
+  return withRef ? { name: path.basename(r.filePath), ref: refFor(id, r.filePath) } : path.basename(r.filePath);
 });
 // A desktop notification, at most one every 10 seconds per add-on.
 const lastNote = new Map();

@@ -1,0 +1,1 @@
+{ "id": "setup-test", "name": "Setup Test", "version": "1.0.0", "description": "Smoke fixture: a Game Setup panel that offers files for rows.", "author": "Decomp Buddy", "setupPanel": { "title": "Setup Helper" } }

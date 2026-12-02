@@ -26,7 +26,13 @@ export function logTo(sender, m) {
 export function safeSend(sender, channel, payload) { try { if (sender && !sender.isDestroyed()) sender.send(channel, payload); } catch {} }
 
 export const encrypt = (k) => (safeStorage.isEncryptionAvailable() ? { apiKeyEnc: safeStorage.encryptString(k).toString("base64") } : { apiKeyPlain: k }); // plain only on Linux without a keyring
-export const decrypt = (p) => (p.apiKeyEnc && safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(Buffer.from(p.apiKeyEnc, "base64")) : p.apiKeyPlain || "");
+// A key macOS won't unlock (the keychain asked and wasn't answered yet, or another copy of the app saved it) reads as
+// "no key" instead of throwing: one throw here left the whole window blank on start-up (2 Dec 2026).
+let decryptWarned = false;
+export const decrypt = (p) => {
+  try { return p.apiKeyEnc && safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(Buffer.from(p.apiKeyEnc, "base64")) : p.apiKeyPlain || ""; }
+  catch (err) { if (!decryptWarned) { decryptWarned = true; try { fs.appendFileSync(logFile(), `${new Date().toISOString()} a saved key couldn't be unlocked (${err.message}); treated as not set\n`); } catch {} } return ""; }
+};
 
 // { outDir, moveFiles, provider: presetId, providers: { [presetId]: { apiKeyEnc|apiKeyPlain, model, baseUrl } } }
 export function loadSettings() {

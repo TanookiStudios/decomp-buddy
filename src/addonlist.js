@@ -12,6 +12,6 @@ export function listEntry(buf, { zipUrl, source, scannedAt, engine }) {
   checkFiles(files);
   const m = parseManifest(zip.getEntry(`${pre}addon.json`).getData().toString("utf8"));
   return { id: m.id, name: m.name, version: m.version, description: m.description, author: m.author, homepage: m.homepage || null, hosts: m.hosts,
-    ...(m.screen ? { screen: m.screen } : {}), ...(m.gamePanel ? { gamePanel: m.gamePanel } : {}), ...(m.background ? { background: true } : {}),
+    ...(m.screen ? { screen: m.screen } : {}), ...(m.gamePanel ? { gamePanel: m.gamePanel } : {}), ...(m.setupPanel ? { setupPanel: m.setupPanel } : {}), ...(m.background ? { background: true } : {}),
     source, zipUrl, sha256: crypto.createHash("sha256").update(buf).digest("hex"), size: buf.length, scannedAt, engine };
 }

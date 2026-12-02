@@ -1907,6 +1907,16 @@
   "· all {0} finished": "· wszystkie {0} gotowe",
   "· {0} of {1} left": "· zostało {0} z {1}",
   "· {0} of {1} ready": "· gotowe {0} z {1}",
-  "— Maddie": "— Maddie"
+  "— Maddie": "— Maddie",
+  "Adds a panel to Game Setup: {0}": "Dodaje panel do Konfiguracji Gry: {0}",
+  "It's checked the same way as a file you choose yourself.": "Jest sprawdzany tak samo jak plik, który wybierasz sam.",
+  "Only from a Game Setup panel.": "Tylko z panelu Konfiguracji Gry.",
+  "That game has no such row.": "Ta gra nie ma takiego wiersza.",
+  "That game isn't being set up.": "Ta gra nie jest teraz konfigurowana.",
+  "That isn't a file this add-on opened or saved.": "To nie jest plik otwarty ani zapisany przez ten dodatek.",
+  "Use This File": "Użyj Tego Pliku",
+  "Use This File?": "Użyć Tego Pliku?",
+  "{0} wants to use {1} ({2}) for “{3}” in {4}.": "{0} chce użyć {1} ({2}) dla „{3}” w {4}.",
+  "Decomp Buddy couldn't finish starting ({0}). Quit it and open it again; if this keeps happening, tell us at decompbuddy.com/contact.": "Decomp Buddy nie zdołał się uruchomić do końca ({0}). Zamknij go i otwórz ponownie; jeśli to się powtarza, daj nam znać na decompbuddy.com/contact."
  }
 }

@@ -15,7 +15,7 @@ const ADDON_SANDBOX = "allow-scripts allow-forms";
 let officialList = [], githubLatest = {};
 async function loadAddons() {
   addonList = await window.buddy.addonsList().catch(() => []);
-  renderAddonsScreen(); addonScreens(); addonPanelsReset(); addonBackgrounds();
+  renderAddonsScreen(); addonScreens(); addonPanelsReset(); addonBackgrounds(); setupMade = null; addonsSetup();
   // Their Browse lists come back at start-up, without waiting for the add-on itself to load.
   for (const k of [...addonLists.keys()]) if (k.startsWith("addon-")) addonLists.delete(k);
   for (const a of addonList.filter((x) => x.on && !x.error)) { const l = await window.buddy.addonsStorageGet(a.id, LIST_KEY).catch(() => null); if (l?.ids) addonLists.set(`addon-${a.id}`, { title: l.title, ids: new Set(l.ids) }); }
@@ -62,7 +62,7 @@ async function showOfficialAddon(id) {
   if (b) { b.scrollIntoView({ block: "center" }); b.click(); } else status(addonList.some((a) => a.id === id) ? "That add-on is already installed." : "That add-on isn't on the official list right now.", "warn");
 }
 $("addonsOfficial").addEventListener("click", (e) => { const b = e.target.closest("[data-official]"); if (!b) return; const o = officialList.find((x) => x.id === b.dataset.official); if (o) addonInspect({ url: o.zipUrl, sha256: o.sha256 }); });
-const addonWhere = (a) => [a.screen && `Adds a screen: ${a.screen.title}`, a.gamePanel && `Adds a panel to game pages: ${a.gamePanel.title}`, a.background && "Runs in the background while Decomp Buddy is open"].filter(Boolean).join(" · ");
+const addonWhere = (a) => [a.screen && `Adds a screen: ${a.screen.title}`, a.gamePanel && `Adds a panel to game pages: ${a.gamePanel.title}`, a.setupPanel && `Adds a panel to Game Setup: ${a.setupPanel.title}`, a.background && "Runs in the background while Decomp Buddy is open"].filter(Boolean).join(" · ");
 
 $("addonsList").addEventListener("change", async (e) => {
   const id = e.target.dataset.addonOn; if (!id) return;
@@ -124,7 +124,7 @@ function addonFrame(a, place) {
   const f = document.createElement("iframe");
   f.className = place === "screen" ? "addonScreen" : "addonPanelFrame";
   f.setAttribute("sandbox", ADDON_SANDBOX);
-  f.setAttribute("title", place === "screen" ? a.screen.title : place === "gamePanel" ? a.gamePanel.title : `${a.name} (background)`);
+  f.setAttribute("title", place === "screen" ? a.screen.title : place === "gamePanel" ? a.gamePanel.title : place === "setupPanel" ? a.setupPanel.title : `${a.name} (background)`);
   f.setAttribute("referrerpolicy", "no-referrer");
   f.src = `dbaddon://${a.id}/${a.entry}`;
   frameEls.add(f); frameInfo.set(f, { addon: a, place, el: f });
@@ -178,6 +178,35 @@ function addonsDetail(g) {
   }
   broadcast({ event: "gameShown", data: { id: g.id } }, "gamePanel");
 }
+// Panels on Game Setup (setupPanel): one per add-on, above the required-file rows, while there are games to set up.
+// Made again only when the add-ons or "anything to set up" change (re-making a frame restarts it); told of every change.
+let setupMade = "";
+const setupRows = () => games.filter((g) => g.ok && !skipped.has(g.id)).map((g) => ({ id: g.id, title: g.game_title, console: g.console,
+  rows: g.game_files.map((f, i) => { const v = verifications.get(`${g.id}:${i}`); return { row: i, label: f.label, kind: f.kind, formats: f.accepted_formats || [],
+    expectedFilename: f.expected_filename || null, region: f.expected_region || null, filled: !!picks.get(g.id)?.[i], check: v ? (v.pending ? "checking" : v.status) : null, summary: v && !v.pending ? v.summary : null }; }) }));
+function addonsSetup() {
+  const list = addonList.filter((x) => x.on && x.setupPanel && !x.error), any = games.some((g) => g.ok && g.game_files?.length);
+  const key = any ? list.map((a) => `${a.id}@${a.version}`).join() : "";
+  if (key !== setupMade) {
+    setupMade = key;
+    $("setupAddons").replaceChildren(...(any ? list : []).map((a) => {
+      const box = document.createElement("section"); box.className = "addonPanel";
+      box.innerHTML = `<h3><span translate="no">${esc(a.setupPanel.title)}</span> <span class="sub">· Add-on: <span translate="no">${esc(a.name)}</span></span></h3>`;
+      box.append(addonFrame(a, "setupPanel")); return box;
+    }));
+  }
+  broadcast({ event: "setupChanged", data: setupRows() }, "setupPanel");
+}
+// The player says yes (or no) to a file an add-on offers for a row.
+function askAttach(a, g, f, file) {
+  const d = $("addonAttach"), mb = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
+  $("addonAttachWhat").textContent = `${a.name} wants to use ${file.name} (${mb(file.size)}) for “${f.label}” in ${g.game_title}.`;
+  return new Promise((resolve) => {
+    const done = (yes) => { $("addonAttachYes").onclick = $("addonAttachNo").onclick = d.oncancel = null; d.close(); resolve(yes); };
+    $("addonAttachYes").onclick = () => done(true); $("addonAttachNo").onclick = () => done(false); d.oncancel = (e) => { e.preventDefault(); done(false); };
+    d.showModal(); $("addonAttachNo").focus();
+  });
+}
 function addonReload(id) { for (const el of liveFrames()) if (frameInfo.get(el).addon.id === id) el.src = el.src; }
 window.buddy.onAddonsChanged(({ id }) => { toast(`Reloaded ${id}.`); addonReload(id); });
 
@@ -204,7 +233,20 @@ const ANSWER = {
   "storage.set": (fr, key, value) => window.buddy.addonsStorageSet(fr.addon.id, ownKey(key), value),
   "net.fetch": (fr, url, opts) => window.buddy.addonsFetch(fr.addon.id, url, opts || {}),
   "files.open": (fr, opts) => { seen(fr); return window.buddy.addonsFileOpen(fr.addon.id, opts || {}); },
-  "files.save": (fr, name, data, opts) => { seen(fr); return window.buddy.addonsFileSave(fr.addon.id, String(name || ""), data, opts?.encoding); },
+  "files.save": (fr, name, data, opts) => { seen(fr); return window.buddy.addonsFileSave(fr.addon.id, String(name || ""), data, opts?.encoding, !!opts?.ref); },
+  "setup.current": (fr) => (fr.place === "setupPanel" ? setupRows() : null),
+  // A file this add-on opened or saved (its ref), for one row: only after the player says yes, and checked exactly like
+  // Choose… (usePick). Resolves to { check, summary }, or null if the player said no.
+  "setup.attach": async (fr, gameId, row, ref) => {
+    seen(fr); if (fr.place !== "setupPanel") throw new Error("Only from a Game Setup panel.");
+    const g = games.find((x) => x.ok && x.id === String(gameId)), i = Number(row), f = g?.game_files[i];
+    if (!g || skipped.has(g.id)) throw new Error("That game isn't being set up."); if (!Number.isInteger(i) || !f) throw new Error("That game has no such row.");
+    const file = await window.buddy.addonsFileRef(fr.addon.id, String(ref?.ref ?? ref ?? ""));
+    if (!file) throw new Error("That isn't a file this add-on opened or saved.");
+    if (!(await askAttach(fr.addon, g, f, file))) return null;
+    autoFrom.delete(`${g.id}:${i}`); await usePick(g, i, file.path);
+    const v = verifications.get(`${g.id}:${i}`) || {}; return { check: v.status || null, summary: v.summary || null };
+  },
   "ui.notify": (fr, title, body) => window.buddy.addonsNotify(fr.addon.id, title, body),
   "ui.setBadge": (fr, text) => { addonBadge(fr.addon.id, text); return true; },
   "clipboard.copy": (_fr, text) => window.buddy.copyText(String(text ?? "").slice(0, 100000)).then(() => true),
@@ -217,7 +259,7 @@ const ANSWER = {
   "ui.openGame": (_fr, id) => { const g = catalog.games.find((x) => x.id === id); if (!g) throw new Error("No game with that id."); showDetail(g); return true; },
   "ui.openLink": (_fr, url) => { if (!/^https:\/\//i.test(String(url))) throw new Error("Only https:// links."); window.buddy.openExternal(String(url)); return true; },
   "ui.toast": (fr, text) => { toast(`${fr.addon.name}: ${String(text).slice(0, 140)}`); return true; },
-  "ui.setHeight": (fr, px) => { if (fr.place === "gamePanel") fr.el.style.height = `${Math.max(40, Math.min(4000, Number(px) || 0))}px`; return true; },
+  "ui.setHeight": (fr, px) => { if (fr.place === "gamePanel" || fr.place === "setupPanel") fr.el.style.height = `${Math.max(40, Math.min(4000, Number(px) || 0))}px`; return true; },
   "browse.setList": (fr, list) => {
     const key = `addon-${fr.addon.id}`, clean = list ? { title: String(list.title || fr.addon.name).slice(0, 40), ids: (Array.isArray(list.ids) ? list.ids : []).slice(0, 20000).map(String) } : null;
     if (!clean) addonLists.delete(key); else addonLists.set(key, { title: clean.title, ids: new Set(clean.ids) });

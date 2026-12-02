@@ -232,6 +232,7 @@ function renderGames() {
     </section>`;
   }).join("");
   $("setup").disabled = !games.some((g) => g.ok && !skipped.has(g.id));
+  if (typeof addonsSetup === "function") addonsSetup(); // Game Setup add-on panels (renderer/addons.js)
 }
 
 $("games").onclick = async (e) => {
@@ -1890,7 +1891,16 @@ $("openHtml").onclick = () => window.buddy.open(`${$("outDir").value.trim()}/ins
 $("openFolder").onclick = () => window.buddy.open($("outDir").value.trim());
 
 window.buddy.onLog(log);
-refresh().then(() => { showWhatsNew(false); setTimeout(() => romAutoScan(), 5000); }); // the rescan waits until the app has settled (looked up then: romscan.js loads after this file)
+// Start-up: a first load that fails (the system busy, a keychain question still open) is tried again a few times, and
+// if it still can't load it says so plainly instead of leaving an empty window (2 Dec 2026).
+(async function startUp(tries = 0) {
+  try { await refresh(); }
+  catch (err) {
+    if (tries < 4) return setTimeout(() => startUp(tries + 1), 1500);
+    return status(`Decomp Buddy couldn't finish starting (${String(err?.message || err).replace(/^.*Error: /, "")}). Quit it and open it again; if this keeps happening, tell us at decompbuddy.com/contact.`, "bad");
+  }
+  showWhatsNew(false); setTimeout(() => romAutoScan(), 5000); // the rescan waits until the app has settled (looked up then: romscan.js loads after this file)
+})();
 
 // ---- What's New: once after an upgrade (every version since the one you had), and any time from the menu.
 // Dates are YYYY-MM-DD, read as a local day so the US never sees the day before.

@@ -55,8 +55,9 @@
      *  (body is text; use JSON.parse for JSON). Redirects come back as 3xx with headers.location. */
     net: Object.freeze({ fetch: (url, { method = "GET", headers = {}, body, as = "text" } = {}) => ask("net.fetch", String(url), { method, headers, body, as }) }),
     /** Files the player picks in the system's own window. open({ accept: ["json"], as: "text" | "base64" }) resolves to
-     *  { name, size, data } or null if they cancel (200 MB at most). save(name, data, { encoding: "text" | "base64" })
-     *  resolves to the saved file's name, or null. Only from the add-on's screen or panel, while it's showing. */
+     *  { name, size, data, ref } or null if they cancel (200 MB at most). save(name, data, { encoding: "text" | "base64" })
+     *  resolves to the saved file's name, or null; with { ref: true } it resolves to { name, ref }. A ref names that file
+     *  for setup.attach (this session, this add-on only). Only from the add-on's screen or panel, while it's showing. */
     files: Object.freeze({ open: (opts) => ask("files.open", opts || {}), save: (name, data, opts) => ask("files.save", name, data, opts || {}) }),
     clipboard: Object.freeze({ copy: (text) => ask("clipboard.copy", String(text)) }),
     ui: Object.freeze({
@@ -71,6 +72,12 @@
       /** A small badge on your sidebar button (up to 4 characters), or "" to clear it. */
       setBadge: (text) => ask("ui.setBadge", String(text ?? "")),
     }),
+    /** Game Setup (a setupPanel add-on): current() lists the games being set up and their required-file rows:
+     *  [{ id, title, console, rows: [{ row, label, kind, formats, expectedFilename, region, filled, check, summary }] }].
+     *  attach(gameId, row, file) offers a file from files.open / files.save (the object, or its ref) for that row: the
+     *  player is asked first, then it's checked exactly like Choose…. Resolves to { check, summary }, or null if the player
+     *  said no. The "setupChanged" event fires with the same list whenever a row changes. */
+    setup: Object.freeze({ current: () => ask("setup.current"), attach: (gameId, row, file) => ask("setup.attach", String(gameId), Number(row), file && typeof file === "object" ? String(file.ref || "") : String(file || "")) }),
     /** Your own list in Browse's List filter: setList({ title, ids }) (game ids from games.list), or setList(null). */
     browse: Object.freeze({ setList: (list) => ask("browse.setList", list) }),
     /** Things that happen: "gamePlayed" { id, title, minutes }, "gameShown" { id } (game-page panels), "theme" { ... } */

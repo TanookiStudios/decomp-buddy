@@ -87,18 +87,19 @@ and choose your `hello-addon` folder. A **Hello** button appears in the sidebar.
 
 ## Where An Add-On Shows Up
 
-Say where in `addon.json`. An add-on needs at least one of these, and can have all three.
+Say where in `addon.json`. An add-on needs at least one of these, and can have any mix.
 
 | In addon.json | What it does |
 |---|---|
 | `"screen": { "title": "Hello" }` | A button in the sidebar under Add-Ons, opening the add-on's page full size. |
 | `"gamePanel": { "title": "Your Notes" }` | A panel on every game page. `games.current()` tells you which game, and the `gameShown` event fires when the player moves to another game. |
+| `"setupPanel": { "title": "Dump Helper" }` | A panel on Game Setup, above the rows for the files the player brings. `setup.current()` lists the games and their rows, `setup.attach()` offers a file for a row, and the `setupChanged` event fires when a row changes. See [Game Setup](#game-setup). |
 | `"background": true` | A hidden copy of the page that runs from start-up, so it hears `gamePlayed` even when nobody opens the add-on. It can't open windows, start games or open files (those need the player looking at the add-on). |
 
 The same page is used for all three. Ask `DecompBuddy.info()` which one you're in:
 
 ```js
-const { place } = await DecompBuddy.info(); // "screen", "gamePanel" or "background"
+const { place } = await DecompBuddy.info(); // "screen", "gamePanel", "setupPanel" or "background"
 ```
 
 ## addon.json
@@ -129,7 +130,7 @@ const { place } = await DecompBuddy.info(); // "screen", "gamePanel" or "backgro
 | `homepage` | No | An `https://` link to your project. |
 | `entry` | No | The page to open. Defaults to `index.html`. |
 | `hosts` | No | Up to 10 websites your add-on talks to, each just `https://` and a name. Players see this list before they install. |
-| `screen`, `gamePanel`, `background` | At least one | See above. |
+| `screen`, `gamePanel`, `setupPanel`, `background` | At least one | See above. |
 
 Anything else in `addon.json` is refused, so a typo can't quietly turn into a permission.
 
@@ -198,6 +199,35 @@ await DecompBuddy.files.save("my-backlog.json", JSON.stringify(myList, null, 2))
 | `files.save(name, data, { encoding })` | Opens the system's own Save window, starting in Downloads with your file name. `encoding` is `"text"` (the default) or `"base64"`. 50 MB at most. Resolves to the saved file's name, or `null` if the player cancels. |
 
 Your add-on never sees a folder or a path, only the one file the player chose.
+
+Each file you opened or saved also has a `ref` (from `files.open`, or from `files.save` with `{ ref: true }`). It names
+that file for [`setup.attach`](#game-setup), for this add-on only, until Decomp Buddy closes.
+
+### Game Setup
+
+A `setupPanel` add-on sits on Game Setup, above the rows for the files the player brings (their game file, a BIOS, an
+update). It can help with those rows: explain what each one needs, and offer a file the player opened or saved through
+your add-on.
+
+```js
+const games = await DecompBuddy.setup.current();
+// [{ id, title, console, rows: [{ row, label, kind, formats, expectedFilename, region, filled, check, summary }] }]
+DecompBuddy.on("setupChanged", (games) => redraw(games)); // a row was filled, cleared or checked
+
+const f = await DecompBuddy.files.open({ accept: ["iso", "bin", "cue"], as: "base64" });
+if (f) {
+  const result = await DecompBuddy.setup.attach(games[0].id, 0, f); // or f.ref
+  // null: the player said no. { check, summary }: it was checked, like Choose….
+}
+```
+
+| Call | What it does |
+|---|---|
+| `setup.current()` | The games being set up and their file rows. `kind` is `game`, `bios`, `update`, `dlc` or `other`; `check` is `match`, `mismatch`, `unverified`, `checking` or `null` (nothing chosen yet). |
+| `setup.attach(gameId, row, file)` | Offers a file your add-on opened or saved (the object, or its `ref`) for one row. Decomp Buddy asks the player first ("Use This File?", with your add-on's name, the file's name and size, and the row). If they say yes, the file goes through exactly the same checks as **Choose…**: unpacking an archive, converting a format it knows, and the checksum, size and region checks. Resolves to `{ check, summary }`, or `null` if the player said no. Only from the panel, while it's showing. |
+
+You can only attach a file this add-on opened or saved in this session. A made-up `ref`, or another add-on's, is
+refused.
 
 ### The Window
 

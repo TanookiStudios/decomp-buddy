@@ -367,6 +367,7 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
       <button id="openHtml" class="adv" type="button">Open install.html</button>
     </div>
     <div class="status" id="status" role="status" aria-live="polite"></div>
+    <div id="setupAddons"></div>
     <div id="games" aria-label="Games found"></div>
     <details id="logBox" open><summary>Log</summary><pre id="log" aria-label="Log"></pre></details>
   </section>
@@ -1026,6 +1027,12 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
   <div id="shareCard" class="shareCard"></div>
   <p class="sub" id="shareState" role="status" aria-live="polite"></p>
   <div class="row"><button type="button" class="primary" id="shareSave">Save As Picture</button><button type="button" id="shareCopy">Copy Link</button><button type="button" id="shareClose">Close</button></div>
+</dialog>
+<dialog id="addonAttach" aria-labelledby="addonAttachTitle">
+  <h2 id="addonAttachTitle">Use This File?</h2>
+  <p id="addonAttachWhat"></p>
+  <p class="sub">It's checked the same way as a file you choose yourself.</p>
+  <div class="row"><button type="button" id="addonAttachYes" class="primary">Use This File</button><button type="button" id="addonAttachNo">Cancel</button></div>
 </dialog>
 <dialog id="addonAsk" aria-labelledby="addonAskName">
   <h2 id="addonAskName" translate="no"></h2>

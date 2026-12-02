@@ -44,6 +44,12 @@ test("files: web files only, a size cap, and addon.json must be there", () => {
   assert.throws(() => checkFiles([f("addon.json"), f("big.png", 201 * 1024 * 1024)]), /200 MB/);
 });
 
+test("a Game Setup panel is a place of its own, and alone is enough", () => {
+  const m = parseManifest({ ...ok, screen: undefined, gamePanel: undefined, background: undefined, setupPanel: { title: "Dump Helper" } });
+  assert.deepEqual(m.setupPanel, { title: "Dump Helper" });
+  assert.throws(() => parseManifest({ ...ok, screen: undefined, gamePanel: undefined, background: undefined, setupPanel: { title: "" } }));
+});
+
 test("a *.example.com entry reaches its subdomains only, in fetch and in the page's walls", () => {
   const m = parseManifest({ ...ok, hosts: ["https://*.media.example.com"] });
   assert.ok(fetchAllowed(m, "https://cdn1.media.example.com/v.mp4"));

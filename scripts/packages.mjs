@@ -20,7 +20,7 @@ const setup = asset(`Decomp.Buddy.Setup.${V}.exe`), portable = asset(`Decomp.Bud
 const arm = asset(`Decomp.Buddy-${V}-arm64.dmg`), intel = asset(`Decomp.Buddy-${V}-x64.dmg`);
 const date = rel.published_at.slice(0, 10);
 const SHORT = "Finds, installs and updates fan-made PC ports of classic games, using your own game files.";
-const LONG = "Decomp Buddy is a free, open source launcher for decompilations, recompilations and fan-made PC ports. It downloads each project straight from its own releases, checks your own copy of the game is the right version, sets everything up, and keeps it updated with your saves backed up. It never downloads games.";
+const LONG = "Decomp Buddy is a free, open source launcher for decompilations, recompilations and fan-made PC ports. It downloads each project's release (scanned for malware first), checks your own copy of the game is the right version, sets everything up, and keeps it updated with your saves backed up. It never downloads games.";
 const write = (rel, text) => { const f = path.join(ROOT, "packaging", rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); return rel; };
 const out = [];
 

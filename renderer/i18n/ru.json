@@ -1907,6 +1907,16 @@
   "· all {0} finished": "· все {0} завершены",
   "· {0} of {1} left": "· осталось {0} из {1}",
   "· {0} of {1} ready": "· готово {0} из {1}",
-  "— Maddie": "— Maddie"
+  "— Maddie": "— Maddie",
+  "Adds a panel to Game Setup: {0}": "Добавляет панель в настройку игры: {0}",
+  "It's checked the same way as a file you choose yourself.": "Он проверяется так же, как файл, который вы выбираете сами.",
+  "Only from a Game Setup panel.": "Только из панели настройки игры.",
+  "That game has no such row.": "У этой игры нет такой строки.",
+  "That game isn't being set up.": "Эта игра сейчас не настраивается.",
+  "That isn't a file this add-on opened or saved.": "Это не файл, который это дополнение открыло или сохранило.",
+  "Use This File": "Использовать Этот Файл",
+  "Use This File?": "Использовать Этот Файл?",
+  "{0} wants to use {1} ({2}) for “{3}” in {4}.": "{0} хочет использовать {1} ({2}) для «{3}» в {4}.",
+  "Decomp Buddy couldn't finish starting ({0}). Quit it and open it again; if this keeps happening, tell us at decompbuddy.com/contact.": "Decomp Buddy не удалось завершить запуск ({0}). Закройте его и откройте снова; если это повторяется, напишите нам на decompbuddy.com/contact."
  }
 }
