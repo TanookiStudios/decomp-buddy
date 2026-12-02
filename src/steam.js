@@ -45,6 +45,8 @@ export function writeVdf(obj) {
 export const shortcutAppId = (exe, appName) => (zlib.crc32(Buffer.from(exe + appName, "utf8")) | 0x80000000) >>> 0;
 
 export function steamDir() {
+  // Test harness only: a throwaway Steam folder, so a smoke never touches the real one.
+  if (process.env.DECOMP_HEADLESS && process.env.DECOMP_STEAM_DIR) return process.env.DECOMP_STEAM_DIR;
   const c = process.platform === "win32"
     ? [path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Steam"), path.join(process.env.ProgramFiles || "C:\\Program Files", "Steam")]
     : process.platform === "darwin" ? [path.join(os.homedir(), "Library", "Application Support", "Steam")]
@@ -53,6 +55,7 @@ export function steamDir() {
 }
 
 export function steamRunning() {
+  if (process.env.DECOMP_HEADLESS && process.env.DECOMP_STEAM_DIR) return false;
   try {
     const out = process.platform === "win32" ? execFileSync("tasklist", [], { encoding: "utf8" }) : execFileSync("ps", ["-A", "-o", "comm="], { encoding: "utf8" });
     return /(^|[\\/\s])steam(_osx|\.exe|webhelper)?$/im.test(out) || /\bsteam_osx\b|\bsteam\.exe\b/i.test(out);

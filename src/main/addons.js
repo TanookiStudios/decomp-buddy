@@ -9,7 +9,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import AdmZip from "adm-zip";
-import { parseManifest, checkFiles, addonCsp, fetchAllowed, cleanHeaders, githubRepo, MIME, LIMITS, extOf, safeRel, ID_RE } from "../addons.js";
+import crypto from "node:crypto";
+import { parseManifest, checkFiles, addonCsp, fetchAllowed, cleanHeaders, githubRepo, MIME, LIMITS, mbOf, extOf, safeRel, ID_RE } from "../addons.js";
 import { kiosk } from "./window.js";
 import { here } from "./core.js";
 
@@ -19,7 +20,8 @@ protocol.registerSchemesAsPrivileged([{ scheme: "dbaddon", privileges: { standar
 const root = () => path.join(app.getPath("userData"), "addons");
 const dataDir = () => path.join(app.getPath("userData"), "addon-data");
 const stateFile = () => path.join(root(), "state.json");
-const readState = () => { try { const s = JSON.parse(fs.readFileSync(stateFile(), "utf8")); return { off: Array.isArray(s.off) ? s.off : [], dev: Array.isArray(s.dev) ? s.dev : [] }; } catch { return { off: [], dev: [] }; } };
+// sources: id -> where it was installed from (a GitHub/GitLab link, or the official list), for Add-On Updates.
+const readState = () => { try { const s = JSON.parse(fs.readFileSync(stateFile(), "utf8")); return { off: Array.isArray(s.off) ? s.off : [], dev: Array.isArray(s.dev) ? s.dev : [], sources: s.sources && typeof s.sources === "object" ? s.sources : {} }; } catch { return { off: [], dev: [], sources: {} }; } };
 const writeState = (s) => { fs.mkdirSync(root(), { recursive: true }); fs.writeFileSync(stateFile(), JSON.stringify(s, null, 1)); };
 
 // Every add-on this computer has: installed ones, then folders loaded for developing (those win, so a developer can
@@ -77,11 +79,26 @@ function unzipTo(buf, dest) {
   checkFiles(files);
   for (const f of files) { const to = path.join(dest, ...f.path.split("/")); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, f.e.getData()); }
 }
+// The official list's install: a zip at a known address, refused unless its SHA-256 is exactly the one the list was
+// scanned with (the list is built by Decomp Buddy's own publish run, src/addonlist.js).
+const TEST_LIST = process.env.DECOMP_HEADLESS && process.env.DECOMP_ADDONS_LIST; // test harness: a local list file
+const LIST_HOSTS = /^(github\.com|codeload\.github\.com|objects\.githubusercontent\.com|release-assets\.githubusercontent\.com|gitlab\.com|files\.decompbuddy\.com)$/;
+async function listedZip({ url, sha256 }) {
+  const u = new URL(url), testServer = TEST_LIST && u.protocol === "http:" && u.hostname === "127.0.0.1"; // test harness only
+  if ((!testServer && (u.protocol !== "https:" || !LIST_HOSTS.test(u.hostname))) || !/^[0-9a-f]{64}$/.test(sha256 || "")) throw new Error("That isn't an add-on from the official list.");
+  const r = await fetch(url, { headers: { "User-Agent": "Decomp-Buddy" }, signal: AbortSignal.timeout(600000) });
+  if (!r.ok) throw new Error(`The download answered ${r.status}.`);
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (buf.length > LIMITS.bytes * 2) throw new Error("This add-on's download is too big.");
+  if (crypto.createHash("sha256").update(buf).digest("hex") !== sha256) throw new Error("This download isn't the one that was checked for the list, so it wasn't installed.");
+  return buf;
+}
 async function stageFrom(source) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "db-addon-"));
   try {
     const gh = typeof source === "string" && githubRepo(source);
-    if (gh) unzipTo(await githubZip(gh), dir);
+    if (source && typeof source === "object") unzipTo(await listedZip(source), dir);
+    else if (gh) unzipTo(await githubZip(gh), dir);
     else if (fs.statSync(source).isDirectory()) { const files = filesIn(source); checkFiles(files); for (const f of files) { const to = path.join(dir, f.path); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(path.join(source, f.path), to); } }
     else if (/\.zip$/i.test(source)) { if (fs.statSync(source).size > LIMITS.bytes * 2) throw new Error("This zip is too big for an add-on."); unzipTo(fs.readFileSync(source), dir); }
     else throw new Error("Choose an add-on's folder or its .zip file.");
@@ -93,7 +110,7 @@ async function stageFrom(source) {
 // The latest release's .zip with "addon" in its name, else the project's main branch as GitHub zips it.
 async function githubZip({ owner, repo }) {
   const h = { "User-Agent": "Decomp-Buddy", Accept: "application/vnd.github+json" };
-  const get = async (url, opts) => { const r = await fetch(url, { headers: h, signal: AbortSignal.timeout(30000), ...opts }); if (!r.ok) throw new Error(r.status === 404 ? "GitHub has no such project (or it's private)." : `GitHub answered ${r.status}.`); return r; };
+  const get = async (url, opts) => { const r = await fetch(url, { headers: h, signal: AbortSignal.timeout(600000), ...opts }); if (!r.ok) throw new Error(r.status === 404 ? "GitHub has no such project (or it's private)." : `GitHub answered ${r.status}.`); return r; };
   let url = `https://api.github.com/repos/${owner}/${repo}/zipball`;
   try { const rel = await (await get(`https://api.github.com/repos/${owner}/${repo}/releases/latest`)).json(); const a = (rel.assets || []).find((x) => /addon.*\.zip$|\.dbaddon\.zip$/i.test(x.name)); if (a) url = a.browser_download_url; } catch {}
   const r = await get(url, { headers: { ...h, Accept: "application/octet-stream" } });
@@ -103,7 +120,28 @@ async function githubZip({ owner, repo }) {
 }
 
 const locked = () => { if (kiosk.locked) throw new Error("Add-ons can't be changed while Kiosk Mode is locked."); };
-ipcMain.handle("addons:list", () => allAddons().map(({ dir, ...a }) => ({ ...a, folder: a.dev ? dir : undefined })));
+ipcMain.handle("addons:list", () => { const src = readState().sources; return allAddons().map(({ dir, ...a }) => ({ ...a, folder: a.dev ? dir : undefined, source: src[a.id] || null })); });
+
+// ---- Official Add-On List (tanookistudios.com/decomp-buddy/addons.json), and Add-On Updates ----
+// The list: reviewed by Maddie, virus-scanned and pinned to one file each by the publish run.
+ipcMain.handle("addons:official", async () => {
+  const j = TEST_LIST ? JSON.parse(fs.readFileSync(TEST_LIST, "utf8"))
+    : await fetch("https://tanookistudios.com/decomp-buddy/addons.json", { signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  return Array.isArray(j?.addons) ? j.addons.filter((a) => ID_RE.test(a.id || "") && /^[0-9a-f]{64}$/.test(a.sha256 || "")) : [];
+});
+// Newer versions for add-ons installed from a GitHub link: the newest release's tag, once a day at most per add-on.
+const updateSeen = new Map();
+ipcMain.handle("addons:github-latest", async () => {
+  const out = {}, src = readState().sources;
+  for (const a of allAddons().filter((x) => !x.dev && !x.error && githubRepo(src[x.id] || ""))) {
+    const hit = updateSeen.get(a.id); if (hit && Date.now() - hit.at < 86400000) { if (hit.version) out[a.id] = hit.version; continue; }
+    const { owner, repo } = githubRepo(src[a.id]);
+    const rel = await fetch(`https://api.github.com/repos/${owner}/${repo}/releases/latest`, { headers: { "User-Agent": "Decomp-Buddy", Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const version = String(rel?.tag_name || "").replace(/^v/i, "") || null;
+    updateSeen.set(a.id, { at: Date.now(), version }); if (version) out[a.id] = version;
+  }
+  return out;
+});
 ipcMain.handle("addons:pick", async (e, { folder }) => {
   const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), folder ? { properties: ["openDirectory"] } : { properties: ["openFile"], filters: [{ name: "Add-on", extensions: ["zip"] }] });
   return r.canceled ? null : r.filePaths[0];
@@ -112,7 +150,7 @@ ipcMain.handle("addons:inspect", async (_e, { source }) => {
   locked();
   const { dir, manifest } = await stageFrom(source), token = Math.random().toString(36).slice(2);
   for (const [t, s] of staged) { fs.rmSync(s.dir, { recursive: true, force: true }); staged.delete(t); } // one at a time
-  staged.set(token, { dir, manifest });
+  staged.set(token, { dir, manifest, source: source && typeof source === "object" ? "list" : githubRepo(source) ? String(source).trim() : null });
   const have = byId(manifest.id);
   return { token, manifest, replaces: have ? { version: have.version, dev: have.dev } : null };
 });
@@ -124,7 +162,9 @@ ipcMain.handle("addons:install", (_e, { token }) => {
   fs.mkdirSync(root(), { recursive: true });
   fs.rmSync(dest, { recursive: true, force: true });
   fs.cpSync(s.dir, dest, { recursive: true }); fs.rmSync(s.dir, { recursive: true, force: true });
-  const st = readState(); st.off = st.off.filter((x) => x !== s.manifest.id); writeState(st);
+  const st = readState(); st.off = st.off.filter((x) => x !== s.manifest.id);
+  if (s.source) st.sources[s.manifest.id] = s.source; else delete st.sources[s.manifest.id];
+  writeState(st);
   return s.manifest;
 });
 ipcMain.handle("addons:cancel", () => { for (const [t, s] of staged) { fs.rmSync(s.dir, { recursive: true, force: true }); staged.delete(t); } return true; });
@@ -165,7 +205,7 @@ ipcMain.handle("addons:storage-set", (_e, { id, key, value }) => {
   if (!byId(id)) throw new Error("No such add-on.");
   const d = dataOf(id); if (value === null || value === undefined) delete d[String(key)]; else d[String(key).slice(0, 200)] = value;
   const text = JSON.stringify(d);
-  if (Buffer.byteLength(text) > LIMITS.storage) throw new Error("This add-on's storage is full (1 MB).");
+  if (Buffer.byteLength(text) > LIMITS.storage) throw new Error(`This add-on's storage is full (${mbOf(LIMITS.storage)}).`);
   fs.mkdirSync(dataDir(), { recursive: true }); fs.writeFileSync(path.join(dataDir(), `${id}.json`), text);
   return true;
 });
@@ -176,10 +216,10 @@ ipcMain.handle("addons:fetch", async (_e, { id, url, method = "GET", headers, bo
   if (!a || !a.on) throw new Error("No such add-on.");
   if (!fetchAllowed(a, url)) throw new Error(`${a.name} can only reach ${a.hosts.join(", ") || "no websites"}.`);
   if (!["GET", "POST"].includes(method)) throw new Error("Only GET and POST.");
-  const r = await fetch(url, { method, headers: cleanHeaders(headers), body: method === "POST" && typeof body === "string" ? body.slice(0, 1024 * 1024) : undefined, redirect: "manual", signal: AbortSignal.timeout(20000) });
+  const r = await fetch(url, { method, headers: cleanHeaders(headers), body: method === "POST" && typeof body === "string" ? body.slice(0, LIMITS.postBytes) : undefined, redirect: "manual", signal: AbortSignal.timeout(LIMITS.fetchSeconds * 1000) });
   if (r.status >= 300 && r.status < 400) { const to = r.headers.get("location"); return { status: r.status, headers: { location: to || "" }, body: "" }; } // a redirect is the add-on's to follow, through the same check
   const buf = Buffer.from(await r.arrayBuffer());
-  if (buf.length > LIMITS.fetchBytes) throw new Error("That answer is bigger than 5 MB.");
+  if (buf.length > LIMITS.fetchBytes) throw new Error(`That answer is bigger than ${mbOf(LIMITS.fetchBytes)}.`);
   return { status: r.status, headers: { "content-type": r.headers.get("content-type") || "" }, body: buf.toString(as === "base64" ? "base64" : "utf8") };
 });
 
@@ -192,14 +232,14 @@ ipcMain.handle("addons:file-open", async (e, { id, accept = [], as = "text" }) =
   const r = await dialog.showOpenDialog(addonWin(e), { title: `${a.name} would like a file`, properties: ["openFile"], filters: exts.length ? [{ name: "Files", extensions: exts }] : [] });
   if (r.canceled || !r.filePaths[0]) return null;
   const f = r.filePaths[0], size = fs.statSync(f).size;
-  if (size > LIMITS.fileOpen) throw new Error("That file is bigger than 10 MB.");
+  if (size > LIMITS.fileOpen) throw new Error(`That file is bigger than ${mbOf(LIMITS.fileOpen)}.`);
   const buf = fs.readFileSync(f);
   return { name: path.basename(f), size, data: buf.toString(as === "base64" ? "base64" : "utf8") };
 });
 ipcMain.handle("addons:file-save", async (e, { id, name, data, encoding = "text" }) => {
   const a = byId(id); if (!a || !a.on) throw new Error("No such add-on.");
   const buf = Buffer.from(String(data ?? ""), encoding === "base64" ? "base64" : "utf8");
-  if (buf.length > LIMITS.fileSave) throw new Error("That file is bigger than 50 MB.");
+  if (buf.length > LIMITS.fileSave) throw new Error(`That file is bigger than ${mbOf(LIMITS.fileSave)}.`);
   const r = await dialog.showSaveDialog(addonWin(e), { title: `Save from ${a.name}`, defaultPath: path.join(app.getPath("downloads"), path.basename(String(name || "file.txt")).replace(/[\\/:*?"<>|]/g, "_").slice(0, 120)) });
   if (r.canceled || !r.filePath) return null;
   fs.writeFileSync(r.filePath, buf);
@@ -209,7 +249,7 @@ ipcMain.handle("addons:file-save", async (e, { id, name, data, encoding = "text"
 const lastNote = new Map();
 ipcMain.handle("addons:notify", (_e, { id, title, body }) => {
   const a = byId(id); if (!a || !a.on) throw new Error("No such add-on.");
-  if (Date.now() - (lastNote.get(id) || 0) < 10000) throw new Error("One notification every 10 seconds.");
+  if (Date.now() - (lastNote.get(id) || 0) < LIMITS.noteSeconds * 1000) throw new Error(`One notification every ${LIMITS.noteSeconds} seconds.`);
   lastNote.set(id, Date.now());
   if (!process.env.DECOMP_HEADLESS && Notification.isSupported()) new Notification({ title: `${a.name}: ${String(title || "").slice(0, 60)}`, body: String(body || "").slice(0, 200), silent: false }).show();
   return true;

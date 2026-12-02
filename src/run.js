@@ -113,7 +113,15 @@ export async function analyzeBatch(entries, { provider, log = () => {}, planner,
 // items: [{ id, url, ctx, plan, picks? }] where picks = { [gameFileIndex]: absolutePath }
 // Up to `parallel` games at once (downloads are the slow part); each game's log lines are prefixed
 // so interleaved progress stays readable. ctrl pauses/resumes/cancels every download in the run.
-export async function setupBatch(items, { outDir = defaultOutDir(), mode = "move", log = () => {}, keep = [], ctrl = null, parallel = 3 } = {}) {
+// One log line as a short progress note for the Update Everything panel, or null: download percentages (every 5% at
+// most, after lastPct) and the steps after the download.
+export function progressNote(m, lastPct = -1) {
+  const pct = /(\d{1,3})%/.exec(m);
+  if (pct) { const n = Number(pct[1]); return n >= lastPct + 5 || (n === 100 && lastPct < 100) ? { pct: n, detail: `Downloading… ${n}%` } : null; }
+  return /^(Unpack|Extract|Placing|Moving|Copying|Verif|Scann)/i.test(m) ? { detail: m.slice(0, 80) } : null;
+}
+// onItem({ index, title, state: "working" | "done" | "failed", detail }): one game's progress, for the Update Everything panel.
+export async function setupBatch(items, { outDir = defaultOutDir(), mode = "move", log = () => {}, keep = [], ctrl = null, parallel = 3, onItem = () => {} } = {}) {
   const results = new Array(items.length);
   // Two games in one batch picking the same file (two ports of one game) copy it: a move would leave the other nothing.
   const uses = new Map();
@@ -124,16 +132,21 @@ export async function setupBatch(items, { outDir = defaultOutDir(), mode = "move
     for (;;) {
       const i = next++; if (i >= items.length) return;
       const item = items[i];
-      const tag = items.length > 1 ? `[${item.plan?.game_title || item.url}] ` : "";
-      const glog = (m) => log(`${tag}${m}`);
+      const tag = items.length > 1 ? `[${item.plan?.game_title || item.url}] ` : "", title = item.plan?.game_title || item.url;
+      let lastPct = -1;
+      const glog = (m) => {
+        log(`${tag}${m}`);
+        const note = progressNote(m, lastPct); if (note) { if (note.pct != null) lastPct = note.pct; onItem({ index: i, title, state: "working", detail: note.detail }); }
+      };
+      onItem({ index: i, title, state: "working", detail: "Starting…" });
       try {
         if (ctrl?.cancelled) throw new Error("Cancelled.");
         const options = { outDir, mode: shared(item) ? "copy" : mode, log: glog, keep, ctrl };
         const manifest = await setupGame({ ...item, ...options, target: item.target || "windows" });
-        results[i] = { url: item.url, ok: true, manifest };
+        results[i] = { url: item.url, ok: true, manifest }; onItem({ index: i, title, state: "done", detail: manifest?.release?.tag ? `Done: ${manifest.release.tag}` : "Done" });
       } catch (err) {
         glog(`✗ ${item.url}: ${err.message}`);
-        results[i] = { url: item.url, ok: false, error: err.message };
+        results[i] = { url: item.url, ok: false, error: err.message }; onItem({ index: i, title, state: "failed", detail: err.message });
       }
     }
   };

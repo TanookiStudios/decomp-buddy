@@ -9,6 +9,7 @@ import { pipelineStatus } from "./pipeline.js";
 import { rejectsList } from "./rejects.js";
 import { releaseBuilds, scanKey } from "./scan.js";
 import { fetchPublished, planKey } from "./plans.js";
+import { easyWhy } from "./setupcard.js";
 import { fetchSharedSources } from "./sources/shared-sources.js";
 import { expandMultiGame, attachFacts, slug, artworkUrl } from "./expand.js";
 import { promoteReady, readWaiting, waitingFileNextTo, withoutExcluded } from "./waiting.js";
@@ -44,15 +45,11 @@ export function renameFromPlan(g, entry) {
 // three steps or fewer the first time it starts - on at least one kind of computer, for every game the card covers.
 // The file is easy when the program's own picker takes it, or when it just sits beside the program under any name
 // (the app puts it there); never when it's a whole folder of game files.
-const discSet = (label) => String(label || "").toLowerCase().replace(/\b(disc|disk|cd)\s*\d+(\s*of\s*\d+)?\b/g, "disc").replace(/\s+/g, " ").trim();
-const easyFile = (f) => f.kind === "game" && (f.how_provided === "in_app_picker"
-  || (f.how_provided === "folder" && !f.expected_filename && [".", "./"].includes(f.drop_into) && !/\bfiles\b/i.test(f.label || "")));
 export function easySetup(entry, gameTitle) {
   const want = compact(gameTitle);
   return Object.values(entry?.targets || {}).some((t) => {
     const gs = (t?.games || []).filter((x) => !want || compact(x.game_title) === want);
-    return gs.length > 0 && gs.every((x) => x.build?.method === "release" && (x.first_run || []).length <= 3
-      && new Set((x.game_files || []).map((f) => discSet(f.label))).size <= 1 && (x.game_files || []).every(easyFile));
+    return gs.length > 0 && gs.every((x) => easyWhy(x).ok);
   });
 }
 

@@ -1,24 +1,27 @@
 // Installed Games: how the shelves are sorted, which shelves show, and the play-time line on a card.
 // Plain functions with no page access, so test/shelves.test.js can run this file on its own.
 
-const LIB_SORTS = [["recent", "Recently Played"], ["most", "Most Played"], ["name", "Name"]];
+const LIB_SORTS = [["recent", "Recently Played"], ["most", "Most Played"], ["name", "Name"], ["size", "Size (Biggest First)"]];
 const byLastPlayed = (a, b) => (b.lastPlayed || b.setUpAt || "").localeCompare(a.lastPlayed || a.setUpAt || "");
-function sortLibrary(list, how) {
+// Favorites (the heart) always come first, whatever the sort. sizes: folder -> bytes, for "size".
+const favFirst = (g) => ((g.tags || []).some((t) => t.toLowerCase() === "favorites") ? 0 : 1);
+function sortLibrary(list, how, sizes = {}) {
   const by = how === "most" ? (a, b) => (b.playMinutes || 0) - (a.playMinutes || 0) || byLastPlayed(a, b)
-    : how === "name" ? (a, b) => String(a.title).localeCompare(String(b.title), undefined, { sensitivity: "base", numeric: true }) : byLastPlayed;
-  return [...list].sort(by);
+    : how === "name" ? (a, b) => String(a.title).localeCompare(String(b.title), undefined, { sensitivity: "base", numeric: true })
+    : how === "size" ? (a, b) => (sizes[b.folder] || 0) - (sizes[a.folder] || 0) || byLastPlayed(a, b) : byLastPlayed;
+  return [...list].sort((a, b) => favFirst(a) - favFirst(b) || by(a, b));
 }
 
 // shown: the games left after the tag filter and Show Hidden. Shelves in page order; the caller leaves out empty ones.
 // A tag in shelfTags (Settings: Show As Shelf) gets its own shelf above All Games while no tag filter is on.
-function libraryShelves(shown, { tag = "", shelfTags = [], sort = "recent" } = {}) {
-  const here = sortLibrary(shown.filter((g) => !g.onDevice), sort);
+function libraryShelves(shown, { tag = "", shelfTags = [], sort = "recent", sizes = {} } = {}) {
+  const here = sortLibrary(shown.filter((g) => !g.onDevice), sort, sizes);
   const has = (g, t) => (g.tags || []).some((x) => x.toLowerCase() === t.toLowerCase());
   return [
     { title: "Recently Played", items: shown.filter((g) => g.lastPlayed).sort(byLastPlayed).slice(1, 9) }, // the newest is the Continue Playing card
     ...(tag ? [] : shelfTags.map((t) => ({ title: t, tag: t, items: here.filter((g) => has(g, t)) }))),
     { title: tag ? `Tagged “${tag}”` : "All Games", items: here },
-    { title: "On Your Phones And Headsets", items: sortLibrary(shown.filter((g) => g.onDevice), sort) },
+    { title: "On Your Phones And Headsets", items: sortLibrary(shown.filter((g) => g.onDevice), sort, sizes) },
   ];
 }
 

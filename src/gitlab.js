@@ -4,7 +4,8 @@ const API = "https://gitlab.com/api/v4";
 const DOC_PATTERN = /^(readme|build(ing)?|install(ation)?|setup|getting[-_ ]?started|usage|faq)[^/]*\.(md|txt|rst)$|^docs?\/[^/]+\.md$/i;
 const HASH_PATTERN = /(^|\/)([^/]*\.(sha1|md5|sha256|crc32)|checksums?\.txt|hashes?\.txt|baserom[^/]*\.txt|roms?\.txt)$/i;
 
-const h = { "User-Agent": "decomp-buddy" };
+// Signed in when the pipeline has a read-only token (scripts/daily.sh): anonymous calls hit GitLab's 429s within the hour.
+const h = { "User-Agent": "decomp-buddy", ...(globalThis.process?.env?.GITLAB_TOKEN ? { "PRIVATE-TOKEN": process.env.GITLAB_TOKEN } : {}) };
 async function gl(pathname) {
   const res = await fetch(`${API}${pathname}`, { headers: h, signal: AbortSignal.timeout(30_000) });
   if (res.status === 404) return null;

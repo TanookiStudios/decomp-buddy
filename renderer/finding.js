@@ -29,6 +29,16 @@ function renderNewGames() {
 // ---- Games You May Like: same maker, same console's recomps, playable ones first - grouped by the
 // game of yours that suggested it. Nothing installed or wishlisted yet: complete games with a fresh release.
 const RECOMPISH = /recomp|decomp|port|native/i;
+// "Why Is This Recommended?": one line under each pick, in the words of the rule that picked it.
+const whyPicked = new Map();
+function whyOf(s, c) {
+  const parts = [];
+  if (s.owner && c.owner && s.owner.toLowerCase() === c.owner.toLowerCase()) parts.push(`Same maker as ${s.title}`);
+  else if (s.console === c.console && RECOMPISH.test(s.repo || "") && RECOMPISH.test(c.repo || "")) parts.push(`Another ${c.console} port, like ${s.title}`);
+  else if (s.console === c.console) parts.push(`Also ${c.console}, like ${s.title}`);
+  if (c.facts?.completeness === "playable") parts.push("playable start to finish"); else if (c.facts?.completeness === "mostly") parts.push("mostly playable");
+  return parts.join(", ");
+}
 function becausePicks() {
   const seeds = catalog.games.filter((g) => g.owner && installedFor(g));
   const from = seeds.length ? seeds : catalog.games.filter((g) => g.owner && isWished(g));
@@ -47,7 +57,7 @@ function becausePicks() {
       if (n > best) { best = n; by = s; }
     }
     if (best && ["playable", "mostly"].includes(c.facts?.completeness)) best += 1;
-    if (best >= 2) scored.push({ c, best, by });
+    if (best >= 2) scored.push({ c, best, by, why: whyOf(by, c) });
   }
   scored.sort((a, b) => b.best - a.best || (b.c.updatedAt || "").localeCompare(a.c.updatedAt || ""));
   return scored.slice(0, 60);
@@ -57,14 +67,16 @@ function renderForYou() {
   if (catalogLoading && !catalog.games.length) { $("forYouList").innerHTML = loadingGames(); return; }
   const picks = becausePicks();
   if (picks.length) {
-    const bySeed = new Map();
-    for (const p of picks) bySeed.set(p.by, [...(bySeed.get(p.by) || []), p.c]);
+    const bySeed = new Map(); whyPicked.clear();
+    for (const p of picks) { bySeed.set(p.by, [...(bySeed.get(p.by) || []), p.c]); whyPicked.set(p.c.id, p.why); }
     $("forYouMeta").textContent = "Picked from the games you've set up and the ones on your wishlist: same makers, same consoles.";
     $("forYouList").innerHTML = forYouTop() + groupedCards([...bySeed].sort((a, b) => b[1].length - a[1].length).map(([seed, list]) => [`Because You Have ${seed.title}`, list]));
     return;
   }
+  whyPicked.clear();
   const ready = catalog.games.filter((g) => g.repoUrl && !installedFor(g) && g.status === "latest" && ["playable", "mostly"].includes(g.facts?.completeness))
     .sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || "")).slice(0, 24);
+  for (const g of ready) whyPicked.set(g.id, `${g.facts?.completeness === "playable" ? "Playable start to finish" : "Mostly playable"}, with a new release`);
   $("forYouMeta").textContent = "Set up a game, or star one ☆ for your wishlist, and this page fills with games like it. Until then, here are complete games with a fresh release.";
   $("forYouList").innerHTML = forYouTop() + (ready.length ? groupedCards([["Ready To Play", ready]]) : `<p class="muted">${catalog.games.length ? "Nothing to suggest yet." : "Loading the catalog…"}</p>`);
 }

@@ -33,9 +33,13 @@ document.querySelector(".setTabs").addEventListener("keydown", (e) => {
   e.preventDefault(); settingsTab(tabs[(to + tabs.length) % tabs.length].dataset.settab, true);
 });
 try { const t = localStorage.getItem("settingsTab"); if (t) settingsTab(t); } catch {}
+document.addEventListener("click", (e) => { const b = e.target.closest(".browseTabs [data-btab]"); if (b) { showView(b.dataset.btab); if (b.dataset.btab === "new" && typeof renderNewGames === "function") renderNewGames(); if (b.dataset.btab === "foryou" && typeof renderForYou === "function") renderForYou(); } });
 function showView(name) {
   document.querySelectorAll("main > section.view").forEach((v) => v.classList.toggle("active", v.dataset.view === name));
-  document.querySelectorAll("nav.side button[data-nav]").forEach((b) => b.classList.toggle("active", b.dataset.nav === name));
+  // New Games and Games You May Like are tabs of Browse: Browse Games stays lit in the sidebar for all three.
+  const navName = ["new", "foryou"].includes(name) ? "browse" : name;
+  document.querySelectorAll("nav.side button[data-nav]").forEach((b) => b.classList.toggle("active", b.dataset.nav === navName));
+  document.querySelectorAll(".browseTabs [data-btab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.btab === name));
   if (["browse", "new", "foryou"].includes(name) && !catalog.games.length) loadCatalog();
   if (name === "admin") { renderPublished(); renderDead(); renderStats(); renderSuggestions(); if (catalog.games.length) plansStatus(); else loadCatalog({ refresh: false }).then(plansStatus); }
   if (name === "library") { renderLibrary(); renderPad(); }
@@ -371,6 +375,7 @@ async function renderLibrary() {
           ${g.canBuild ? `<button class="primary" type="button" data-lib="build">Build Here</button>` : ""}
           <button type="button" data-lib="mods">${g.modsSupported ? "Mods" : "Mods (none listed)"}</button>
           <button type="button" data-lib="saves">Saves</button>
+          ${g.goBackTo ? `<button type="button" data-lib="goback" title="Put ${esc(g.goBackTo)} back. Your saves are backed up first and stay.">Go Back To ${esc(g.goBackTo)}</button>` : ""}
           <button type="button" data-lib="versions">Versions</button>
           <button type="button" data-lib="config">Settings</button>
           ${g.repo ? `<button type="button" data-lib="detail">Details</button>` : ""}
@@ -380,7 +385,7 @@ async function renderLibrary() {
       </div>
       ${g.onDevice ? "" : `<button type="button" class="fav${isFav(g) ? " on" : ""}" data-lib="fav" aria-pressed="${isFav(g)}" aria-label="Favorite: ${esc(g.title)}" title="Favorites">${isFav(g) ? "♥" : "♡"}</button>`}
       <div class="title" translate="no">${esc(g.title)}</div><div class="chips">${esc(chips)}${padNotes(g) ? ` · <a href="#" data-lib="detail" title="${esc(padNotes(g))}">Controller Notes</a>` : ""}</div>
-      ${playedLine(g).length ? `<div class="chips played">${playedLine(g).map((x) => `<span>${esc(x)}</span>`).join(" · ")}</div>` : ""}
+      ${playedLine(g).length || (libSort === "size" && libSizes[g.folder]) ? `<div class="chips played">${[...(libSort === "size" && libSizes[g.folder] ? [fmtSize(libSizes[g.folder])] : []), ...playedLine(g)].map((x) => `<span>${esc(x)}</span>`).join(" · ")}</div>` : ""}
       <div class="main3">${playButton(g, `data-lib="play"`)}<button type="button" data-lib="open">Go To Folder</button><button type="button" data-lib="uninstall">Uninstall Game</button><button type="button" data-lib="extras" aria-expanded="false">More…</button></div>
     </div>`;
   };
@@ -397,12 +402,14 @@ async function renderLibrary() {
   $("libTags").innerHTML += `<label class="small">Sort <select id="libSort" aria-label="Sort Installed Games">${LIB_SORTS.map(([v, l]) => `<option value="${v}" ${libSort === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>`
     + (libTag ? `<label class="small"><input type="checkbox" id="libShelfTag" ${(settings.shelfTags || []).some((t) => t.toLowerCase() === libTag.toLowerCase()) ? "checked" : ""}> Show As Shelf</label>` : "");
   $("libTags").hidden = !library.length;
+  $("libSteamAll").hidden = !settings.steamAvailable || !library.some((g) => g.runsHere && g.exe && !g.onDevice);
   renderContinue([...shown].sort(byLastPlayed).find((g) => g.lastPlayed));
   renderThanks(shown);
   renderSyncBanner();
   renderDigest();
   renderPackUpdates();
-  $("shelves").innerHTML = [...libraryShelves(shown, { tag: libTag, shelfTags, sort: libSort }).map((x) => shelfOf(x.items, x.title, book)), shelfOf(wished, "Wishlist", wishTile)].join("") || `<p class="sub">Nothing set up yet. Browse Games → pick some → Set Up Games, and they'll appear here.</p>`;
+  if (libSort === "size" && shown.some((g) => libSizes[g.folder] === undefined)) { $("libStatus").textContent = "Measuring your games…"; Object.assign(libSizes, await window.buddy.librarySizes(shown.map((g) => g.folder)).catch(() => ({}))); $("libStatus").textContent = ""; }
+  $("shelves").innerHTML = [...libraryShelves(shown, { tag: libTag, shelfTags, sort: libSort, sizes: libSizes }).map((x) => shelfOf(x.items, x.title, book)), shelfOf(wished, "Wishlist", wishTile)].join("") || `<p class="sub">Nothing set up yet. Browse Games → pick some → Set Up Games, and they'll appear here.</p>`;
   const upds = library.filter((g) => g.repo && libUpdate(g)).length;
   $("libUpdateAll").hidden = !upds; $("libUpdateAll").textContent = `Update All (${upds})`;
   $("libMeta").textContent = `${library.length} game(s) set up${upds ? ` · ${upds} with updates` : ""}.`;
@@ -443,7 +450,13 @@ async function doUninstall(rom) {
     const r = await window.buddy.gameRemove(g.folder, rom);
     closeUninstall(); $("gamePanel").hidden = true;
     await renderLibrary();
-    $("libStatus").textContent = `${g.title} is uninstalled - its folder is in the Trash.${r.kept ? ` Your game files are in ${r.keptDir}.` : ""}${r.steam ? " Its Steam shortcut is still in Steam - remove it there." : ""}`; $("libStatus").className = "status ok";
+    $("libStatus").textContent = `${g.title} is uninstalled${r.undo ? "" : " - its folder is in the Trash"}.${r.kept ? ` Your game files are in ${r.keptDir}.` : ""}${r.steam ? " Its Steam shortcut is still in Steam - remove it there." : ""}`;
+    // Undo for a minute (the folder waits beside the others, then goes to the Trash).
+    if (r.undo) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "small"; b.textContent = "Undo";
+      b.onclick = async () => { b.disabled = true; try { await window.buddy.gameUndoRemove(r.undo); await renderLibrary(); $("libStatus").textContent = `${g.title} is back.`; } catch (err) { $("libStatus").textContent = err.message.replace(/^.*Error: /, ""); } };
+      $("libStatus").append(" ", b); setTimeout(() => b.isConnected && b.remove(), 60000);
+    }
   } catch (err) {
     $("uninstallState").textContent = err.message.replace(/^.*Error: /, ""); $("uninstallState").className = "status bad";
     $("uninstallDlg").querySelectorAll("button").forEach((b) => (b.disabled = false));
@@ -460,25 +473,41 @@ $("uninstallMove").onclick = () => doUninstall("move");
 $("uninstallDelete").onclick = () => doUninstall("delete");
 $("uninstallDlg").addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("uninstallYes").disabled) closeUninstall(); });
 let libTag = "", libShowHidden = false, libSort = "recent";
+const libSizes = {}; // folder -> bytes (Sort By Size)
 // The heart on a Library card: the tag "Favorites", which is a shelf of its own unless you turn that off.
 const FAV = "Favorites";
 const isFav = (g) => (g.tags || []).some((t) => t.toLowerCase() === FAV.toLowerCase());
 // A game that closes within seconds of Play: say so, with the end of what it printed.
 window.buddy.onGameFailed((f) => {
   const el = $("launchFail"); el.hidden = false; el.dataset.log = f.logPath;
+  // Crash Helper: the third time in a row, say so, and offer the build that worked before.
+  const third = f.streak >= 3;
   el.innerHTML = `<strong translate="no">${esc(f.title)}</strong> <strong>closed right away</strong> <span class="sub">(${esc(f.signal || `exit code ${f.code}`)})</span>`
+    + (third ? `<p style="margin:6px 0"><strong>That's ${f.streak} times in a row.</strong> ${f.goBackTo ? `If it worked before the last update, <b>Go Back To ${esc(f.goBackTo)}</b> puts that version back. ` : ""}The Install Doctor checks its files${navigator.userAgent.includes("Linux") ? " and the Linux parts it needs" : ""}, and a bug report sends the developer exactly what it printed.</p>` : "")
     + (f.tail ? `<pre class="logTail">${esc(f.tail)}</pre>` : `<p class="sub">It didn't print anything. Check the README for what it needs - often a missing game file or a graphics driver.</p>`)
-    + `<div class="row"><button type="button" class="primary" data-lf="doctor">Install Doctor</button><button type="button" data-lf="report">Report It To The Developer</button><button type="button" data-lf="open">Open The Full Log</button><button type="button" data-lf="close">Dismiss</button></div>`;
-  el.dataset.folder = f.folder; el.dataset.exit = f.signal || `exit code ${f.code}`;
+    + `<div class="row">${third && f.goBackTo ? `<button type="button" class="primary" data-lf="goback">Go Back To ${esc(f.goBackTo)}</button>` : ""}<button type="button" class="${third && f.goBackTo ? "" : "primary"}" data-lf="doctor">Install Doctor</button><button type="button" data-lf="report">Report It To The Developer</button><button type="button" data-lf="open">Open The Full Log</button><button type="button" data-lf="close">Dismiss</button></div>`;
+  el.dataset.folder = f.folder; el.dataset.exit = f.signal || `exit code ${f.code}`; el.dataset.goback = f.goBackTo || "";
 });
 $("launchFail").addEventListener("click", (e) => {
   const b = e.target.closest("[data-lf]"); if (!b) return;
+  if (b.dataset.lf === "goback") { const el = $("launchFail"), tag = el.dataset.goback, folder = el.dataset.folder; el.hidden = true; $("libStatus").textContent = `Going back to ${tag}…`; window.buddy.versionsRollback(folder, tag).then((r) => renderLibrary().then(() => { $("libStatus").textContent = `On ${r.tag} again. Try Play.`; }), (err) => { $("libStatus").textContent = err.message.replace(/^.*Error: /, ""); }); return; }
   if (b.dataset.lf === "open") window.buddy.open($("launchFail").dataset.log);
   else if (b.dataset.lf === "report") reportBug($("launchFail").dataset.folder, $("launchFail").dataset.exit).catch((err) => status(err.message.replace(/^.*Error: /, ""), "bad"));
   else if (b.dataset.lf === "doctor") { const g = library.find((x) => x.folder === $("launchFail").dataset.folder); if (g) { $("launchFail").hidden = true; openMore(g).then(() => { $("moreDoctor").scrollIntoView({ block: "start" }); runCheck(g); }); } }
   else $("launchFail").hidden = true;
 });
 try { libTag = localStorage.getItem("libTag") || ""; libSort = localStorage.getItem("libSort") || "recent"; } catch {}
+// Add Every Game To Steam: one at a time (each rewrites Steam's shortcuts file), stopping at the first real problem
+// (Steam still open, no Steam user) with the same words the single button uses.
+$("libSteamAll").onclick = async () => {
+  const todo = library.filter((g) => g.runsHere && g.exe && !g.onDevice); let added = 0, updated = 0;
+  $("libSteamAll").disabled = true;
+  try {
+    for (const [i, g] of todo.entries()) { $("libStatus").textContent = `Adding to Steam: ${g.title} (${i + 1} of ${todo.length})…`; const r = await window.buddy.gameSteam(g.folder); r.updated ? updated++ : added++; }
+    $("libStatus").textContent = `${added} game(s) added to Steam${updated ? `, ${updated} already there and updated` : ""}. Restart Steam to see them.`;
+  } catch (err) { $("libStatus").textContent = `${added + updated ? `${added + updated} done, then: ` : ""}${err.message.replace(/^.*Error: /, "")}`; }
+  finally { $("libSteamAll").disabled = false; }
+};
 $("libTags").addEventListener("click", (e) => { const b = e.target.closest("[data-tag]"); if (!b) return; libTag = b.dataset.tag; try { localStorage.setItem("libTag", libTag); } catch {} renderLibrary(); });
 $("libTags").addEventListener("change", async (e) => {
   if (e.target.id === "libShowHidden") { libShowHidden = e.target.checked; renderLibrary(); }
@@ -557,6 +586,7 @@ async function openConfig(g) {
 // your game file: its published, scanned plan is read (no AI key, nothing downloaded until you press Set Up).
 // Anything else only fills in the links box - reading it could spend your own AI key.
 window.buddy.onDeepLink(async (link) => {
+  if (link.addon) { document.querySelector('nav.side button[data-nav="addons"]')?.click(); await showOfficialAddon(link.addon); return; }
   if (!catalog.games.length) await loadCatalog({ refresh: false }).catch(() => {});
   const g = catalog.games.find((x) => x.owner && `${x.owner}/${x.repo}`.toLowerCase() === link.repo.toLowerCase() && (!link.game || !x.gameTitle || normTitle(x.gameTitle) === normTitle(link.game)));
   if (g) { await addToLinks([g.id], { simple: true }); status(`Getting ${g.title} ready - pick your game file when it asks.`, "ok"); return; }
@@ -746,6 +776,13 @@ $("shelves").onclick = async (e) => {
     else if (b.dataset.lib === "shortcut") { const r = await window.buddy.gameShortcut(g.folder); $("libStatus").textContent = `Shortcut added: ${r.file}`; $("libStatus").className = "status ok"; }
     else if (b.dataset.lib === "saves") await openSaves(g);
     else if (b.dataset.lib === "versions") await openVersions(g);
+    else if (b.dataset.lib === "goback") {
+      // Go Back A Version: one press, the build you had before (saves are backed up first and stay).
+      if (!confirm(`Put ${g.goBackTo} of ${g.title} back? Your saves are backed up first and stay.`)) return;
+      $("libStatus").textContent = `Going back to ${g.goBackTo}…`;
+      try { const r = await window.buddy.versionsRollback(g.folder, g.goBackTo); await renderLibrary(); $("libStatus").textContent = `${g.title} is on ${r.tag} again.`; }
+      catch (err) { $("libStatus").textContent = err.message.replace(/^.*Error: /, ""); }
+    }
     else if (b.dataset.lib === "config") await openConfig(g);
     else if (b.dataset.lib === "build") await startBuild(g);
     else if (b.dataset.lib === "mods") await openMods(g);
@@ -778,7 +815,8 @@ async function showDetail(g) {
   $("detailCover").innerHTML = typeof icon === "string" && icon !== "pending" ? `<img src="${icon}" alt="">` : "";
   if (icon === undefined && g.id) window.buddy.catalogIcon(g.id).then((r) => { if (r) { iconCache.set(g.id, r.dataUrl); $("detailCover").innerHTML = `<img src="${r.dataUrl}" alt="">`; } });
   $("detailTitle").textContent = g.title;
-  $("detailMeta").textContent = [g.console, g.project, g.version ? `Version ${g.version}` : "", g.status === "latest" ? "Latest" : g.status === "prerelease" ? "Pre-release" : "", g.updatedAt ? `Updated ${fmtDate(g.updatedAt)}` : "", g.platforms?.length ? g.platforms.join(" · ") : ""].filter(Boolean).join(" · ");
+  $("detailMeta").textContent = ["", g.project, g.version ? `Version ${g.version}` : "", g.status === "latest" ? "Latest" : g.status === "prerelease" ? "Pre-release" : "", g.updatedAt ? `Updated ${fmtDate(g.updatedAt)}` : "", g.platforms?.length ? g.platforms.join(" · ") : ""].filter(Boolean).join(" · ");
+  $("detailMeta").innerHTML = `<a href="#" class="conlink" data-console="${esc(g.console)}" title="Every ${esc(g.console)} game, best first">${esc(g.console)}</a>${esc($("detailMeta").textContent.replace(/^ · /, " · "))}`;
   // What the tiles leave out: where it's listed, how it was read, and the disc details verification uses.
   const srcs = (g.sources || [g.source]).filter(Boolean).map((id) => catalog.perSource?.[id]?.label || id);
   $("detailMore").textContent = [g.aka?.length && `Also known as ${g.aka.join(", ")}`, srcs.length && `Listed on ${srcs.join(", ")}`, g.repoGames && `One of ${g.repoGames} games in this repository`, g.region, g.serial && `Disc serial ${g.serial}`, g.bios && `BIOS ${g.bios}`, g.discs > 1 && `${g.discs} discs`].filter(Boolean).join(" · ");
@@ -792,7 +830,7 @@ async function showDetail(g) {
   showHowItRuns(g); showSetup(g); if (typeof addonsDetail === "function") addonsDetail(g); // addons.js loads after this file
   // The four numbers at a glance; one we don't have is left out.
   const big = (n) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
-  $("detailStats").innerHTML = [g.updatedAt && ["Released", esc(fmtDate(g.updatedAt))], g.downloads > 0 && ["Downloads", big(g.downloads)], g.version && ["Version", `<span translate="no">${esc(g.version)}</span>${g.scan?.at ? `</b><span class="badge inst">Scanned Clean</span><b>` : ""}`], g.stars > 0 && ["GitHub Stars", big(g.stars)], playedHere(g)]
+  $("detailStats").innerHTML = [g.updatedAt && ["Released", esc(fmtDate(g.updatedAt))], g.downloads > 0 && ["Downloads", big(g.downloads)], g.version && ["Version", `<span translate="no">${esc(g.version)}</span>${g.scan?.at ? `</b><span class="badge inst">Scanned Clean</span>${g.scan.dev ? `<span class="badge inst">${g.scan.dev === "signed" ? "Signed By The Developer" : "Matches Developer's Checksum"}</span>` : ""}<b>` : ""}`], g.stars > 0 && ["GitHub Stars", big(g.stars)], playedHere(g)]
     .filter(Boolean).map(([k, v]) => `<div><span class="sub">${k}</span><b>${v}</b></div>`).join("");
   $("detailDesc").textContent = ""; $("detailShots").innerHTML = ""; $("detailReleases").innerHTML = ""; $("detailReadme").innerHTML = `<p class="sub">Loading…</p>`;
   const inst = installedFor(g), upd = updateAvailable(g, inst);
@@ -800,6 +838,7 @@ async function showDetail(g) {
     g.repoUrl ? `<button type="button" data-det="repo">Repository</button>` : "",
     g.website ? `<button type="button" data-det="site">Website</button>` : "",
     `<button type="button" data-det="wish">${isWished(g) ? "★ Wishlisted" : "☆ Wishlist"}</button>`,
+    `<button type="button" data-det="share">Share</button>`,
     libraryCopy(g)?.photos ? `<button type="button" data-det="photos">Photos</button>` : "",
   ].join("");
   // Every version of it, side by side under the title (Maddie, 1 Dec 2026): this computer's first, then one button per
@@ -984,11 +1023,42 @@ $("detailActions").onclick = (e) => {
   if (b.dataset.det === "site") window.buddy.openExternal(detailGame.website);
   if (b.dataset.det === "play") window.buddy.openExternal(detailGame.playUrl);
   if (b.dataset.det === "wish") toggleWish(detailGame).then(() => showDetail(detailGame));
+  if (b.dataset.det === "share") openShare(detailGame);
   if (b.dataset.det === "photos") { window.buddy.photosOpen(libraryCopy(detailGame).folder).then(() => toast("Opened the game's Photos folder."), (err) => toast(err.message.replace(/^.*Error: /, ""))); }
   if (b.dataset.det === "add") addToLinks([detailGame.id], { simple: true, target: b.dataset.target });
   if (b.dataset.det === "update") addToLinks([detailGame.id], { andRead: true });
 };
 $("detailGet").onclick = $("detailActions").onclick; // the same buttons, moved up
+// Share A Game Card: a picture of the game (its art, name, console, what it runs on, how complete) with the
+// decompbuddy.com link, saved as a PNG to post anywhere. Made from what's already on this computer: nothing is sent.
+const DONE_SHARE = { playable: "Playable Start To Finish", mostly: "Mostly Playable", partial: "Partly Playable" };
+let shareGame = null;
+function openShare(g) {
+  shareGame = g; const art = iconCache.get(g.id), url = g.slug ? `decompbuddy.com/games/${g.slug}` : "decompbuddy.com";
+  const feats = Object.keys(FEATURE_LABEL).filter((k) => g.facts?.features?.[k]).slice(0, 3).map((k) => FEATURE_LABEL[k]);
+  $("shareCard").innerHTML = `${typeof art === "string" && art.startsWith("data:") ? `<img class="art" src="${art}" alt="${esc(g.title)} artwork">` : `<div class="noart" translate="no">${esc(g.title)}</div>`}
+    <div><h3 translate="no">${esc(g.title)}</h3><p class="meta">${esc([g.console, g.project].filter(Boolean).join(" · "))}</p>
+      <div class="chipset">${[DONE_SHARE[g.facts?.completeness], ...(g.platforms || []).filter((p) => p !== "Browser").slice(0, 5), ...feats].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("")}</div>
+      <div class="brand"><img src="mascot.png" alt="">Free on Decomp Buddy</div><div class="url" translate="no">${esc(url)}</div></div>`;
+  // Not modal: the app's own Save window (used with a controller) has to sit above it.
+  $("shareState").textContent = ""; $("shareDlg").show(); $("shareSave").focus();
+}
+$("shareDlg").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); $("shareDlg").close(); } });
+$("shareClose").onclick = () => $("shareDlg").close();
+$("shareCopy").onclick = async () => { const u = shareGame?.slug ? `https://decompbuddy.com/games/${shareGame.slug}` : "https://decompbuddy.com"; try { await window.buddy.copyText(u); $("shareState").textContent = "Link copied."; } catch { $("shareState").textContent = u; } };
+$("shareSave").onclick = async () => {
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const b = $("shareCard").getBoundingClientRect(), z = settings.uiScale || 1;
+  try { const r = await window.buddy.milestonesSavePng({ x: b.left * z, y: b.top * z, width: b.width * z, height: b.height * z }, `${shareGame.title} on Decomp Buddy`, "Save The Game Card"); $("shareState").textContent = r ? `Saved: ${r.file}` : ""; }
+  catch (err) { $("shareState").textContent = err.message.replace(/^.*Error: /, ""); }
+};
+// Console pages: Browse with just that console, the most complete ports first.
+function openConsole(name) {
+  showView("browse"); $("clearFilters").click(); $("catSearch").value = "";
+  if ([...$("catCon").options].some((o) => o.value === name || o.textContent === name)) $("catCon").value = name;
+  $("catSort").value = "best"; renderCatalog(); $("catalogList").scrollIntoView?.({ block: "start" });
+}
+document.addEventListener("click", (e) => { const a = e.target.closest("a.conlink[data-console]"); if (a) { e.preventDefault(); openConsole(a.dataset.console); } });
 document.getElementById("detail").addEventListener("click", (e) => { const a = e.target.closest("a[data-ext]"); if (a) { e.preventDefault(); window.buddy.openExternal(a.href); } });
 
 // ---------- Library folders (Settings) ----------
@@ -1413,6 +1483,20 @@ $("analyze").onclick = async () => {
 };
 
 let lastSetupResults = null; // what the last Set Up did - Phone Link reports it back to the phone
+// Update Everything panel: every game in a set-up or Update All run, one row each - waiting, what it's doing, done or
+// what went wrong - and how many are left. Fed by setup:item from the main process (src/run.js onItem).
+const batchRows = new Map();
+function batchStart(titles) {
+  batchRows.clear(); for (const t of titles) batchRows.set(t, { state: "waiting", detail: "Waiting" });
+  $("batchPanel").hidden = titles.length < 2; batchDraw();
+}
+function batchDraw() {
+  const rows = [...batchRows], left = rows.filter(([, r]) => r.state === "waiting" || r.state === "working").length;
+  $("batchLeft").textContent = left ? `· ${left} of ${rows.length} left` : `· all ${rows.length} finished`;
+  $("batchRows").innerHTML = rows.map(([t, r]) => `<div class="srcRow" role="listitem"><span>${{ done: "✓", failed: "✗", working: "…", waiting: "·" }[r.state]}</span><div><div class="lab" translate="no">${esc(t)}</div><div class="u${r.state === "failed" ? " bad" : ""}">${esc(r.detail)}</div></div></div>`).join("");
+}
+function batchItem(p) { const r = batchRows.get(p.title) || { state: "waiting" }; if (r.state === "done" || r.state === "failed") return; batchRows.set(p.title, { state: p.state, detail: p.detail || "" }); $("batchPanel").hidden = batchRows.size < 2; batchDraw(); }
+window.buddy.onSetupItem(batchItem);
 $("setup").onclick = async () => {
   const active = games.filter((g) => g.ok && !skipped.has(g.id));
   const items = active.map((g) => ({
@@ -1421,6 +1505,7 @@ $("setup").onclick = async () => {
   }));
   const warn = [...verifications.values()].filter((v) => v.status === "mismatch").length;
   $("setup").disabled = true; $("analyze").disabled = true; status("Setting up… (three games at a time)");
+  batchStart(active.map((g) => g.game_title));
   $("setupPause").hidden = false; $("setupCancel").hidden = false; $("setupPause").textContent = "Pause Downloads";
   try {
     const { results, setupCount, nudgedAt, outDir } = await window.buddy.setup({ items, folder: setupFolderPick() });
@@ -1609,7 +1694,10 @@ function visibleGames() {
   const byTitle = (a, b) => a.title.localeCompare(b.title) || a.project.localeCompare(b.project);
   const plats = (g) => ["Windows", "macOS", "Linux"].filter((p) => g.platforms.includes(p)).join(" · ") || "No builds";
   const day = (g) => g.addedAt || g.firstSeen || "";
-  if (sort === "popular") list.sort((a, b) => (b.downloads || 0) - (a.downloads || 0) || (b.stars || 0) - (a.stars || 0) || byTitle(a, b));
+  // Best First: the most complete ports, then the most downloaded (console pages open on this).
+  const DONE_RANK = { playable: 0, mostly: 1, partial: 2, wip: 3 }, rank = (g) => DONE_RANK[g.facts?.completeness] ?? 4;
+  if (sort === "best") list.sort((a, b) => rank(a) - rank(b) || (b.downloads || 0) - (a.downloads || 0) || byTitle(a, b));
+  else if (sort === "popular") list.sort((a, b) => (b.downloads || 0) - (a.downloads || 0) || (b.stars || 0) - (a.stars || 0) || byTitle(a, b));
   else if (sort === "stars") list.sort((a, b) => (b.stars || 0) - (a.stars || 0) || byTitle(a, b));
   else if (sort === "newest") list.sort((a, b) => day(b).localeCompare(day(a)) || byTitle(a, b));
   else if (sort === "updated") list.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
@@ -1670,6 +1758,7 @@ function portCard(g) {
     <div class="cover" data-cat="detail" data-id="${esc(g.id)}"><div data-icon="${esc(g.id)}">${art}</div>${tag}</div>
     <div class="t"><h4 translate="no"><a href="#" data-cat="detail" data-id="${esc(g.id)}">${esc(g.title)}</a></h4>
       <div class="line${line.good ? " good" : ""}">${esc(line.text)}</div>${line.plats ? `<div class="line">${esc(line.plats)}</div>` : ""}${g.facts?.features ? `<div class="line feat">${Object.keys(FEATURE_LABEL).filter((k) => g.facts.features[k]).slice(0, 3).map((k) => `<span>${FEATURE_LABEL[k]}</span>`).join(" · ")}</div>` : ""}${deckGreat(g) ? `<div class="line good">Runs Great On Steam Deck</div>` : ""}${g.repoUrl ? `<div class="line links"><a href="#" data-cat="ext" data-url="${esc(g.repoUrl)}" aria-label="Project Page: ${esc(g.title)}">Project Page</a> · <a href="#" data-cat="ext" data-url="${esc(releasesUrl(g.repoUrl, updTo))}" aria-label="What's New: ${esc(g.title)}">What's New</a></div>` : ""}</div>
+    ${typeof whyPicked !== "undefined" && whyPicked.get(g.id) && document.querySelector('section.view.active')?.dataset.view === "foryou" ? `<div class="line why" title="Why it's recommended">${esc(whyPicked.get(g.id))}</div>` : ""}
     <div class="acts">${act}<button class="star${isWished(g) ? " on" : ""}" type="button" data-cat="wish" data-id="${esc(g.id)}" aria-pressed="${isWished(g)}" aria-label="${isWished(g) ? "Remove from" : "Add to"} wishlist: ${esc(g.title)}" title="Wishlist">${isWished(g) ? "★" : "☆"}</button></div>
   </div>`;
 }
@@ -1809,7 +1898,8 @@ const dayOf = (d) => { const [y, m, n] = d.split("-").map(Number); return new Da
 async function showWhatsNew(all) {
   const list = await window.buddy.whatsNew(appliedLang, all).catch(() => []);
   if (!list.length) return;
-  $("whatsNewBody").innerHTML = list.map((v) => `<section class="relnotes" lang="${esc(appliedLang)}"><h3>${esc(`Version ${v.version}`)}${v.date ? ` · ${esc(dayOf(v.date))}` : ""}</h3>${v.html}</section>`).join("");
+  $("whatsNewBody").innerHTML = list.map((v) => `<section class="relnotes" lang="${esc(appliedLang)}"><h3>${esc(`Version ${v.version}`)}${v.date ? ` · ${esc(dayOf(v.date))}` : ""}</h3>${v.html}</section>`).join("")
+    + `<p class="sig" translate="no">— Maddie</p>`; // her signature under every update's notes (Maddie, 2 Dec 2026)
   for (const el of document.querySelectorAll("body > nav, body > main")) el.inert = true;
   $("whatsNew").hidden = false; $("whatsNewBody").scrollTop = 0; $("whatsNewClose").focus();
 }

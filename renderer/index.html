@@ -98,6 +98,7 @@ main.lookbg { background:linear-gradient(color-mix(in srgb, var(--bg) var(--bgdi
 .review { border:1px dashed var(--line); border-radius:8px; padding:10px 12px; margin:8px 0; display:grid; gap:6px } .review select, .review input { flex:1; min-width:0 }
 .file.drop { outline:2px dashed var(--accent); outline-offset:2px }
 dl.facts { display:grid; grid-template-columns:max-content 1fr; gap:4px 14px; margin:0 0 6px; font-size:14px } dl.facts dt { font-weight:600 } dl.facts dd { margin:0; color:var(--muted) }
+#whatsNewBody .sig { text-align:right; margin:14px 4px 4px; font:italic 26px/1.2 "Snell Roundhand", "Segoe Script", "Brush Script MT", "URW Chancery L", cursive; color:var(--fg, inherit) }
 .relnotes { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:8px; background:var(--card) } .relnotes h4 { margin:0 0 6px; font-size:14px }
 * { box-sizing:border-box } [hidden] { display:none !important } a { color:inherit }
 body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 var(--font); -webkit-font-smoothing:antialiased; display:flex; height:100vh }
@@ -258,13 +259,19 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
 :root[data-season="spooky"] { --bg:#120C16; --bg2:#2A1F30; --raised:#2A1F30; --card:#1D1424; --window:#2A1F30; --accent:#FF8A1F; --accentfg:#120C16; --pastel:#FFC48A; --pastelfg:#120C16; --focus:#C9A6FF; --log:#0C080F; --code:#2A1F30 }
 :root[data-season="snowy"] { --bg:#0B1220; --bg2:#1C2740; --raised:#1C2740; --card:#131C2E; --window:#1C2740; --accent:#8FD3FF; --accentfg:#0B1220; --pastel:#CFEAFF; --pastelfg:#0B1220; --focus:#FFFFFF; --log:#070C16; --code:#1C2740 }
 :root[data-season="valentine"] { --bg:#1A0B12; --bg2:#33141F; --raised:#33141F; --card:#24101A; --window:#33141F; --accent:#FF5C8A; --accentfg:#1A0B12; --pastel:#FFC2D4; --pastelfg:#1A0B12; --focus:#FFFFFF; --log:#12070C; --code:#33141F }
+:root[data-season="spring"] { --bg:#14111A; --bg2:#2A2232; --raised:#2A2232; --card:#1E1824; --window:#2A2232; --accent:#F7A8C8; --accentfg:#14111A; --pastel:#D9F2C9; --pastelfg:#14111A; --focus:#FFFFFF; --log:#0E0B12; --code:#2A2232 }
+:root[data-season="summer"] { --bg:#0B1416; --bg2:#173036; --raised:#173036; --card:#11222A; --window:#173036; --accent:#FFD35C; --accentfg:#0B1416; --pastel:#BFE8D9; --pastelfg:#0B1416; --focus:#FFFFFF; --log:#081012; --code:#173036 }
 @media (prefers-color-scheme: light) {
   :root[data-season="spooky"]:not([data-theme="dark"]) { --bg:#FFF6EE; --bg2:#F6E7DA; --raised:#F6E7DA; --card:#FFFFFF; --window:#F6E7DA; --accent:#B34700; --accentfg:#FFFFFF; --pastel:#FFD9B8; --pastelfg:#15151A; --focus:#6B2FB5; --code:#F6E7DA }
   :root[data-season="snowy"]:not([data-theme="dark"]) { --bg:#F3F8FD; --bg2:#E3EEF8; --raised:#E3EEF8; --card:#FFFFFF; --window:#E3EEF8; --accent:#1F6FB2; --accentfg:#FFFFFF; --pastel:#D6EBFA; --pastelfg:#15151A; --focus:#0B4F8A; --code:#E3EEF8 }
-  :root[data-season="valentine"]:not([data-theme="dark"]) { --bg:#FFF4F7; --bg2:#FBE3EA; --raised:#FBE3EA; --card:#FFFFFF; --window:#FBE3EA; --accent:#C2185B; --accentfg:#FFFFFF; --pastel:#FFD1DF; --pastelfg:#15151A; --focus:#8A0F3D; --code:#FBE3EA } }
+  :root[data-season="valentine"]:not([data-theme="dark"]) { --bg:#FFF4F7; --bg2:#FBE3EA; --raised:#FBE3EA; --card:#FFFFFF; --window:#FBE3EA; --accent:#C2185B; --accentfg:#FFFFFF; --pastel:#FFD1DF; --pastelfg:#15151A; --focus:#8A0F3D; --code:#FBE3EA }
+  :root[data-season="spring"]:not([data-theme="dark"]) { --bg:#FFF7FA; --bg2:#F4E9EF; --raised:#F4E9EF; --card:#FFFFFF; --window:#F4E9EF; --accent:#B23A6E; --accentfg:#FFFFFF; --pastel:#DDF2CF; --pastelfg:#15151A; --focus:#3E7A2E; --code:#F4E9EF }
+  :root[data-season="summer"]:not([data-theme="dark"]) { --bg:#F4FBF8; --bg2:#E0F1EA; --raised:#E0F1EA; --card:#FFFFFF; --window:#E0F1EA; --accent:#00756A; --accentfg:#FFFFFF; --pastel:#FFF0BF; --pastelfg:#15151A; --focus:#8A5A00; --code:#E0F1EA } }
 :root[data-theme="light"][data-season="spooky"] { --bg:#FFF6EE; --bg2:#F6E7DA; --raised:#F6E7DA; --card:#FFFFFF; --window:#F6E7DA; --accent:#B34700; --accentfg:#FFFFFF; --pastel:#FFD9B8; --pastelfg:#15151A; --focus:#6B2FB5; --code:#F6E7DA }
 :root[data-theme="light"][data-season="snowy"] { --bg:#F3F8FD; --bg2:#E3EEF8; --raised:#E3EEF8; --card:#FFFFFF; --window:#E3EEF8; --accent:#1F6FB2; --accentfg:#FFFFFF; --pastel:#D6EBFA; --pastelfg:#15151A; --focus:#0B4F8A; --code:#E3EEF8 }
 :root[data-theme="light"][data-season="valentine"] { --bg:#FFF4F7; --bg2:#FBE3EA; --raised:#FBE3EA; --card:#FFFFFF; --window:#FBE3EA; --accent:#C2185B; --accentfg:#FFFFFF; --pastel:#FFD1DF; --pastelfg:#15151A; --focus:#8A0F3D; --code:#FBE3EA }
+:root[data-theme="light"][data-season="spring"] { --bg:#FFF7FA; --bg2:#F4E9EF; --raised:#F4E9EF; --card:#FFFFFF; --window:#F4E9EF; --accent:#B23A6E; --accentfg:#FFFFFF; --pastel:#DDF2CF; --pastelfg:#15151A; --focus:#3E7A2E; --code:#F4E9EF }
+:root[data-theme="light"][data-season="summer"] { --bg:#F4FBF8; --bg2:#E0F1EA; --raised:#E0F1EA; --card:#FFFFFF; --window:#E0F1EA; --accent:#00756A; --accentfg:#FFFFFF; --pastel:#FFF0BF; --pastelfg:#15151A; --focus:#8A5A00; --code:#E0F1EA }
 #seasonCard { position:fixed; right:22px; bottom:22px; z-index:5; width:min(380px, calc(100vw - 44px)); box-shadow:0 12px 40px rgba(0,0,0,.45); border-color:var(--line-strong) } #seasonCard h3 { margin:0 }
 /* Mascot Moments: the mascot hops in for a moment when a set-up finishes, and hops in the 10-games note. None with reduced motion. */
 .mascotPop { position:fixed; right:28px; bottom:28px; width:110px; z-index:7; pointer-events:none; animation:mascotHop 1.8s cubic-bezier(.3,1.4,.5,1) both }
@@ -277,6 +284,19 @@ dl.facts dd:has(> span) { font-size:0; display:flex; flex-wrap:wrap; gap:4px }
 #snowfall { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:40 }
 #addons.drop { outline:3px dashed var(--accent); outline-offset:-6px }
 #detailGet { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 4px } #detailGet:empty { display:none }
+.setupList.gather { list-style:none; padding-left:4px }
+.gtile .line.why { color:var(--accent); font-size:12px; margin-top:2px }
+#couchKeys, #couchVideo { position:fixed; inset:0; z-index:30; background:rgb(0 0 0 / .88); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px }
+#couchKeys[hidden], #couchVideo[hidden] { display:none } #couchKeys h2 { margin:0; font-size:28px }
+.ckquery { min-width:min(640px, 90vw); min-height:52px; font-size:30px; padding:8px 16px; border-radius:12px; background:var(--card); color:var(--fg); border:2px solid var(--accent) }
+.ckgrid { display:grid; grid-template-columns:repeat(10, 64px); gap:8px } .ckgrid button { height:58px; font-size:22px; font-weight:700 } .ckgrid button.wide { grid-column:span 3 }
+.cvframe { width:min(1280px, 92vw); aspect-ratio:16/9 } .cvframe iframe { width:100%; height:100%; border:0; border-radius:12px }
+#shareDlg[open] { position:fixed; inset:0; margin:auto; height:fit-content; z-index:25; box-shadow:0 20px 60px rgb(0 0 0 / .55) }
+#shareDlg { background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:14px; padding:18px; width:min(640px, 94vw) } #shareDlg::backdrop { background:rgb(0 0 0 / .7) }
+.shareCard { display:grid; grid-template-columns:180px 1fr; gap:18px; align-items:center; padding:22px; border-radius:16px; background:linear-gradient(135deg, var(--bg2), var(--bg)); border:1px solid var(--line-strong) }
+.shareCard img.art { width:180px; height:180px; object-fit:cover; border-radius:12px } .shareCard .noart { width:180px; height:180px; border-radius:12px; background:var(--bg2); display:grid; place-items:center; font-weight:800; text-align:center; padding:10px }
+.shareCard h3 { margin:0 0 4px; font-size:26px; line-height:1.15 } .shareCard .meta { color:var(--muted); margin:0 0 8px } .shareCard .chipset { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px } .shareCard .chipset span { background:var(--pastel); color:var(--pastelfg); border-radius:99px; padding:2px 10px; font-size:13px; font-weight:600 }
+.shareCard .brand { display:flex; align-items:center; gap:8px; font-weight:700; font-size:14px } .shareCard .brand img { width:28px; height:28px } .shareCard .url { color:var(--accent); font-size:13px; font-weight:600 }
 .addonRow { display:flex; gap:14px; justify-content:space-between; align-items:flex-start; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:0 0 10px }
 .addonRow p { margin:4px 0 0 } .addonRow.bad { border-left:3px solid var(--bad) } .addonRow .actions { display:flex; gap:8px; align-items:center; flex-shrink:0 }
 section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; min-height:70vh; border:0; background:var(--bg) }
@@ -299,8 +319,6 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
 <nav class="side" aria-label="Sections" role="navigation">
   <div class="brand"><img src="mascot.png" alt=""><span>Decomp <b>Buddy</b></span></div>
   <button type="button" data-nav="browse" class="active">Browse Games</button>
-  <button type="button" data-nav="new">New Games</button>
-  <button type="button" data-nav="foryou">Games You May Like</button>
   <button type="button" data-nav="soon">Coming Soon <span id="soonBadge" class="badge upd" hidden></span></button>
   <span class="grp">Your Library</span>
   <button type="button" data-nav="library">Installed Games</button>
@@ -328,6 +346,7 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
       <p class="sub simpleOnly">Choose your own copy of each game below, then press Prepare Games. Your files are checked and everything is set up for this computer.</p>
       <p class="sub adv">Paste decomp / recomp GitHub links, or pick them in <strong>Browse Games</strong>. <strong>Read Repos</strong> finds out what each game needs, you choose your own game files (archives are fine), <strong>Set Up Games</strong> builds a ready-to-go folder per game and writes <strong>install.html</strong>.</p>
     </div>
+    <div id="batchPanel" class="addGame" hidden aria-labelledby="batchTitle"><h3 id="batchTitle" style="margin:0 0 6px">Setting Up <span class="sub" id="batchLeft"></span></h3><div id="batchRows" class="srcList" role="list"></div></div>
     <div class="legal" id="legal" hidden><span>Decomp Buddy never downloads games. You supply your own copies; verification checks they're the ones the project needs.</span><button id="legalOk" type="button">Got It</button></div>
     <div class="adv">
       <label for="urls">GitHub Links (One Per Line)</label>
@@ -354,7 +373,7 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
 
   <section id="library" class="view" data-view="library" aria-label="Installed games">
     <div><h1>Installed Games</h1><p class="sub" id="libMeta">Everything you've set up, ready to play.</p><p class="sub" id="padState" role="status" aria-live="polite" hidden></p></div>
-    <div class="actions"><button id="libUpdateAll" type="button" hidden>Update All</button><button id="libSend" type="button">Send To Another Computer…</button><button id="libReceive" type="button">Receive…</button><button id="libCouch" type="button" title="Full screen, big tiles, controller-friendly - for the TV or a Steam Deck">Big Picture Mode</button><button id="libAdopt" type="button">Adopt A Folder…</button><button id="libPack" type="button">Offline Pack…</button><button id="libPatch" type="button">Patch A ROM…</button><button id="libRefresh" type="button">Refresh</button></div>
+    <div class="actions"><button id="libUpdateAll" type="button" hidden>Update All</button><button id="libSteamAll" type="button" hidden title="Adds every game that runs on this computer to Steam, with its art (Steam has to be closed)">Add All To Steam</button><button id="libSend" type="button">Send To Another Computer…</button><button id="libReceive" type="button">Receive…</button><button id="libCouch" type="button" title="Full screen, big tiles, controller-friendly - for the TV or a Steam Deck">Big Picture Mode</button><button id="libAdopt" type="button">Adopt A Folder…</button><button id="libPack" type="button">Offline Pack…</button><button id="libPatch" type="button">Patch A ROM…</button><button id="libRefresh" type="button">Refresh</button></div>
     <div id="syncBanner" class="addGame" hidden role="region" aria-label="Newer saves from another computer"></div>
     <div id="digestPanel" class="addGame" hidden role="region" aria-label="What's new this week"></div>
     <div id="packUpdates" class="addGame" hidden role="region" aria-label="Mod and texture pack updates"></div>
@@ -414,6 +433,8 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
     </div>
     <h2 class="msHead">Installed</h2>
     <div id="addonsList"></div>
+    <h2 class="msHead">Official Add-Ons <span class="sub">Reviewed by Decomp Buddy and checked for viruses</span></h2>
+    <div id="addonsOfficial"><p class="sub">Loading the list…</p></div>
     <details class="addGame"><summary>Make Your Own</summary>
       <p class="sub">An add-on is a folder with an addon.json and a web page. Load your folder here while you work on it: it reloads by itself every time you save.</p>
       <div class="row"><button type="button" id="addonDev">Load A Folder While I Work On It…</button><a href="#" id="addonGuide">Read The Add-On Guide</a></div>
@@ -500,6 +521,7 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
     </div>
   </section>
   <section id="newgames" class="view" data-view="new" aria-label="New games">
+    <div class="setTabs browseTabs" role="tablist" aria-label="Browse"><button type="button" role="tab" data-btab="browse" aria-selected="false">All Games</button><button type="button" role="tab" data-btab="new" aria-selected="true">New Games</button><button type="button" role="tab" data-btab="foryou" aria-selected="false">Games You May Like</button></div>
     <div class="head">
       <div><h1>New Games</h1><p class="sub">The newest additions to the catalog, newest first.</p></div>
     </div>
@@ -508,6 +530,7 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
   </section>
 
   <section id="foryou" class="view" data-view="foryou" aria-label="Games you may like">
+    <div class="setTabs browseTabs" role="tablist" aria-label="Browse"><button type="button" role="tab" data-btab="browse" aria-selected="false">All Games</button><button type="button" role="tab" data-btab="new" aria-selected="false">New Games</button><button type="button" role="tab" data-btab="foryou" aria-selected="true">Games You May Like</button></div>
     <div class="head">
       <div><h1>Games You May Like</h1><p class="sub" id="forYouMeta">Picked from the games you've set up and the ones on your wishlist: same makers, same consoles.</p></div>
     </div>
@@ -574,6 +597,7 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
   </section>
 
   <section id="browse" class="view active" data-view="browse" aria-label="Game browser">
+    <div class="setTabs browseTabs" role="tablist" aria-label="Browse"><button type="button" role="tab" data-btab="browse" aria-selected="true">All Games</button><button type="button" role="tab" data-btab="new" aria-selected="false">New Games</button><button type="button" role="tab" data-btab="foryou" aria-selected="false">Games You May Like</button></div>
     <div class="head">
       <div><h1>Browse Games</h1><p class="sub"><span id="catalogMeta"></span></p></div>
       <div class="actions"><button id="kirbyBtn" type="button" hidden>Ask Kirby</button><button id="pickBtn" class="primary" type="button">What Should I Play?</button><button id="surpriseBtn" type="button" title="Opens one game you don't have yet">Surprise Me</button><button id="addGameBtn" type="button">Suggest A Decomp</button><button id="updatesBtn" type="button" title="Compare what's installed with the catalogs">Check For Updates</button><button id="catalogRefresh" type="button">Refresh</button></div>
@@ -582,7 +606,7 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
       <input id="catSearch" type="text" placeholder="Search title or project" autocomplete="off" spellcheck="false" aria-label="Search">
       <select id="catCon" aria-label="Console"><option value="">All Consoles</option></select>
       <select id="catRunsOn" aria-label="Runs on"><option value="">Runs On: Any</option><option value="Windows">Runs On: Windows</option><option value="macOS">Runs On: macOS</option><option value="Linux">Runs On: Linux</option><option value="Linux (ARM)">Runs On: Linux (ARM)</option><option value="Android">Runs On: Android</option><option value="Meta Quest">Runs On: Meta Quest</option><option value="Pico">Runs On: Pico</option><option value="iOS">Runs On: iPhone And iPad</option><option value="Vision Pro">Runs On: Vision Pro</option><option value="Browser">Runs On: Web Browser</option><option value="Steam Deck">Runs On: Steam Deck</option><option value="Xbox 360">Runs On: Xbox 360</option><option value="Xbox">Runs On: Xbox</option><option value="Xbox Series">Runs On: Xbox Series</option><option value="Switch">Runs On: Switch</option><option value="Wii U">Runs On: Wii U</option><option value="Wii">Runs On: Wii</option><option value="GameCube">Runs On: GameCube</option><option value="3DS">Runs On: 3DS</option><option value="DS">Runs On: DS</option><option value="PS Vita">Runs On: PS Vita</option><option value="PSP">Runs On: PSP</option><option value="PS2">Runs On: PS2</option><option value="PS3">Runs On: PS3</option><option value="PS4">Runs On: PS4</option><option value="Dreamcast">Runs On: Dreamcast</option><option value="PSVR">Runs On: PSVR</option><option value="PS5">Runs On: PS5</option><option value="PS1">Runs On: PS1</option><option value="N64">Runs On: N64</option><option value="GBA">Runs On: GBA</option><option value="Retro Handheld">Runs On: Retro Handheld (PortMaster)</option><option value="3DO">Runs On: 3DO</option><option value="Atari ST">Runs On: Atari ST</option><option value="UEFI">Runs On: UEFI (Boots From USB)</option><option value="Commander X16">Runs On: Commander X16</option><option value="NumWorks">Runs On: NumWorks Calculator</option></select>
-      <select id="catSort" aria-label="Sort"><option value="popular">Popular</option><option value="newest">Newest</option><option value="updated">Recently Updated</option><option value="stars">Most GitHub Stars</option><option value="title">A-Z</option><option value="console" selected>Console, Then Title</option><option value="platforms">Runs On, Then Console</option></select>
+      <select id="catSort" aria-label="Sort"><option value="best">Best First</option><option value="popular">Popular</option><option value="newest">Newest</option><option value="updated">Recently Updated</option><option value="stars">Most GitHub Stars</option><option value="title">A-Z</option><option value="console" selected>Console, Then Title</option><option value="platforms">Runs On, Then Console</option></select>
       <button id="moreFiltersBtn" type="button" aria-expanded="false" aria-controls="moreFilters">More Filters</button>
     </div>
     <div class="filters" role="group" aria-label="Quick filters">
@@ -764,10 +788,10 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
         </div>
         <div class="lookPart">
           <label for="lookSeason">Season</label>
-          <select id="lookSeason" style="width:auto" aria-describedby="lookSeasonHelp"><option value="">None</option><option value="spooky">Spooky</option><option value="snowy">Snowy</option><option value="valentine">Valentine's Day</option></select>
-          <p class="sub" id="lookSeasonHelp">Halloween, winter or Valentine's Day colors over the whole app. Your accent color, if you chose one, stays on top.</p>
+          <select id="lookSeason" style="width:auto" aria-describedby="lookSeasonHelp"><option value="">None</option><option value="spooky">Spooky</option><option value="snowy">Snowy</option><option value="valentine">Valentine's Day</option><option value="spring">Spring</option><option value="summer">Summer</option></select>
+          <p class="sub" id="lookSeasonHelp">Halloween, winter, Valentine's Day, spring or summer colors over the whole app. Your accent color, if you chose one, stays on top.</p>
           <div id="lookSnowRow" hidden><label class="check"><input id="lookSnow" type="checkbox" aria-describedby="lookSnowHelp"> <span id="lookSnowName">Falling Snow</span></label>
-          <p class="sub" id="lookSnowHelp">Snow (or hearts, on Valentine's Day) drifts down over the app. It never covers anything you click, and it stops when your computer is set to reduce motion.</p></div>
+          <p class="sub" id="lookSnowHelp">Snow, hearts or cherry blossoms drift down over the app (fireflies in summer). It never covers anything you click, and it stops when your computer is set to reduce motion.</p></div>
         </div>
         <div class="lookPart">
           <label class="check"><input id="lookFont" type="checkbox" aria-describedby="lookFontHelp"> Dyslexia-Friendly Font</label>
@@ -997,6 +1021,12 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="addonBackground" hidden aria-hidden="true"></div>
+<dialog id="shareDlg" aria-labelledby="shareTitle">
+  <h2 id="shareTitle" class="sr">Share This Game</h2>
+  <div id="shareCard" class="shareCard"></div>
+  <p class="sub" id="shareState" role="status" aria-live="polite"></p>
+  <div class="row"><button type="button" class="primary" id="shareSave">Save As Picture</button><button type="button" id="shareCopy">Copy Link</button><button type="button" id="shareClose">Close</button></div>
+</dialog>
 <dialog id="addonAsk" aria-labelledby="addonAskName">
   <h2 id="addonAskName" translate="no"></h2>
   <p class="sub" id="addonAskBy" translate="no"></p>
@@ -1013,14 +1043,17 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
   <div class="row"><button type="button" class="primary" id="seasonYes"></button><button type="button" id="seasonNo" data-pad-back>No Thanks</button></div>
 </div>
 <div id="couch" hidden role="dialog" aria-modal="true" aria-label="Big Picture Mode">
-  <div class="cbar"><img src="mascot.png" alt=""><strong>Decomp Buddy</strong><span class="grow"></span><span class="chint">A Play · Y Details · B Back · LB/RB Rows · Start Exit</span><button id="couchExit" type="button">Exit Big Picture Mode</button></div>
+  <div class="cbar"><img src="mascot.png" alt=""><strong>Decomp Buddy</strong><span class="grow"></span><span class="chint" id="couchHints">A Play · Y Details · X Search · B Back · LB/RB Rows · Start Exit</span><button id="couchExit" type="button">Exit Big Picture Mode</button></div>
   <div id="couchRows"></div>
   <div id="couchDetail" hidden role="region" aria-live="polite"></div>
+  <div id="couchKeys" hidden role="dialog" aria-modal="true" aria-labelledby="couchKeysTitle"><h2 id="couchKeysTitle">Search Your Games</h2><div class="ckquery" id="couchQuery" aria-live="polite"></div><div class="ckgrid" id="couchKeyGrid" role="group" aria-label="Keyboard"></div><p class="chint" id="couchKeysHint"></p></div>
+  <div id="couchVideo" hidden role="dialog" aria-modal="true" aria-label="Trailer"><div class="cvframe" id="couchVideoFrame"></div><p class="chint" id="couchVideoHint"></p></div>
   <div id="couchStatus" class="cstatus" role="status" aria-live="polite"></div>
   <div id="kioskPad" hidden role="dialog" aria-modal="true" aria-labelledby="kioskPadTitle">
     <h2 id="kioskPadTitle">Enter The PIN</h2>
     <div id="kioskDots" class="kdots" aria-hidden="true"></div><span id="kioskCount" class="sr" aria-live="polite"></span>
     <p id="kioskMsg" class="kmsg" role="alert"></p>
+    <p class="chint" id="kioskHint"></p>
     <div id="kioskKeys" class="kkeys" role="group" aria-label="PIN Keypad"><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" class="kword" data-k="clear">Clear</button><button type="button" data-k="0">0</button><button type="button" class="kword" data-k="ok">OK</button></div>
     <button id="kioskCancel" type="button">Back To Games</button>
   </div>

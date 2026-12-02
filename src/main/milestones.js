@@ -31,12 +31,12 @@ ipcMain.handle("milestones:get", async () => {
   return { stamps: won.stamps, fresh: won.fresh, toGo: Object.entries(toGo).sort().map(([console, minutes]) => ({ console, minutes, need: STAMP_MINUTES })), month: monthKey(now), challenges: monthChallenges(games, monthKey(now)), recap: yearRecap(games, { today: now, stamps: won.stamps }) };
 });
 // rect: the card's place in the page (CSS pixels at the page's zoom). The picture is what's on screen there.
-ipcMain.handle("milestones:savePng", async (e, { rect, name }) => {
+ipcMain.handle("milestones:savePng", async (e, { rect, name, title = "Save Your Year Card" }) => {
   const r = Object.fromEntries(["x", "y", "width", "height"].map((k) => [k, Math.max(0, Math.round(Number(rect?.[k]) || 0))]));
   if (!r.width || !r.height) throw new Error("The card isn't on screen.");
   const png = (await e.sender.capturePage(r)).toPNG();
   const file = `${String(name || "Your Year In Decomps").replace(/[<>:"/\\|?*\x00-\x1f]/g, "").slice(0, 80)}.png`;
-  const pick = await showSave(e, { title: "Save Your Year Card", defaultPath: path.join(app.getPath("pictures"), file), filters: [{ name: "PNG Picture", extensions: ["png"] }] });
+  const pick = await showSave(e, { title: String(title).slice(0, 60), defaultPath: path.join(app.getPath("pictures"), file), filters: [{ name: "PNG Picture", extensions: ["png"] }] });
   if (pick.canceled || !pick.filePath) return null;
   const out = /\.png$/i.test(pick.filePath) ? pick.filePath : `${pick.filePath}.png`;
   fs.writeFileSync(out, png);

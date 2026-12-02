@@ -21,6 +21,7 @@ import { Readable } from "node:stream";
 import { releasesOf, saveReleases } from "./releases-cache.mjs";
 import { scanKey, pickRelease, releaseBuilds, applyScans, parseYara } from "../src/scan.js";
 import { FILES } from "../src/mirror.js";
+import { checksumAssets, signatureFor, parseSums, compareSums } from "../src/devsig.js";
 
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const site = arg("--site") || path.join(os.homedir(), "Documents/GitHub/TanookiStudios-Site");
@@ -107,7 +108,7 @@ if (backfill) {
 const builds = releaseBuilds(plans, { next: true }).filter((b) => (!only || b.planKey.endsWith(`:${only}`)) && (!onlyRepos || onlyRepos.has(b.planKey.split(":").slice(1).join(":"))));
 const byRepo = new Map();
 for (const b of builds) (byRepo.get(b.planKey) || byRepo.set(b.planKey, []).get(b.planKey)).push(b);
-const todo = new Map(); let gone = 0, unreachable = 0, i = 0;
+const todo = new Map(), devTodo = []; let gone = 0, unreachable = 0, i = 0;
 await Promise.all(Array.from({ length: 6 }, async () => {
   const keys = [...byRepo.keys()];
   while (i < keys.length) {
@@ -122,6 +123,8 @@ await Promise.all(Array.from({ length: 6 }, async () => {
       // Already scanned and GitHub still serves the same bytes (or can't say otherwise): nothing to do.
       const same = had && !/^Heuristics\.Limits\.Exceeded/.test(had.signature || "") && (asset.digest ? asset.digest === `sha256:${had.sha256}` : had.size === asset.size && had.tag === release.tag);
       if (!same || rescan) todo.set(k, { key: k, repo: full, tag: release.tag, asset });
+      const lists = checksumAssets(release.assets);
+      if (lists.length && (scans.files[k]?.dev?.tag !== release.tag || rescan)) devTodo.push({ key: k, host, owner, tag: release.tag, asset, lists, assets: release.assets });
     }
   }
 }));
@@ -220,6 +223,41 @@ await Promise.all(Array.from({ length: 4 }, async () => {
   }
 }));
 scans.updatedAt = new Date().toISOString(); writeJSON(SCANS, scans);
+
+// 3b. The developer's own checksum list (and its signature, when there is one): see src/devsig.js. Small files only,
+// and once per release; a file not scanned clean has nothing to vouch for.
+const GPG = [`${BREW}/bin/gpg`, "/usr/local/bin/gpg", "/opt/homebrew/bin/gpg"].find((p) => fs.existsSync(p));
+const keysOf = new Map(), small = async (url) => { const r = await fetch(url, { headers: { "User-Agent": "decomp-buddy" } }); if (!r.ok) throw new Error(`${r.status}`); return Buffer.from(await r.arrayBuffer()); };
+async function devSigned(host, owner, list, listBuf, sigAsset) {
+  if (!GPG || !sigAsset || !["github", "gitlab"].includes(host)) return null;
+  const home = fs.mkdtempSync(path.join(TMP, "gpg-"));
+  try {
+    if (!keysOf.has(owner + host)) keysOf.set(owner + host, await small(`https://${host === "gitlab" ? "gitlab.com" : "github.com"}/${owner}.gpg`).catch(() => null));
+    const keys = keysOf.get(owner + host); if (!keys || !/BEGIN PGP PUBLIC KEY/.test(keys)) return "no-key";
+    const kf = path.join(home, "keys.asc"), lf = path.join(home, "list"), sf = path.join(home, "list.sig");
+    fs.writeFileSync(kf, keys); fs.writeFileSync(lf, listBuf); fs.writeFileSync(sf, await small(sigAsset.url));
+    execFileSync(GPG, ["--batch", "--homedir", home, "--import", kf], { stdio: "pipe" });
+    try { const out = execFileSync(GPG, ["--batch", "--homedir", home, "--status-fd", "1", "--verify", sf, lf], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); return /\[GNUPG:\] VALIDSIG /.test(out) ? "verified" : "bad"; }
+    catch { return "bad"; }
+  } finally { fs.rmSync(home, { recursive: true, force: true }); }
+}
+let devMatch = 0, devMismatch = 0, devSigned_ = 0;
+for (const d of devTodo.slice(0, 300)) {
+  const r = scans.files[d.key]; if (!r?.clean) continue;
+  try {
+    for (const list of d.lists) {
+      const buf = await small(list.url), verdict = compareSums(parseSums(buf.toString("utf8"), list.name), d.asset.name, r.sha256);
+      if (!verdict) continue;
+      const signed = verdict === "match" ? await devSigned(d.host, d.owner, list.name, buf, signatureFor(list.name, d.assets)) : null;
+      r.dev = { tag: d.tag, list: list.name, checksum: verdict, ...(signed ? { signed } : {}) };
+      if (verdict === "match") devMatch++; else { devMismatch++; console.log(`  developer's checksum doesn't match: ${d.key} ${d.asset.name} (${list.name})`); }
+      if (signed === "verified") devSigned_++; else if (signed === "bad") console.log(`  developer's signature didn't check out: ${d.key} ${list.name}`);
+      break;
+    }
+    if (!r.dev || r.dev.tag !== d.tag) r.dev = { tag: d.tag, checksum: null }; // lists that don't name this file: asked once per release
+  } catch (err) { console.log(`  could not read the developer's checksum list for ${d.key}: ${err.message}`); }
+}
+if (devTodo.length) { scans.updatedAt = new Date().toISOString(); writeJSON(SCANS, scans); console.log(`developer checksums: ${devMatch} match${devSigned_ ? ` (${devSigned_} signed)` : ""}, ${devMismatch} don't${GPG ? "" : " (gpg not installed: signatures not checked)"}`); }
 
 // 4. Results onto the published plans: clean files get their fingerprint, flagged ones are blocked.
 // Re-read plans.json: it may have changed while this ran (follow.mjs, ccplans import). Results go onto the current file.

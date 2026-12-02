@@ -67,12 +67,40 @@ ipcMain.handle("game:remove", async (e, { folder, rom = "delete" }) => {
   if (kiosk.locked) throw new Error("That is switched off in Kiosk Mode.");
   const f = libraryFolder(folder), m = readM(f);
   const kept = rom === "move" ? moveRomsOut(f, m, romKeepDir(loadSettings())) : { dir: null, files: [] };
-  // Test harness only: a throwaway "Trash" so a smoke run never puts anything in the real one.
-  if (process.env.DECOMP_HEADLESS && process.env.DECOMP_TRASH_DIR) { fs.mkdirSync(process.env.DECOMP_TRASH_DIR, { recursive: true }); fs.renameSync(f, path.join(process.env.DECOMP_TRASH_DIR, path.basename(f))); }
-  else await shell.trashItem(f);
+  // Undo Uninstall: the folder waits a minute in a hidden folder beside it (same drive, so moving it is instant and
+  // moving it back is too), then goes to the Trash. Moved-out game files stay where they went, so no Undo for those.
+  let undo = null;
+  if (rom !== "move") { try { undo = holdForUndo(f); } catch { undo = null; } }
+  if (!undo) await toTrash(f);
   try { writeInstallHtml(path.dirname(f)); } catch {}
   logTo(e.sender, `Removed ${m.displayName || m.plan?.game_title || path.basename(f)}: moved ${f} to the Trash.${kept.files.length ? ` Kept ${kept.files.length} game file(s) in ${kept.dir}.` : ""}${m.steamAppId ? " Its Steam shortcut is still in Steam - remove it there." : ""}`);
-  return { steam: !!m.steamAppId, kept: kept.files.length, keptDir: kept.dir };
+  return { steam: !!m.steamAppId, kept: kept.files.length, keptDir: kept.dir, undo };
+});
+// Test harness only: a throwaway "Trash" so a smoke run never puts anything in the real one.
+async function toTrash(p) {
+  if (process.env.DECOMP_HEADLESS && process.env.DECOMP_TRASH_DIR) { fs.mkdirSync(process.env.DECOMP_TRASH_DIR, { recursive: true }); fs.renameSync(p, path.join(process.env.DECOMP_TRASH_DIR, `${Date.now()}-${path.basename(p)}`)); }
+  else await shell.trashItem(p);
+}
+const UNDO_DIR = ".decomp-buddy-undo", UNDO_MS = Number(process.env.DECOMP_UNDO_MS) || 60000, held = new Map(); // token -> { from, at }
+function holdForUndo(f) {
+  const dir = path.join(path.dirname(f), UNDO_DIR); fs.mkdirSync(dir, { recursive: true });
+  const token = crypto.randomBytes(6).toString("hex"), at = path.join(dir, `${token}-${path.basename(f)}`);
+  fs.renameSync(f, at); held.set(token, { from: f, at });
+  setTimeout(() => { if (held.delete(token)) toTrash(at).then(() => { try { fs.rmdirSync(dir); } catch {} }).catch(() => {}); }, UNDO_MS);
+  return token;
+}
+ipcMain.handle("game:undoRemove", (_e, { token }) => {
+  const h = held.get(token); if (!h) throw new Error("Too late to undo - it's in the Trash now.");
+  if (fs.existsSync(h.from)) throw new Error("A folder with that name is back already.");
+  held.delete(token); fs.renameSync(h.at, h.from); try { fs.rmdirSync(path.dirname(h.at)); } catch {}
+  try { writeInstallHtml(path.dirname(h.from)); } catch {}
+  return true;
+});
+// Quitting (or a crash last time) never strands a game in the hidden folder: it goes to the Trash then.
+app.on("before-quit", () => { for (const [token, h] of held) { held.delete(token); try { if (process.env.DECOMP_HEADLESS && process.env.DECOMP_TRASH_DIR) fs.renameSync(h.at, path.join(process.env.DECOMP_TRASH_DIR, path.basename(h.at))); else shell.trashItem(h.at); } catch {} } });
+app.whenReady().then(() => {
+  const s = loadSettings();
+  for (const d of [s.installDir, ...(s.libraryFolders || [])].filter(Boolean)) { const u = path.join(d, UNDO_DIR); try { for (const n of fs.readdirSync(u)) toTrash(path.join(u, n)).catch(() => {}); } catch {} }
 });
 
 // Thank The Developer: shown once per game, after an hour of play (src/thanks.js); either button marks it done.

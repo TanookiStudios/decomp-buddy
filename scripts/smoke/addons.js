@@ -12,9 +12,11 @@ await window.buddy.addonsDevAdd(`${ROOT}/scripts/smoke/addon-fixtures/wall-test`
 await window.buddy.addonsDevAdd(`${ROOT}/scripts/smoke/addon-fixtures/bg-test`);
 await loadAddons(); await wait(300);
 out.rows = [...document.querySelectorAll("#addonsList .addonRow b")].map((b) => b.textContent);
-await wait(3500); out.background = await window.buddy.addonsStorageGet("bg-test", "results");
+// Waits for the background add-on to finish (it starts with the app; a busy Mac took over 3.5 s).
+for (let i = 0; i < 75 && !out.background; i++) { await wait(200); out.background = await window.buddy.addonsStorageGet("bg-test", "results"); }
 for (const el of liveFrames()) if (frameInfo.get(el).place === "background") post(el.contentWindow, { event: "gamePlayed", data: { id: "x", title: "Alpha", minutes: 5 } });
 await wait(800); out.heard = await window.buddy.addonsStorageGet("bg-test", "heard");
+await loadAddons(); await wait(1500); out.bgStarts = await window.buddy.addonsStorageGet("bg-test", "starts"); // a reload mustn't restart it
 out.nav = [...document.querySelectorAll("[data-addon-nav]")].map((b) => b.textContent);
 document.querySelector('[data-addon-nav="wall-test"]').click(); await wait(6000);
 out.walls = await window.buddy.addonsStorageGet("wall-test", "results");
@@ -33,7 +35,7 @@ out.rowsAfterForget = [...document.querySelectorAll("#addonsList .addonRow b")].
 const w = out.walls || {};
 const bg = out.background || {};
 const ok = out.asked === "Play Log 1.0.0" && /web files/.test(out.bad) && [...out.rows].sort().join() === "Background Test,Play Log,Wall Test" && out.nav.length === 2
-  && bg.place === "background" && bg.fileOpen === "blocked" && bg.fileSave === "blocked" && bg.play === "blocked" && bg.install === "blocked" && bg.firstNote === "WENT THROUGH" && bg.secondNote === "blocked" && bg.copy === "WENT THROUGH" && out.heard?.title === "Alpha"
+  && out.bgStarts === 1 && bg.place === "background" && bg.fileOpen === "blocked" && bg.fileSave === "blocked" && bg.play === "blocked" && bg.install === "blocked" && bg.firstNote === "WENT THROUGH" && bg.secondNote === "blocked" && bg.copy === "WENT THROUGH" && out.heard?.title === "Alpha"
   && w.parentDoc === "blocked" && w.parentBuddy === "blocked" && w.directFetch === "blocked" && w.otherSite === "blocked" && w.namedSite === 200
   && w.reservedKey === "blocked" && w.fileLink === "blocked" && w.place === "screen" && w.games > 1000 && out.becamePlayLog === false
   && out.screenAsked.includes("play-log:screen:library.list") && out.panel && out.panel.height && out.panel.height !== "120px"

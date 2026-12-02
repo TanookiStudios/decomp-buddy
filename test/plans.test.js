@@ -56,6 +56,7 @@ test("facts are read again after a newer release, at most every 3 days", async (
   const now = Date.parse("2026-11-11T00:00:00Z");
   const e = { facts: { completeness: "wip" }, factsAt: "2026-11-04T14:17:45Z" };
   assert.equal(factsDue({}, { updatedAt: "2026-11-10T00:00:00Z" }, now), true);               // never read
+  assert.equal(factsDue({ facts: {}, factsAt: new Date(now).toISOString(), factsStale: true }, {}, now), true); // its README changed
   assert.equal(factsDue(e, { updatedAt: "2026-11-10T17:05:30Z" }, now), true);                // 7 releases later (Metroid Prime 4)
   assert.equal(factsDue(e, { updatedAt: "2026-11-01T00:00:00Z" }, now), false);               // nothing new since
   assert.equal(factsDue({ ...e, factsAt: "2026-11-09T00:00:00Z" }, { updatedAt: "2026-11-10T00:00:00Z" }, now), false); // read 2 days ago

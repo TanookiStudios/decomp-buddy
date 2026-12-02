@@ -39,6 +39,7 @@ function drawKioskDots() { $("kioskDots").textContent = "●".repeat(kioskEntry.
 function askKioskPin({ thenClose = false } = {}) {
   kioskThenClose = thenClose; kioskEntry = ""; drawKioskDots(); $("kioskMsg").textContent = "";
   $("kioskPad").hidden = false; $("couchRows").inert = true;
+  if (typeof padHint === "function") $("kioskHint").textContent = `${padHint("a")} presses a number · ${padHint("b")} goes back`;
   kioskKeys()[0].focus();
 }
 function hideKioskPad() { $("kioskPad").hidden = true; $("couchRows").inert = false; $("couchRows").querySelector(".ctile")?.focus(); }

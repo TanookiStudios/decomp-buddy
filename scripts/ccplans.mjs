@@ -18,6 +18,7 @@ import path from "node:path";
 import { z } from "zod";
 import { SYSTEM as PLAN_SYSTEM, Analysis, renderContext } from "../src/plan.js";
 import { SYSTEM as FACTS_SYSTEM, Facts, extractFacts } from "../src/facts.js";
+import { applyFix } from "../src/fixes.js";
 import { analyzeOne } from "../src/run.js";
 import { writePlans, planKey, TARGET_OF_PLATFORM, factsDue } from "../src/plans.js";
 import { targetOf, assetMismatch } from "../src/targets.js";
@@ -165,7 +166,13 @@ async function validate(w, ans, ctx) {
     const parsed = Facts.safeParse(ans.facts);
     if (!parsed.success) problems.push(`facts: ${parsed.error.issues.slice(0, 3).map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`);
     else {
-      entry.facts = await extractFacts(ctx, { provider: { label: "Claude Code" }, ask: async () => structuredClone(parsed.data) }); entry.factsAt = new Date().toISOString();
+      const before = entry.facts;
+      entry.facts = await extractFacts(ctx, { provider: { label: "Claude Code" }, ask: async () => structuredClone(parsed.data) }); entry.factsAt = new Date().toISOString(); delete entry.factsStale;
+      // A developer's fix (Fix My Listing) survives a fresh read while its quote is still in the README.
+      for (const [field, fx] of Object.entries(before?.fixed || {})) {
+        const value = field === "completeness" ? before.completeness : field === "steam_deck" ? before.steam_deck : field.startsWith("feature:") ? (before.features?.[field.slice(8)] ? "yes" : "no") : null;
+        if (value) { const r = applyFix(entry.facts, { field, value, quote: fx.quote }, ctx.readme || ""); if (r.result.startsWith("applied")) entry.facts = r.facts; }
+      }
       // The app's grounding quietly resets claims the text doesn't back - say which, so the answer can be fixed.
       for (const k of ["completeness", "completeness_quote", "steam_deck", "deck_quote"]) if (JSON.stringify(entry.facts[k]) !== JSON.stringify(parsed.data[k])) warnings.push(`facts.${k} was reset by grounding (${JSON.stringify(parsed.data[k]).slice(0, 60)} → ${JSON.stringify(entry.facts[k]).slice(0, 40)}) - the quote must be verbatim and actually about that`);
       for (const k of ["fullscreen", "resolution", "ultrawide", "vsync"]) if (parsed.data.config?.keys?.[k] && !entry.facts.config?.keys?.[k]) warnings.push(`facts.config.keys.${k} was dropped by grounding`);

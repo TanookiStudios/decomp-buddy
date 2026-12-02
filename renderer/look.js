@@ -8,7 +8,8 @@ const lookShown = { bgImage: null, music: null };
 // (pointer-events: none). About 30 frames a second, fewer flakes on a small window, paused while the window is hidden,
 // and never under reduced motion. White on the dark look, soft blue on the light one.
 // What falls with which look: snow with Snowy, hearts with Valentine's Day.
-const FALLING = { snowy: "snow", valentine: "hearts" };
+const FALLING = { snowy: "snow", valentine: "hearts", spring: "petals", summer: "fireflies" };
+const FALL_NAME = { snow: "Falling Snow", hearts: "Falling Hearts", petals: "Falling Blossoms", fireflies: "Fireflies" };
 let snowKind = "snow";
 let snowOn = false, snowRaf = 0, snowLast = 0, flakes = [];
 const snowFit = () => { const c = $("snowfall"), r = window.devicePixelRatio || 1; c.width = window.innerWidth * r; c.height = window.innerHeight * r; c.getContext("2d").setTransform(r, 0, 0, r, 0, 0); };
@@ -43,16 +44,19 @@ function snowDraw(dt) {
   const c = $("snowfall"), r = window.devicePixelRatio || 1;
   if (c.width !== Math.round(window.innerWidth * r) || c.height !== Math.round(window.innerHeight * r)) snowFit(); // started hidden or tiny: fit now
   // As many flakes as the window has room for (a window that started hidden had none to begin with).
-  const want = Math.round(Math.min(140, (window.innerWidth * window.innerHeight) / 9000) * (snowKind === "hearts" ? 0.45 : 1)); // hearts are bigger: fewer of them
+  const want = Math.round(Math.min(140, (window.innerWidth * window.innerHeight) / 9000) * ({ hearts: 0.45, petals: 0.5, fireflies: 0.3 }[snowKind] || 1)); // bigger things: fewer of them
   while (flakes.length < want) flakes.push(snowNew(false));
   flakes.length = Math.min(flakes.length, want);
   const ctx = c.getContext("2d"), dark = getComputedStyle(document.documentElement).colorScheme.includes("dark");
   ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
   for (const f of flakes) {
-    f.y += f.v * dt; f.sway += dt; f.x += Math.sin(f.sway) * 12 * dt;
+    if (snowKind === "fireflies") { f.y -= f.v * 0.25 * dt; f.sway += dt * 0.7; f.x += Math.sin(f.sway * 1.3) * 18 * dt; if (f.y < -5) Object.assign(f, snowNew(false), { y: window.innerHeight + 5 }); } // they wander up, slowly
+    else { f.y += f.v * dt; f.sway += dt; f.x += Math.sin(f.sway) * 12 * dt; }
     if (f.y > window.innerHeight + 5) Object.assign(f, snowNew(true));
     ctx.globalAlpha = f.a;
-    if (snowKind === "hearts") { ctx.fillStyle = f.r > 2 ? (dark ? "#ff5c8a" : "#c2185b") : (dark ? "#ffb3c8" : "#e0456f"); heart(ctx, f.x, f.y, 5 + f.r * 2.6, Math.sin(f.sway) * 0.35); }
+    if (snowKind === "petals") { ctx.fillStyle = f.r > 2 ? (dark ? "#f7a8c8" : "#e07aa6") : (dark ? "#ffd6e8" : "#f2a7c3"); ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.sway); ctx.beginPath(); ctx.ellipse(0, 0, 2.5 + f.r * 1.6, 1.4 + f.r * 0.7, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+    else if (snowKind === "fireflies") { const glow = 0.35 + 0.65 * Math.abs(Math.sin(f.sway * 2 + f.r)); ctx.globalAlpha = f.a * glow; ctx.fillStyle = dark ? "#fff3a0" : "#b38f00"; ctx.shadowColor = dark ? "#ffe066" : "#d9b400"; ctx.shadowBlur = 8; ctx.beginPath(); ctx.arc(f.x, f.y, 1 + f.r * 0.8, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; }
+    else if (snowKind === "hearts") { ctx.fillStyle = f.r > 2 ? (dark ? "#ff5c8a" : "#c2185b") : (dark ? "#ffb3c8" : "#e0456f"); heart(ctx, f.x, f.y, 5 + f.r * 2.6, Math.sin(f.sway) * 0.35); }
     else { ctx.fillStyle = dark ? "#ffffff" : "#7fa9cf"; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill(); }
   }
 }
@@ -109,7 +113,7 @@ function lookControls(l) {
   $("musicVolume").value = Math.round((l.musicVolume ?? 0.5) * 100); $("musicVolumeVal").textContent = `${$("musicVolume").value}%`;
   $("lookLayout").value = l.layout || "grid";
   $("cardSize").value = l.cardSize || 150; $("cardSizeVal").textContent = `${$("cardSize").value} px`;
-  $("lookSeason").value = l.season || ""; $("lookSnowRow").hidden = !FALLING[l.season]; $("lookSnowName").textContent = l.season === "valentine" ? "Falling Hearts" : "Falling Snow"; $("lookSnow").checked = l.snow !== false; snowfall(l.snow !== false && FALLING[l.season]); $("lookFont").checked = l.font === "dyslexic"; $("lookMascot").checked = l.mascot !== false; $("lookStartSound").checked = !!l.startSound;
+  $("lookSeason").value = l.season || ""; $("lookSnowRow").hidden = !FALLING[l.season]; $("lookSnowName").textContent = FALL_NAME[FALLING[l.season]] || "Falling Snow"; $("lookSnow").checked = l.snow !== false; snowfall(l.snow !== false && FALLING[l.season]); $("lookFont").checked = l.font === "dyslexic"; $("lookMascot").checked = l.mascot !== false; $("lookStartSound").checked = !!l.startSound;
 }
 
 const lookSay = (m, cls = "") => { $("lookState").textContent = m; $("lookState").className = `sub ${cls}`; };
@@ -172,6 +176,8 @@ function mascotMoment() {
 // ---- Seasonal looks: in season (October, and December to mid-January) a card offers it once. Never switched on by itself.
 const SEASON_CARD = {
   spooky: ["Spooky Season Is Here", "Want Decomp Buddy in Halloween colors for October? You can switch back any time in Settings → Make It Yours → Season.", "Try Spooky"],
+  spring: ["Spring Is Here", "Want Decomp Buddy in spring colors, with cherry blossoms drifting down? You can switch back any time in Settings → Look And Language → Season.", "Try Spring"],
+  summer: ["Summer Is Here", "Want Decomp Buddy in summer colors, with fireflies at the edges of the night? You can switch back any time in Settings → Look And Language → Season.", "Try Summer"],
   valentine: ["Valentine's Day Is Coming", "Want Decomp Buddy in red and pink, with hearts drifting down, for Valentine's Day? You can switch back any time in Settings → Make It Yours → Season.", "Try Valentine's Day"],
   snowy: ["Snowy Season Is Here", "Want Decomp Buddy in winter colors for the holidays? You can switch back any time in Settings → Make It Yours → Season.", "Try Snowy"],
 };

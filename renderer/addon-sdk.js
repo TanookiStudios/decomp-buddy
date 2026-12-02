@@ -30,7 +30,7 @@
     for (const [k, v] of Object.entries(t || {})) if (/^[a-z]+$/.test(k) && typeof v === "string") document.documentElement.style.setProperty(`--db-${k}`, v);
     document.documentElement.style.colorScheme = t?.dark ? "dark" : "light";
   }
-  // A panel on a game page grows to fit its content (up to 2000 pixels).
+  // A panel on a game page grows to fit its content (up to 4000 pixels).
   const report = () => ask("ui.setHeight", Math.ceil(document.documentElement.scrollHeight)).catch(() => {});
   window.addEventListener("load", () => { report(); new ResizeObserver(report).observe(document.documentElement); });
 
@@ -49,13 +49,13 @@
       /** Start an installed game, like pressing Play. Only from the add-on's screen or panel, while it's showing. */
       play: (id) => ask("library.play", id),
     }),
-    /** A small box of your own (1 MB in all), kept on this computer. Values are anything JSON can hold. */
+    /** A box of your own (20 MB in all), kept on this computer. Values are anything JSON can hold. */
     storage: Object.freeze({ get: (key) => ask("storage.get", key), set: (key, value) => ask("storage.set", key, value) }),
     /** The internet, only for the websites your addon.json lists in "hosts". Resolves to { status, headers, body }
      *  (body is text; use JSON.parse for JSON). Redirects come back as 3xx with headers.location. */
     net: Object.freeze({ fetch: (url, { method = "GET", headers = {}, body, as = "text" } = {}) => ask("net.fetch", String(url), { method, headers, body, as }) }),
     /** Files the player picks in the system's own window. open({ accept: ["json"], as: "text" | "base64" }) resolves to
-     *  { name, size, data } or null if they cancel (10 MB at most). save(name, data, { encoding: "text" | "base64" })
+     *  { name, size, data } or null if they cancel (200 MB at most). save(name, data, { encoding: "text" | "base64" })
      *  resolves to the saved file's name, or null. Only from the add-on's screen or panel, while it's showing. */
     files: Object.freeze({ open: (opts) => ask("files.open", opts || {}), save: (name, data, opts) => ask("files.save", name, data, opts || {}) }),
     clipboard: Object.freeze({ copy: (text) => ask("clipboard.copy", String(text)) }),

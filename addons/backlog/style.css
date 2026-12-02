@@ -1,0 +1,6 @@
+body { margin: 0; padding: 16px 20px; font: 14px/1.45 system-ui, sans-serif; background: var(--db-bg); color: var(--db-fg); }
+body:has(#panel:not([hidden])) { background: var(--db-card); padding: 10px 12px; }
+.muted { color: var(--db-muted); } ol { padding-left: 22px; } li { padding: 6px 0; border-bottom: 1px solid var(--db-line); }
+li button.link { all: unset; cursor: pointer; font-weight: 600; } li button.link:focus-visible { outline: 2px solid var(--db-accent); }
+button { font: inherit; border: 0; border-radius: 8px; padding: 7px 12px; background: var(--db-accent); color: var(--db-accentfg); cursor: pointer; }
+li button.rm { background: transparent; color: var(--db-muted); padding: 2px 8px; } .row { display: flex; gap: 8px; margin-top: 14px; }

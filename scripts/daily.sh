@@ -16,7 +16,13 @@ WEB=~/Documents/GitHub/DecompBuddy-Site
 DAY=$(date +%F)
 LOG=~/.decomp-buddy-scan/daily-$DAY.txt
 mkdir -p ~/.decomp-buddy-scan
-export GITHUB_TOKEN=$(gh auth token -u TanookiStudios)
+# The Tanooki Studios account token: pushes, and the gh command (it reads GH_TOKEN first), e.g. triage's notes to authors.
+export GH_TOKEN=$(gh auth token -u TanookiStudios)
+# Reading GitHub (follow, scan, stars...) uses the hourly run's own GitHub App when it's set up (scripts/gh-app-token.mjs,
+# its own 5,000 an hour), else the account token as before. GitLab is signed in with a read-only token when there is one.
+APP_TOKEN=$(node scripts/gh-app-token.mjs 2>>"$LOG" || true)
+export GITHUB_TOKEN=${APP_TOKEN:-$GH_TOKEN}
+[[ -s ~/.decomp-buddy-scan/gitlab-token ]] && export GITLAB_TOKEN=$(tr -d '[:space:]' < ~/.decomp-buddy-scan/gitlab-token)
 say() { echo "$*" | tee -a "$LOG"; }
 mark() { touch ~/.decomp-buddy-scan/daily-$DAY.$1; }
 need() { [[ -f ~/.decomp-buddy-scan/daily-$DAY.$1 ]] || { say "✗ run '$1' first today"; exit 1; }; }
@@ -40,13 +46,16 @@ ship() {
   say "live app catalog: ${got#* } games"
   # Emails people who submitted a game that's now live or can't be listed (each once; the address is then deleted).
   curl -fsS -X POST https://tanookistudios.com/api/decomp-notify | tee -a "$LOG"; echo >> "$LOG"
+  # Stuck games (Maddie hears once about each), developers' "New Release" notices, and the Weekly Email (each address at
+  # most once in 6.5 days, so calling it every run is safe).
+  for ep in decomp-stuck-alert decomp-release-notify decomp-weekly-send; do curl -fsS -X POST "https://tanookistudios.com/api/$ep" | tee -a "$LOG"; echo >> "$LOG"; done
   # Only Decomp Buddy's files: the studio site can hold other projects' unfinished work.
   git -C "$SITE" add public/decomp-buddy; git -C "$WEB" add -A
   for r in "$SITE" "$WEB"; do git -C "$r" diff --cached --quiet || git -C "$r" commit -qm "Daily Decomp Buddy update $DAY
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"; done
   # Everything lives on the Tanooki Studios account; push as it, whichever gh account is active.
-  for r in "$SITE" "$WEB"; do git -C "$r" -c credential.helper= -c "credential.helper=!GH_TOKEN=$GITHUB_TOKEN gh auth git-credential" push -q 2>&1 | tail -1 || say "push failed: $r"; done
+  for r in "$SITE" "$WEB"; do git -C "$r" -c credential.helper= -c "credential.helper=!GH_TOKEN=$GH_TOKEN gh auth git-credential" push -q 2>&1 | tail -1 || say "push failed: $r"; done
 }
 
 # A step refreshes the lock it runs under, so `lock` can tell a live run from a dead one.
@@ -122,6 +131,11 @@ PY
     f=(~/.decomp-buddy-boxart/answers/*.json(N)); (( ${#f} )) && { node scripts/boxart-picks.mjs import 2>&1 | grep -E "^boxart" | tee -a "$LOG"; mkdir -p ~/.decomp-buddy-boxart/answers-done; mv $f ~/.decomp-buddy-boxart/answers-done/; }
     # Games named in GitHub's legal notices, for decompbuddy.com/taken-down.
     node scripts/takedowns.mjs --site "$SITE" 2>&1 | grep -E "^takedowns" | tee -a "$LOG" || say "✗ takedown list not refreshed (the last one stays)"
+    # Fix My Listing fixes Maddie approved (checked against each README first), the Official Add-On List (every 6 hours:
+    # downloads, checks and virus-scans each approved add-on), and the Stuck Alarm's list.
+    node scripts/fixes.mjs --site "$SITE" 2>&1 | grep -E "^(fixes|  )" | tee -a "$LOG" || say "✗ listing fixes not applied (tried again next run)"
+    [[ -n $(find "$SITE/public/decomp-buddy/addons.json" -mmin -360 2>/dev/null) ]] || node scripts/addonlist.mjs --site "$SITE" 2>&1 | grep -E "^(addonlist|  )" | tee -a "$LOG" || say "✗ add-on list not refreshed (the last one stays)"
+    node scripts/stuck.mjs --site "$SITE" 2>&1 | grep -E "^stuck" | tee -a "$LOG"
     ship
     mark publish; say "✓ $DAY published" ;;
   ping)

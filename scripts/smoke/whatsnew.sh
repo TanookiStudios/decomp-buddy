@@ -14,6 +14,6 @@ for mode in upgrade fresh; do
   OUT=$(SMOKE_TIMEOUT=${SMOKE_TIMEOUT:-60000} scripts/smoke.sh $W/$mode.js $P 2>&1 || true)
   R=$(print -r -- "$OUT" | sed -n '/^RESULT/,$p' | tr -d '\n' ); [ -n "$R" ] || R="RESULT-ERROR no result ($mode)"
   print -r -- "$mode: $R"
-  print -r -- "$R" | grep -q '"ok":true' || fail=1
+  print -r -- "$R" | grep -qE '"ok": ?true' || fail=1
 done
 exit $fail

@@ -58,7 +58,7 @@ export function writePlans(file, entries) {
 // a project's own status changes as it grows. At most every 3 days, so a project releasing nightly isn't re-read hourly.
 export const FACTS_REFRESH_MS = 3 * 86400e3;
 export function factsDue(entry, game, now = Date.now()) {
-  if (!entry?.facts) return true;
+  if (!entry?.facts || entry.factsStale) return true; // factsStale: its README changed (scripts/features.mjs prep)
   const at = Date.parse(entry.factsAt || ""), released = Date.parse(game?.updatedAt || "");
   return released > at && now - at > FACTS_REFRESH_MS;
 }

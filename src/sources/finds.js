@@ -89,7 +89,7 @@ export async function enrichFromGitHub(key) {
 
 // The same facts for a GitLab project, from GitLab's public API (no key needed for public projects).
 export async function enrichFromGitLab(key) {
-  const api = `https://gitlab.com/api/v4/projects/${encodeURIComponent(key)}`, h = { "User-Agent": "decomp-buddy" };
+  const api = `https://gitlab.com/api/v4/projects/${encodeURIComponent(key)}`, h = { "User-Agent": "decomp-buddy", ...(process.env.GITLAB_TOKEN ? { "PRIVATE-TOKEN": process.env.GITLAB_TOKEN } : {}) };
   const get = async (u) => { const r = await fetch(u, { headers: h, signal: AbortSignal.timeout(20_000) }); if (r.status === 429) throw new Error("GitLab rate limit hit."); return r.ok ? r.json() : null; };
   const meta = await get(api);
   if (!meta) return infoFrom(key, {}, []);

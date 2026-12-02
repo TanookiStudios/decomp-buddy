@@ -107,6 +107,17 @@ await Promise.all(Array.from({ length: 6 }, async () => {
 
 if (!only) for (const full of await goneAmong(Object.keys(plans.plans).filter((k) => k.startsWith("github:") && !byRepo.has(k)).map((k) => k.slice(7)))) gone.add(full);
 if (gone.size) console.log(`gone from GitHub: ${[...gone].join(", ")}`);
+// Moved Projects Finder: a project gone from GitHub that answers on GitLab or Codeberg under the same name goes into the
+// intake queue there (D1 decomp_suggestions, what Add A Game uses), so the next runs list it from its new home.
+if (gone.size && !dry && !only) {
+  const { findMoved } = await import("../src/moved.js"), { execFileSync } = await import("node:child_process"), siteDir = path.dirname(path.dirname(DIR));
+  for (const full of [...gone].slice(0, 60)) {
+    const m = await findMoved(full); if (!m) continue;
+    const key = `${m.host}:${full}`.toLowerCase(), q = (x) => `'${String(x).replace(/'/g, "''")}'`;
+    try { execFileSync("npx", ["wrangler", "d1", "execute", "tanooki-site", "--remote", "--command", `INSERT INTO decomp_suggestions (repo_key, repo_url, note) VALUES (${q(key)}, ${q(m.url)}, 'Moved from GitHub (found by the pipeline)') ON CONFLICT(repo_key) DO NOTHING`], { cwd: siteDir, stdio: "ignore" }); console.log(`  ${full}: moved to ${m.host === "gitlab" ? "GitLab" : "Codeberg"} - queued from ${m.url}`); }
+    catch (err) { console.log(`  ${full}: found on ${m.host} but couldn't queue it (${err.message.split("\n")[0]})`); }
+  }
+}
 console.log(`follow: ${tally.arm ? `${tally.arm} ARM Linux build(s) added, ` : ""}${tally.current} current, ${tally.advanced} moved to a newer release, ${tally.waiting} waiting for their scan, ${tally.review} need a look, ${tally.replan} need new steps${tally.unreachable ? `, ${tally.unreachable} skipped (GitHub didn't answer)` : ""}`);
 fs.mkdirSync(OUT, { recursive: true });
 if (!only) {

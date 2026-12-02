@@ -299,13 +299,17 @@ document.getElementById("import").onclick = async () => {
 
 | What | Limit |
 |---|---|
-| Files in an add-on | 500, 20 MB in all, web files only (`.html .js .mjs .css .json .txt .md`, pictures, fonts, sounds) |
-| Storage | 1 MB per add-on |
-| `net.fetch` | 5 MB per answer, 20 seconds, `https://` on your hosts only |
-| `files.open` / `files.save` | 10 MB / 50 MB |
-| Notifications | one every 10 seconds |
-| Websites in `hosts` | 10 |
-| A game-page panel | 2,000 pixels tall |
+| Files in an add-on | 5,000, 200 MB in all, web files only (`.html .js .mjs .css .json .txt .md`, pictures (`.avif` too), fonts, sounds (`.mp3 .ogg .wav .m4a .flac .opus`), video (`.mp4 .webm`)) |
+| Storage | 20 MB per add-on |
+| `net.fetch` | 100 MB per answer, 2 minutes, `https://` on your hosts only. What you send with POST: up to 10 MB |
+| `files.open` / `files.save` | 200 MB / 500 MB |
+| Notifications | one every 5 seconds |
+| Websites in `hosts` | 50. `https://*.example.com` counts as one and covers all of example.com's subdomains |
+| A game-page panel | 4,000 pixels tall |
+
+**Video and music don't count against `net.fetch`.** A `<video>`, `<audio>` or `<img>` whose address is on one of your
+hosts plays straight from that website, streamed, with no size limit. A media player only needs its servers in `hosts`
+(often one `https://*.` entry).
 
 ## Packing And Sharing
 
@@ -314,7 +318,15 @@ document.getElementById("import").onclick = async () => {
   installed they see the name, the author, where it shows up and the websites it uses.
 - **From GitHub:** players paste your project's link into **Install From GitHub**. Decomp Buddy takes your latest
   release's `.zip` with "addon" in its name, or your main branch if there isn't one.
-- **Updating:** raise `version` and share the new zip. Installing it replaces the old version and keeps what it saved.
+- **Updating:** raise `version` (numbers only, like `1.2.0`) and put out the new zip. Installing it replaces the old
+  version and keeps what it saved. Players who installed from your GitHub link, or from the Official Add-On List, are
+  told on the Add-Ons screen when a newer version is out and update with one press.
+- **The Official Add-On List:** send your project's link at
+  [decompbuddy.com/developers/addons](https://decompbuddy.com/developers/addons#official-list). Once it's approved, we
+  take your newest release's zip, check `addon.json` and every file, scan it for malware and pin that exact file. It then
+  shows in the app under **Official Add-Ons** and at [decompbuddy.com/addons](https://decompbuddy.com/addons), where an
+  **Install In Decomp Buddy** button opens the app at your add-on. A new version goes through the same checks before
+  players are offered it.
 - **Removing:** the player presses Remove. The add-on and what it saved go to the Trash.
 
 ## The Walls, And Why
@@ -351,4 +363,8 @@ when it's running in the menu bar or system tray.
 
 **Can I sell my add-on?** It's yours. Decomp Buddy doesn't take a cut, and doesn't host payments.
 
-**Is there an official list of add-ons?** Not yet. Share your zip or your GitHub link wherever your players are.
+**Is there an official list of add-ons?** Yes: the Official Add-On List (see Packing And Sharing). You can also share
+your zip or your GitHub link anywhere; both install the same way.
+
+**Can I link straight to my add-on?** Once it's on the official list, `decompbuddy://addon?id=<your id>` opens
+Decomp Buddy at it, with the usual look-first window before anything is installed.

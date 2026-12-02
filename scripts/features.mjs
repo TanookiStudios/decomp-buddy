@@ -46,11 +46,12 @@ if (process.argv[2] === "prep") {
   fs.mkdirSync(RD, { recursive: true });
   for (const f of fs.readdirSync(DIR)) if (/^(batch|answers)-\d+\.(md|json)$/.test(f)) fs.rmSync(path.join(DIR, f));
   for (const f of fs.readdirSync(RD)) fs.rmSync(path.join(RD, f));
-  const keys = Object.keys(plans.plans), hits = []; let i = 0, unread = 0;
+  const keys = Object.keys(plans.plans), hits = [], changed = []; let i = 0, unread = 0;
   await Promise.all(Array.from({ length: 8 }, async () => {
     while (i < keys.length) {
       const key = keys[i++], [host, full] = key.split(":"), [owner, repo] = full.split("/");
       const text = await readme(host, owner, repo); if (text === null) { unread++; continue; }
+      if (!only && decided[key] && decided[key] !== sha(text)) changed.push(key); // Re-Read Facts When A README Changes
       if (!only && !process.argv.includes("--all") && decided[key] === sha(text)) continue;
       const said = featureMentions(text, only ? { keys: [only] } : undefined); if (!Object.keys(said).length) { if (!only) decided[key] = sha(text); continue; }
       fs.writeFileSync(path.join(RD, `${idOf(key)}.txt`), norm(text)); fs.writeFileSync(path.join(RD, `${idOf(key)}.md`), text); fs.writeFileSync(path.join(RD, `${idOf(key)}.sha`), sha(text)); hits.push({ key, said });
@@ -62,6 +63,10 @@ if (process.argv[2] === "prep") {
   fs.writeFileSync(path.join(DIR, "keys.json"), JSON.stringify(hits.map((h) => h.key)));
   fs.writeFileSync(path.join(DIR, "only.json"), JSON.stringify(only));
   fs.writeFileSync(DECIDED, JSON.stringify(decided));
+  // A README that changed since it was last read: the game's facts (how complete, Steam Deck, saves) are asked again at
+  // the next install-steps run (src/plans.js factsDue), not only after a new release (Xenogears: Ex Machina, 1 Dec 2026).
+  const stale = changed.filter((k) => plans.plans[k]?.facts); for (const k of stale) plans.plans[k].factsStale = true;
+  if (stale.length) { const t = `${PLANS}.tmp`; fs.writeFileSync(t, JSON.stringify(plans)); fs.renameSync(t, PLANS); console.log(`features prep: ${stale.length} README(s) changed - their facts are read again next`); }
   console.log(`features prep: ${hits.length} README(s) to decide in ${Math.ceil(hits.length / PER)} batch(es) (of ${keys.length}; ${unread} unreadable) -> ${DIR}`);
 } else if (process.argv[2] === "import") {
   const keys = new Set(JSON.parse(fs.readFileSync(path.join(DIR, "keys.json"), "utf8")));
@@ -80,6 +85,8 @@ if (process.argv[2] === "prep") {
     }
     e.facts ||= {}; if (Object.keys(got).length) games++;
     const merged = onlyK ? { ...e.facts.features } : {}; if (onlyK) delete merged[onlyK]; Object.assign(merged, got);
+    // Badges a developer fixed (Fix My Listing) stay while their quote is still in the README.
+    for (const [f, fx] of Object.entries(e.facts.fixed || {})) { const k = f.replace(/^feature:/, ""); if (f.startsWith("feature:") && FEATURES[k] && fx?.quote && text.includes(norm(fx.quote))) merged[k] = norm(fx.quote).slice(0, 300); }
     if (Object.keys(merged).length) e.facts.features = merged; else delete e.facts.features;
     if (!onlyK) try { decided[key] = fs.readFileSync(path.join(RD, `${idOf(key)}.sha`), "utf8"); } catch {}
   }

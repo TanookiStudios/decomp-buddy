@@ -1,0 +1,5 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Random Pick</title><style>body{margin:0;padding:24px;font:15px/1.5 system-ui,sans-serif;background:var(--db-bg);color:var(--db-fg);text-align:center}.muted{color:var(--db-muted)}#pick{font-size:32px;font-weight:800;min-height:48px;margin:18px 0}button{font:inherit;border:0;border-radius:10px;padding:10px 16px;background:var(--db-accent);color:var(--db-accentfg);cursor:pointer;margin:4px}button.alt{background:var(--db-card);color:var(--db-fg);border:1px solid var(--db-line)}label{color:var(--db-muted)}</style><script src="/__db/sdk.js"></script><script src="main.js" defer></script></head>
+<body><h1>Random Pick</h1><label><input type="checkbox" id="mine" checked> Only games I have installed</label>
+<div id="pick" aria-live="polite"></div><div><button id="spin">Pick One</button><button id="play" class="alt" hidden>Play It</button><button id="page" class="alt" hidden>See Its Page</button></div>
+<p class="muted" id="note"></p></body></html>

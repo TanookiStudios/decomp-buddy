@@ -11,8 +11,11 @@ import path from "node:path";
 import { z } from "zod";
 
 export const ID_RE = /^[a-z0-9][a-z0-9-]{1,40}$/;
-const host = z.string().max(200).refine((h) => { try { const u = new URL(h); return u.protocol === "https:" && u.origin === h.replace(/\/$/, "") && !u.username; } catch { return false; } },
-  { message: "each website must be just https:// and a name, like https://example.com" }).transform((h) => h.replace(/\/$/, ""));
+// "https://*.example.com" covers every subdomain of example.com (a media player's video servers), never example.com
+// itself or a bare ending like *.com: the same rule the page's own walls use (addonCsp).
+const WILD = /^https:\/\/\*\.((?:[a-z0-9-]+\.)+[a-z][a-z0-9-]+)\/?$/i;
+const host = z.string().max(200).refine((h) => { if (WILD.test(h)) return true; try { const u = new URL(h); return u.protocol === "https:" && u.origin === h.replace(/\/$/, "") && !u.username && !u.hostname.includes("*"); } catch { return false; } },
+  { message: "each website must be just https:// and a name, like https://example.com (or https://*.example.com for all its subdomains)" }).transform((h) => h.replace(/\/$/, ""));
 const text = (n) => z.string().trim().min(1).max(n);
 
 export const Manifest = z.object({
@@ -23,7 +26,7 @@ export const Manifest = z.object({
   author: text(60),
   homepage: z.string().url().startsWith("https://").max(300).optional(),
   entry: z.string().max(200).default("index.html"),
-  hosts: z.array(host).max(10).default([]),
+  hosts: z.array(host).max(50).default([]),
   screen: z.object({ title: text(30) }).optional(),
   gamePanel: z.object({ title: text(40) }).optional(),
   background: z.boolean().optional(),
@@ -44,9 +47,13 @@ export const MIME = {
   html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8",
   json: "application/json; charset=utf-8", txt: "text/plain; charset=utf-8", md: "text/plain; charset=utf-8",
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", ico: "image/x-icon",
-  woff2: "font/woff2", woff: "font/woff", ttf: "font/ttf", mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav",
+  woff2: "font/woff2", woff: "font/woff", ttf: "font/ttf", mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav", m4a: "audio/mp4", flac: "audio/flac", opus: "audio/ogg", mp4: "video/mp4", webm: "video/webm", avif: "image/avif",
 };
-export const LIMITS = { files: 500, bytes: 20 * 1024 * 1024, storage: 1024 * 1024, fetchBytes: 5 * 1024 * 1024, fileOpen: 10 * 1024 * 1024, fileSave: 50 * 1024 * 1024 };
+// Raised 2 Dec 2026 (Maddie: launcher enhancements, media players and the like need room). Media from a listed website
+// plays straight from it (media-src), so a video or music stream isn't held to fetchBytes at all.
+const MB = 1024 * 1024;
+export const LIMITS = { files: 5000, bytes: 200 * MB, storage: 20 * MB, fetchBytes: 100 * MB, fetchSeconds: 120, postBytes: 10 * MB, fileOpen: 200 * MB, fileSave: 500 * MB, hosts: 50, panelPx: 4000, noteSeconds: 5 };
+export const mbOf = (n) => `${Math.round(n / MB)} MB`;
 export const extOf = (p) => path.extname(p).slice(1).toLowerCase();
 
 // A path inside the add-on: relative, forward slashes, no "..", no hidden files. Anything else is refused.
@@ -66,7 +73,7 @@ export function checkFiles(files) {
     if (!MIME[extOf(f.path)]) throw new Error(`"${f.path}": add-ons can only contain web files (HTML, JavaScript, CSS, pictures, fonts, sounds, text).`);
     total += f.size || 0;
   }
-  if (total > LIMITS.bytes) throw new Error("This add-on is bigger than 20 MB.");
+  if (total > LIMITS.bytes) throw new Error(`This add-on is bigger than ${mbOf(LIMITS.bytes)}.`);
   return true;
 }
 
@@ -83,7 +90,8 @@ export function addonCsp(m) {
 // DecompBuddy.net.fetch: may this add-on call this address?
 export function fetchAllowed(m, url) {
   let u; try { u = new URL(url); } catch { return false; }
-  return u.protocol === "https:" && !u.username && !u.password && m.hosts.includes(u.origin);
+  if (u.protocol !== "https:" || u.username || u.password) return false;
+  return m.hosts.includes(u.origin) || (!u.port && m.hosts.some((h) => { const w = h.match(WILD); return w && u.hostname.toLowerCase().endsWith(`.${w[1].toLowerCase()}`); }));
 }
 const BLOCKED_HEADERS = /^(cookie|host|origin|referer|connection|content-length|transfer-encoding|proxy-.*|sec-.*)$/i;
 export const cleanHeaders = (h) => Object.fromEntries(Object.entries(h && typeof h === "object" ? h : {}).filter(([k, v]) => typeof v === "string" && /^[A-Za-z0-9-]{1,60}$/.test(k) && !BLOCKED_HEADERS.test(k) && v.length < 2000).slice(0, 20));
@@ -92,4 +100,12 @@ export const cleanHeaders = (h) => Object.fromEntries(Object.entries(h && typeof
 export function githubRepo(link) {
   const m = String(link || "").trim().match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?(?:\/.*)?$/);
   return m ? { owner: m[1], repo: m[2] } : null;
+}
+
+// Is version b newer than a? Numbers and dots ("1.10.0" > "1.9.2"); anything else isn't compared.
+export function newerVersion(a, b) {
+  const p = (v) => (/^\d+(\.\d+){0,3}$/.test(String(v || "")) ? String(v).split(".").map(Number) : null), x = p(a), y = p(b);
+  if (!x || !y) return false;
+  for (let i = 0; i < 4; i++) { const d = (y[i] || 0) - (x[i] || 0); if (d) return d > 0; }
+  return false;
 }

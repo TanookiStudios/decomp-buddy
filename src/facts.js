@@ -45,7 +45,7 @@ export function healthOf(ctx) {
 // The model is told not to guess, and does anyway. Every claim has to be backed by text that is
 // actually in the README/docs; anything that isn't is dropped back to unknown / none / null.
 // Markdown quote blocks start every line with ">"; a quote copied out of one drops them, so the text does too.
-const squash = (t) => String(t || "").replace(/(^|\n)[ \t]*>+[ \t]?/g, "$1").toLowerCase().replace(/[\\/]+/g, "/").replace(/[“”"'`*_]/g, "").replace(/\s+/g, " ").trim();
+export const squash = (t) => String(t || "").replace(/(^|\n)[ \t]*>+[ \t]?/g, "$1").toLowerCase().replace(/[\\/]+/g, "/").replace(/[“”"'`*_]/g, "").replace(/\s+/g, " ").trim();
 const COMPLETE_WORDS = /playable|complete|finish|beat(en|able)?|start to|end to end|100 ?%|work[- ]in[- ]progress|still (in|under) (active )?development|under (active )?development|early development|\bwip\b|not (yet )?playable|early|partial|in progress|unfinished|crash|whole game|full game|entire game|all (\w+ )?endings|beginning to end/i;
 // A key that exists but is about something else ("gfxbackend" offered as the fullscreen key) is still wrong.
 const KEY_LOOKS = { fullscreen: /full|screen|window|borderless/i, resolution: /res|width|height|size|window|scale/i, ultrawide: /wide|aspect|ratio|stretch|hud/i, vsync: /sync|swap|interval|frame/i };

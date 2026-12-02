@@ -1,0 +1,10 @@
+{
+  "id": "session-log",
+  "name": "Session Log",
+  "version": "1.0.0",
+  "description": "Quietly notes every time you play a game, then shows your last 500 sessions and your totals this week. Runs in the background. A sample add-on: copy it to start your own.",
+  "author": "Tanooki Studios",
+  "homepage": "https://decompbuddy.com/developers/addons",
+  "screen": { "title": "Session Log" },
+  "background": true
+}

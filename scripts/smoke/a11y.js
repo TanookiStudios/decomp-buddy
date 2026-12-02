@@ -73,7 +73,8 @@ await dialog("pickDlg", () => { showView("browse"); openPick(); }, { opener: $("
 const png1 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 if (g) { showView("detail"); await wait(300); await dialog("shotBox", () => { showShots(g, [png1, png1]); openShot(0); }, { opener: $("detailBack") }); }
 showView("library"); await wait(300);
-await dialog("padPicker", () => { window.buddy.chooseFolder(); return wait(1200); }, { opener: $("libRefresh") });
+// Waits for the browser itself: listing the drives can take a second or more on a busy Mac (a fixed 1.2 s raced it).
+await dialog("padPicker", async () => { window.buddy.chooseFolder(); for (let i = 0; i < 50 && $("padPicker").hidden; i++) await wait(100); await wait(200); }, { opener: $("libRefresh") });
 steps.push("dialogs");
 const ok = bad.size === 0 && unreachable.size === 0 && badAlt.size === 0 && dialogs.every((d) => d.ok);
 return { ok, unnamed: [...bad], unreachable: [...unreachable], badAlt: [...badAlt], dialogs: dialogs.filter((d) => !d.ok), dialogsChecked: dialogs.map((d) => `${d.id}${d.ok ? "" : " FAIL"}`), steps };

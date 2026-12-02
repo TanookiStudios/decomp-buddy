@@ -30,6 +30,7 @@ window.buddy.onPickerOpen?.(async (req) => {
   const roots = await window.buddy.pickerRoots().catch(() => []);
   $("padPickerRoots").innerHTML = roots.map((r) => `<button type="button" class="small" data-root="${esc(r.path)}">${esc(r.label)}</button>`).join("");
   $("padPicker").hidden = false;
+  if (typeof padHint === "function") $("padPickerHint").textContent = `Move with the D-pad or stick, ${padHint("a")} opens a folder or picks a file, ${padHint("b")} cancels.`;
   const start = req.defaultPath && /[\\/]/.test(req.defaultPath) ? req.defaultPath.replace(/[\\/][^\\/]*$/, "") : roots[0]?.path;
   await pickGo(start).catch(() => pickGo(roots[0]?.path));
 });

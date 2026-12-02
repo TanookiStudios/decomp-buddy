@@ -10,7 +10,7 @@ export const LAYOUTS = ["grid", "list", "compact"];
 // Reading font: "" is the app's own; "dyslexic" is OpenDyslexic (renderer/fonts, SIL Open Font License).
 export const FONTS = ["", "dyslexic"];
 // Seasonal looks: color presets over the house colors. Only ever switched on by the player.
-export const SEASONS = ["", "spooky", "snowy", "valentine"];
+export const SEASONS = ["", "spooky", "snowy", "valentine", "spring", "summer"];
 
 const extOf = (name) => String(name).toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || "";
 // A stored name: letters, digits, - and _, then one allowed extension - never a path.
@@ -30,13 +30,16 @@ export function cleanLook(l = {}) {
 }
 
 // The seasonal look that's in season on a day, and the key its one-time card is remembered by:
-// Spooky through October, Snowy from December 1 to January 15 (keyed by December's year), Valentine's Day February 1-14.
+// Spooky through October, Snowy from December 1 to January 15 (keyed by December's year), Valentine's Day February 1-14,
+// Spring March 20 to April 30, Summer June 21 to July 31.
 export function seasonFor(d = new Date()) {
   const m = d.getMonth() + 1, day = d.getDate(), y = d.getFullYear();
   if (m === 10) return { id: "spooky", key: `spooky-${y}` };
   if (m === 12) return { id: "snowy", key: `snowy-${y}` };
   if (m === 1 && day <= 15) return { id: "snowy", key: `snowy-${y - 1}` };
   if (m === 2 && day <= 14) return { id: "valentine", key: `valentine-${y}` };
+  if ((m === 3 && day >= 20) || m === 4) return { id: "spring", key: `spring-${y}` };
+  if ((m === 6 && day >= 21) || m === 7) return { id: "summer", key: `summer-${y}` };
   return null;
 }
 

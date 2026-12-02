@@ -18,6 +18,7 @@ export { findExecutable };
 import { wineStatus, wineLaunchSpec, prefixFor, installWine, rosettaReady } from "../wine.js";
 import { findRunners, compatLaunchSpec, pickRunner, umuPath } from "../proton.js";
 import { romsOf } from "../uninstall.js";
+import { listVersions } from "../versions.js";
 import { offlineSpec } from "../sandbox.js";
 import { offlineTool } from "./offline.js";
 import { addPlay } from "../playtime.js";
@@ -49,7 +50,7 @@ export async function listLibrary() {
     // A Windows copy on a Mac can still play through Wine (experimental) once Wine is set up.
     const canWine = compatHost(m);
     const exe = m.status === "ready" || m.status === "files_needed" ? findExecutable(folder, m.plan?.build?.executable, canWine ? "win32" : process.platform) : null;
-    out.push({ key: `${dir}|${m.folder}`, folder, dir, modsSupported: !!m.plan?.mods?.supported, canBuild: m.plan?.build?.method === "source" && runsHere && process.platform !== "win32", buildSteps: m.plan?.build?.build_steps || [], title: m.displayName || m.plan?.game_title || m.folder, originalTitle: m.plan?.game_title || m.folder, tags: Array.isArray(m.tags) ? m.tags : [], hidden: !!m.hidden, autoUpdate: m.autoUpdate ?? null, skipTag: m.skipTag || null, console: m.plan?.console || "", repo: m.repo, repoUrl: m.repoUrl, target: m.target || "windows", tag: m.release?.tag || null, status: m.status, setUpAt: m.setUpAt, lastPlayed: m.lastPlayed || null, playMinutes: m.playMinutes || 0, playByDay: m.playByDay || {}, thanked: !!m.thanked, photos: m.photos || 0, steamAppId: m.steamAppId || null, adopted: !!m.adopted, launchArgs: m.launchArgs || "", exe, runsHere, canWine, wineReady: canWine && compatReady(), compatName: process.platform === "darwin" ? "Wine" : (pickRunner(linuxRunners(), m.runner)?.kind === "wine" ? "Wine" : "Proton"), runner: m.runner || null,
+    out.push({ key: `${dir}|${m.folder}`, folder, dir, modsSupported: !!m.plan?.mods?.supported, canBuild: m.plan?.build?.method === "source" && runsHere && process.platform !== "win32", buildSteps: m.plan?.build?.build_steps || [], title: m.displayName || m.plan?.game_title || m.folder, originalTitle: m.plan?.game_title || m.folder, tags: Array.isArray(m.tags) ? m.tags : [], hidden: !!m.hidden, autoUpdate: m.autoUpdate ?? null, skipTag: m.skipTag || null, console: m.plan?.console || "", repo: m.repo, repoUrl: m.repoUrl, target: m.target || "windows", tag: m.release?.tag || null, status: m.status, setUpAt: m.setUpAt, lastPlayed: m.lastPlayed || null, playMinutes: m.playMinutes || 0, goBackTo: m.release?.files?.length ? (listVersions(folder)[0]?.tag || null) : null, playByDay: m.playByDay || {}, thanked: !!m.thanked, photos: m.photos || 0, steamAppId: m.steamAppId || null, adopted: !!m.adopted, launchArgs: m.launchArgs || "", exe, runsHere, canWine, wineReady: canWine && compatReady(), compatName: process.platform === "darwin" ? "Wine" : (pickRunner(linuxRunners(), m.runner)?.kind === "wine" ? "Wine" : "Proton"), runner: m.runner || null,
       art: art ? `data:${art.endsWith(".jpg") ? "image/jpeg" : art.endsWith(".ico") ? "image/x-icon" : "image/png"};base64,${fs.readFileSync(art).toString("base64")}` : null,
       filesNeeded: (m.plan?.game_files || []).filter((f) => !f.placed).length, roms: romsOf(folder, m).map((p) => path.basename(p)),
       ...(TARGETS[m.target]?.kind === "console" ? { onConsole: true, consoleLabel: TARGETS[m.target].label, sdCard: !!CONSOLES[m.target]?.sdLayout } : {}),
@@ -61,6 +62,18 @@ export async function listLibrary() {
   return sorted;
 }
 ipcMain.handle("library:list", () => listLibrary());
+// Sort By Size: each game folder's size, measured in the background and kept for a day (a big library is slow to walk).
+const sizeCache = new Map(); // folder -> { bytes, at }
+ipcMain.handle("library:sizes", async (_e, { folders = [] } = {}) => {
+  const { dirSize } = await import("../gametools.js"), out = {};
+  for (const f of folders.slice(0, 2000)) {
+    const hit = sizeCache.get(f);
+    if (hit && Date.now() - hit.at < 86400000) { out[f] = hit.bytes; continue; }
+    await new Promise((r) => setImmediate(r)); // let the window breathe between games
+    const bytes = dirSize(f); sizeCache.set(f, { bytes, at: Date.now() }); out[f] = bytes;
+  }
+  return out;
+});
 ipcMain.handle("quickplay:items", () => quickPlayItems());
 function stampManifest(folder, patch) {
   const file = path.join(folder, "decomp-buddy.json");
@@ -87,6 +100,7 @@ export const runningGames = new Set();
 // Running games -> the time their play is counted up to. Quitting Decomp Buddy with a game still open banks
 // the minutes so far (the game's own exit is never heard once the app is gone).
 export const playSessions = new Map();
+const readStreak = (folder) => { try { return JSON.parse(fs.readFileSync(path.join(folder, "decomp-buddy.json"), "utf8")).failStreak || 0; } catch { return 0; } };
 export function bankPlay(folder, now = Date.now()) {
   const from = playSessions.get(folder); if (from == null) return 0;
   playSessions.set(folder, now);
@@ -145,10 +159,13 @@ export function playGame(sender, folder) {
   });
   child.on("error", (err) => logTo(e.sender, `Couldn't start ${path.basename(exe)}: ${err.message}`));
   child.on("exit", (code, signal) => {
-    if ((code === 0 && !signal) || Date.now() - startedAt > 30_000) return;
+    // Crash Helper: count closes-right-away in a row (a good run, or an update, starts it again).
+    if ((code === 0 && !signal) || Date.now() - startedAt > 30_000) { try { if (readStreak(folder)) stampManifest(folder, { failStreak: 0 }); } catch {} return; }
+    const streak = (() => { try { const n = readStreak(folder) + 1; stampManifest(folder, { failStreak: n }); return n; } catch { return 1; } })();
     const tail = (() => { try { return fs.readFileSync(logPath, "utf8").split(/\r?\n/).filter(Boolean).slice(-12).join("\n"); } catch { return ""; } })();
     logTo(e.sender, `${path.basename(exe)} closed right away (${signal || `exit code ${code}`}). Its output is in ${logPath}.`);
-    if (!e.sender.isDestroyed()) e.sender.send("game:failed", { folder, title: m.displayName || m.plan?.game_title || m.folder, code, signal, tail, logPath });
+    const goBackTo = streak >= 3 && m.release?.files?.length ? listVersions(folder)[0]?.tag || null : null;
+    if (!e.sender.isDestroyed()) e.sender.send("game:failed", { folder, title: m.displayName || m.plan?.game_title || m.folder, code, signal, tail, logPath, streak, goBackTo });
   });
   // Then: learn where it saves if that isn't known, and sync them (or ask once whether to).
   child.on("exit", () => { import("./game.js").then((g) => g.afterPlay(folder, e.sender, startedAt)).catch((err) => logTo(e.sender, `Save sync skipped: ${err.message}`)); });

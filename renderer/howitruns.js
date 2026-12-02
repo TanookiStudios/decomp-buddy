@@ -85,10 +85,22 @@ async function showSetup(g) {
   const box = $("detailSetup"); box.innerHTML = "";
   const ai = aiState(g) === "assisted" ? `<div class="hir"><div><span class="badge ai">AI-Assisted</span></div><p style="margin:0">Its project says AI tools helped with its code.${g.facts?.ai_quote ? ` <span class="sub" translate="no">“${esc(g.facts.ai_quote)}”</span>` : ""}</p><p class="sub" style="margin:0">Rather not see AI-assisted games? Tick Hide AI-Assisted in Browse Games.</p></div>` : "";
   box.innerHTML = ai;
-  const c = g?.owner ? await window.buddy.planSetup({ owner: g.owner, repo: g.repo, host: g.repoHost, gameTitle: g.gameTitle || "" }).catch(() => null) : null;
+  const c = g?.owner ? await window.buddy.planSetup({ owner: g.owner, repo: g.repo, host: g.repoHost, gameTitle: g.gameTitle || "", target: simpleTargetFor(g) }).catch(() => null) : null;
   if (!c || detailGame !== g) return;
-  box.innerHTML = `<div class="hir"><h3>How To Set Up</h3>
-    ${c.files.length ? `<p style="margin:0"><strong>You Bring</strong></p><ul class="setupList" translate="no">${c.files.map((f) => `<li><strong>${esc(f.label)}</strong>${f.description ? ` - ${esc(f.description)}` : ""}</li>`).join("")}</ul>` : `<p style="margin:0">Nothing of your own is needed.</p>`}
+  // Gather Your Files: tick each file as you find it (kept on this computer, per game); all ticked = ready.
+  const gkey = `gather:${g.id}`, got = (() => { try { return new Set(JSON.parse(localStorage.getItem(gkey) || "[]")); } catch { return new Set(); } })();
+  const why = c.easy?.ok ? `<p style="margin:0"><span class="badge inst">Easy Setup</span> <span class="sub">A ready-made download${c.files.length ? `, ${c.easy.files === 1 ? "one file of yours" : `${c.easy.files} files of yours`}` : ", nothing of yours needed"}${c.steps.length ? `, ${c.steps.length === 1 ? "one step" : `${c.steps.length} steps`} the first time` : ""}.</span></p>`
+    : c.easy ? `<p class="sub" style="margin:0"><strong>Not Easy Setup, because</strong> ${esc(c.easy.why.join("; "))}.</p>` : "";
+  const saves = c.saves?.length ? `<p style="margin:0"><strong>Where Your Saves Live</strong></p><ul class="setupList">${c.saves.map((p) => `<li><code translate="no">${esc(p.path)}</code>${p.platform && p.platform !== "any" ? ` <span class="sub">(${esc(p.platform)})</span>` : ""}</li>`).join("")}</ul>${libraryCopy(g) ? `<div class="row"><button type="button" class="small" id="detailSaves">Open My Saves</button></div>` : ""}` : "";
+  box.innerHTML = `<div class="hir"><h3>How To Set Up</h3>${why}
+    ${c.files.length ? `<p style="margin:0"><strong>Gather Your Files</strong> <span class="sub" id="gatherCount"></span></p><ul class="setupList gather" translate="no">${c.files.map((f, i) => `<li><label class="check"><input type="checkbox" data-gather="${i}"${got.has(String(i)) ? " checked" : ""}> <strong>${esc(f.label)}</strong></label>${f.description ? ` - ${esc(f.description)}` : ""}</li>`).join("")}</ul>` : ""}
     ${c.steps.length ? `<p style="margin:0"><strong>The First Time It Starts</strong></p><ol class="setupList" translate="no">${c.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
+    ${saves}
     <p class="sub" style="margin:0">Decomp Buddy does the downloading and unpacking for you. These notes are condensed from the project's own instructions.</p></div>${ai}`;
+  const gatherSay = () => { const n = box.querySelectorAll("[data-gather]:checked").length, all = c.files.length; $("gatherCount").textContent = n === all ? "· All here. You're ready to download." : `· ${n} of ${all} ready`; };
+  if (c.files.length) { gatherSay(); box.querySelectorAll("[data-gather]").forEach((x) => (x.onchange = () => { x.checked ? got.add(x.dataset.gather) : got.delete(x.dataset.gather); try { localStorage.setItem(gkey, JSON.stringify([...got])); } catch {} gatherSay(); })); }
+  if ($("detailSaves")) $("detailSaves").onclick = () => openSaves(libraryCopy(g));
+  // Size Before You Download: on the button for this computer.
+  const dl = document.querySelector('#detailGet [data-det="add"]:not([data-target])');
+  if (dl && c.size && c.target === simpleTargetFor(g)) dl.textContent = `${dl.textContent} · ${fmtSize(c.size)}`;
 }

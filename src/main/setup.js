@@ -27,7 +27,7 @@ import { kiosk } from "./window.js";
 import { checkGameFolder, gameFolders } from "../gametools.js";
 import { applyPendingSaves } from "./extras.js";
 import { defaultInstallDir } from "../targets.js";
-import { vaultDir, logTo, loadSettings, saveSettings, activeProvider, outDirFor, plansFileFor, currentTarget, state, diskCache, isNetworkError } from "./core.js";
+import { vaultDir, logTo, safeSend, loadSettings, saveSettings, activeProvider, outDirFor, plansFileFor, currentTarget, state, diskCache, isNetworkError } from "./core.js";
 import { showOpen } from "./picker.js";
 // Store game folders (Steam, GOG, Epic) are only ever copied from, like the game-file library.
 const storeDirs = () => { try { return installedGames().map((g) => g.dir); } catch { return []; } };
@@ -123,7 +123,7 @@ const writeQueue = (q) => { fs.writeFileSync(`${queueFile()}.tmp`, JSON.stringif
 const NET = /fetch failed|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENETUNREACH|network|aborted due to timeout/i;
 const queueKey = (j) => `${j.url}|${gameFolderName(j.plan)}`.toLowerCase();
 
-async function runJobs(jobs, { s, mode, outDir, log }) {
+async function runJobs(jobs, { s, mode, outDir, log, onItem }) {
   // Updating a game that's already here? Back its saves up first (locations from the published facts).
   const isNew = jobs.map((j) => !fs.existsSync(path.join(outDir, gameFolderName(j.plan), "decomp-buddy.json")));
   for (const j of jobs) {
@@ -133,7 +133,7 @@ async function runJobs(jobs, { s, mode, outDir, log }) {
   }
   setupCtrl = new DownloadCtrl();
   const offline = () => new Error("No internet right now. This game installs by itself as soon as you're back online - Installed Games shows it waiting.");
-  const out = await setupBatch(jobs, { outDir, mode, log, keep: [...(s.romFolders || []), vaultDir(), ...storeDirs()], ctrl: setupCtrl }).finally(() => { setupCtrl = null; });
+  const out = await setupBatch(jobs, { outDir, mode, log, keep: [...(s.romFolders || []), vaultDir(), ...storeDirs()], ctrl: setupCtrl, onItem }).finally(() => { setupCtrl = null; });
   // No internet: the game waits in the queue instead of failing (only a download needs the connection).
   // Out of the queue: set up, or failed for a reason more internet won't fix (that one says why in the results).
   const q = readQueue().filter((e) => !jobs.some((j, i) => queueKey(j) === e.key && (out.results[i]?.ok || !NET.test(out.results[i]?.error || ""))));
@@ -179,7 +179,7 @@ ipcMain.handle("setup", async (e, { items, folder = null }) => {
   if (kiosk.locked) throw new Error("That is switched off in Kiosk Mode.");
   if (state.busy) throw new Error("Already working.");
   state.busy = true;
-  const log = (m) => logTo(e.sender, m);
+  const log = (m) => logTo(e.sender, m), onItem = (p) => safeSend(e.sender, "setup:item", p); // Update Everything panel
   log(`--- Set Up Games: ${items.length} item(s)`);
   try {
     const s = loadSettings();
@@ -204,11 +204,11 @@ ipcMain.handle("setup", async (e, { items, folder = null }) => {
     const pick = chosen && chosen !== all[0] ? chosen : null; // the default (Install Folder) is made on first use; an added one must be there
     if (pick && checkGameFolder(pick)) throw new Error(checkGameFolder(pick));
     const groups = [...new Set(jobs.map((j) => j.target || currentTarget(s)))];
-    if (groups.length === 1) return await runJobs(jobs, { s, mode, outDir: outDirFor(s, groups[0], pick), log });
+    if (groups.length === 1) return await runJobs(jobs, { s, mode, outDir: outDirFor(s, groups[0], pick), log, onItem });
     const results = new Array(jobs.length); let last = {};
     for (const t of groups) {
       const idx = jobs.map((j, i) => ((j.target || currentTarget(s)) === t ? i : -1)).filter((i) => i >= 0);
-      const out = await runJobs(idx.map((i) => jobs[i]), { s, mode, outDir: outDirFor(s, t, pick), log });
+      const out = await runJobs(idx.map((i) => jobs[i]), { s, mode, outDir: outDirFor(s, t, pick), log, onItem });
       // Each result carries its own folder: the renderer joins outDir + manifest.folder.
       out.results.forEach((r, k) => { results[idx[k]] = { ...r, outDir: out.outDir }; });
       last = out;

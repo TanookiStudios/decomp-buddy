@@ -1,0 +1,10 @@
+{
+  "id": "backlog",
+  "name": "My Backlog",
+  "version": "1.0.0",
+  "description": "A list of games you mean to play, with a panel on every game page to add or remove it, and a My Backlog list in Browse. A sample add-on: copy it to start your own.",
+  "author": "Tanooki Studios",
+  "homepage": "https://decompbuddy.com/developers/addons",
+  "screen": { "title": "My Backlog" },
+  "gamePanel": { "title": "Backlog" }
+}

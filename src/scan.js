@@ -7,6 +7,7 @@
 // It is per file, never per signature: a real piece of malware can trip the same over-broad signature.
 // A clean (or reviewed-and-cleared) result is copied onto the published plan as build.scanned, and setup
 // then insists the download matches that exact file - so a file swapped after the scan is never installed.
+import { devBadge } from "./devsig.js";
 
 // An ARM Linux build copied from the x64 one (follow.js addArmLinux) waits for its own scan without holding the game
 // back: until it scans clean it is left out everywhere (no platform, no install), and a flagged one never counts.
@@ -53,7 +54,7 @@ export function applyScans(plans, scans, reviewed = {}, { yaraGate = false } = {
     if (!r || ((r.incomplete || /^Heuristics\.Limits\.Exceeded/.test(r.signature || "")) && !reviewed[r.sha256])) continue;
     const yara = yaraBlocks(r, reviewed, { yaraGate });
     build.scanned = (r.clean || reviewed[r.sha256]) && !yara.length
-      ? { sha256: r.sha256, size: r.size, at: r.at, engine: r.engine, ...(reviewed[r.sha256]?.unproven ? { handChecked: true } : {}) }
+      ? { sha256: r.sha256, size: r.size, at: r.at, engine: r.engine, ...(reviewed[r.sha256]?.unproven ? { handChecked: true } : {}), ...(devBadge(r.dev) ? { dev: devBadge(r.dev) } : {}) }
       : { flagged: true, signature: r.clean || reviewed[r.sha256] ? `YARA ${yara.join(", ")}` : r.signature || "unknown", at: r.at, engine: r.engine };
     n++;
   }
@@ -71,7 +72,9 @@ export function scanSummary(entry) {
   // Released by hand without proof it's clean: no date, so neither the app nor the site can print "no known malware".
   if (builds.some((b) => b.scanned.handChecked)) return { handChecked: true };
   const at = builds.map((b) => b.scanned.at).sort()[0];
-  return { at, engine: builds[0].scanned.engine, files: new Set(builds.map((b) => b.scanned.sha256)).size };
+  // Developer's own checksum (and signature): only when every download carries it.
+  const dev = builds.every((b) => b.scanned.dev?.signed) ? "signed" : builds.every((b) => b.scanned.dev?.checksum) ? "checksum" : null;
+  return { at, engine: builds[0].scanned.engine, files: new Set(builds.map((b) => b.scanned.sha256)).size, ...(dev ? { dev } : {}) };
 }
 
 // Scan Report on a game's page in the app: every download this computer would install, one row per file, with what
@@ -81,7 +84,7 @@ const SCAN_FALLBACK = { "macos-x64": "macos-arm64", "windows-arm64": "windows", 
 export function scanFiles(entry, { target, gameTitle = "" } = {}) {
   const rows = (only) => releaseBuilds({ plans: { x: entry || {} } }).filter((b) => (!only || b.target === only) && (!gameTitle || b.game.game_title === gameTitle) && !pendingArm(entry.targets[b.target], b.game))
     .map(({ target: t, build: b }) => ({ target: t, name: b.release_asset, tag: b.release_tag || null, size: b.scanned?.size || null, sha256: b.scanned?.sha256 || null, at: b.scanned?.at || null,
-      engine: b.scanned?.engine || null, state: !b.scanned ? "waiting" : b.scanned.flagged ? "flagged" : b.scanned.handChecked ? "hand" : "clean", signature: b.scanned?.flagged ? b.scanned.signature : null }));
+      engine: b.scanned?.engine || null, state: !b.scanned ? "waiting" : b.scanned.flagged ? "flagged" : b.scanned.handChecked ? "hand" : "clean", signature: b.scanned?.flagged ? b.scanned.signature : null, dev: b.scanned?.dev || null }));
   const mine = rows(target), fb = !mine.length && SCAN_FALLBACK[target] ? rows(SCAN_FALLBACK[target]) : [];
   return mine.length || fb.length ? { files: mine.length ? mine : fb, here: true } : { files: rows(null), here: false };
 }

@@ -12,6 +12,7 @@ const frameOf = (win) => { for (const el of liveFrames()) if (el.contentWindow =
 const broadcast = (m, place) => { for (const el of liveFrames()) if (!place || frameInfo.get(el).place === place) post(el.contentWindow, m); };
 const ADDON_SANDBOX = "allow-scripts allow-forms";
 
+let officialList = [], githubLatest = {};
 async function loadAddons() {
   addonList = await window.buddy.addonsList().catch(() => []);
   renderAddonsScreen(); addonScreens(); addonPanelsReset(); addonBackgrounds();
@@ -29,9 +30,38 @@ function renderAddonsScreen() {
     : `<div class="addonRow"><div><b translate="no">${esc(a.name)}</b> <span class="sub" translate="no">${esc(a.version)} · ${esc(a.author)}</span>${a.dev ? ` <span class="chip">Developer Folder</span>` : ""}
         <p class="sub" translate="no">${esc(a.description)}</p>
         <p class="sub">${esc(addonWhere(a))} · ${a.hosts.length ? `Uses: <span translate="no">${a.hosts.map(esc).join(", ")}</span>` : "Doesn't use the internet"}</p></div>
-      <div class="actions"><label class="check"><input type="checkbox" data-addon-on="${esc(a.id)}"${a.on ? " checked" : ""}> On</label>${a.dev ? `<button type="button" class="small" data-addon-reload="${esc(a.id)}">Reload</button>` : ""}<button type="button" class="small" data-addon-rm="${esc(a.id)}">${a.dev ? "Forget" : "Remove"}</button></div></div>`).join("")
+      <div class="actions">${addonUpdate(a) ? `<button type="button" class="small primary" data-addon-update="${esc(a.id)}">Update To ${esc(addonUpdate(a).version)}</button>` : ""}<label class="check"><input type="checkbox" data-addon-on="${esc(a.id)}"${a.on ? " checked" : ""}> On</label>${a.dev ? `<button type="button" class="small" data-addon-reload="${esc(a.id)}">Reload</button>` : ""}<button type="button" class="small" data-addon-rm="${esc(a.id)}">${a.dev ? "Forget" : "Remove"}</button></div></div>`).join("")
     : `<p class="sub">No add-ons yet. Install one from a file or a GitHub link, or make your own.</p>`;
 }
+// Add-On Updates: a newer version on the official list (for anything with that id), or in the newest release of the
+// GitHub project it was installed from. { version, source } or null.
+function addonUpdate(a) {
+  if (a.dev || a.error) return null;
+  const o = officialList.find((x) => x.id === a.id);
+  if (o && newerVersionJs(a.version, o.version)) return { version: o.version, source: { url: o.zipUrl, sha256: o.sha256 } };
+  const g = githubLatest[a.id];
+  if (g && a.source && a.source !== "list" && newerVersionJs(a.version, g)) return { version: g, source: a.source };
+  return null;
+}
+function newerVersionJs(a, b) { const p = (v) => (/^\d+(\.\d+){0,3}$/.test(String(v || "")) ? String(v).split(".").map(Number) : null), x = p(a), y = p(b); if (!x || !y) return false; for (let i = 0; i < 4; i++) { const d = (y[i] || 0) - (x[i] || 0); if (d) return d > 0; } return false; } // same as src/addons.js newerVersion
+// The official list: install in one press (the same look-first window as any add-on).
+function renderOfficial() {
+  $("addonsOfficial").innerHTML = officialList.length ? officialList.map((o) => { const have = addonList.find((a) => a.id === o.id);
+    return `<div class="addonRow"><div><b translate="no">${esc(o.name)}</b> <span class="sub" translate="no">${esc(o.version)} · ${esc(o.author)}</span>
+      <p class="sub" translate="no">${esc(o.description)}</p><p class="sub">${esc(addonWhere(o))} · ${o.hosts?.length ? `Uses: <span translate="no">${o.hosts.map(esc).join(", ")}</span>` : "Doesn't use the internet"}</p></div>
+      <div class="actions">${have ? (addonUpdate(have) ? "" : `<span class="badge inst">Installed</span>`) : `<button type="button" class="small primary" data-official="${esc(o.id)}">Install</button>`}</div></div>`; }).join("")
+    : `<p class="sub">No add-ons on the official list yet. Developers can send theirs in at decompbuddy.com/developers/addons.</p>`;
+}
+async function loadOfficial() {
+  [officialList, githubLatest] = await Promise.all([window.buddy.addonsOfficial().catch(() => []), window.buddy.addonsGithubLatest().catch(() => ({}))]);
+  renderOfficial(); renderAddonsScreen();
+}
+// From the website's Official Add-On List (decompbuddy://addon?id=...): show that add-on and open its look-first window.
+async function showOfficialAddon(id) {
+  await loadOfficial(); const b = $("addonsOfficial").querySelector(`[data-official="${CSS.escape(id)}"]`);
+  if (b) { b.scrollIntoView({ block: "center" }); b.click(); } else status(addonList.some((a) => a.id === id) ? "That add-on is already installed." : "That add-on isn't on the official list right now.", "warn");
+}
+$("addonsOfficial").addEventListener("click", (e) => { const b = e.target.closest("[data-official]"); if (!b) return; const o = officialList.find((x) => x.id === b.dataset.official); if (o) addonInspect({ url: o.zipUrl, sha256: o.sha256 }); });
 const addonWhere = (a) => [a.screen && `Adds a screen: ${a.screen.title}`, a.gamePanel && `Adds a panel to game pages: ${a.gamePanel.title}`, a.background && "Runs in the background while Decomp Buddy is open"].filter(Boolean).join(" · ");
 
 $("addonsList").addEventListener("change", async (e) => {
@@ -40,6 +70,7 @@ $("addonsList").addEventListener("change", async (e) => {
   loadAddons();
 });
 $("addonsList").addEventListener("click", async (e) => {
+  const up = e.target.closest("[data-addon-update]"); if (up) { const a = addonList.find((x) => x.id === up.dataset.addonUpdate), u = a && addonUpdate(a); if (u) addonInspect(u.source); return; }
   const rm = e.target.closest("[data-addon-rm]"), rl = e.target.closest("[data-addon-reload]");
   if (rl) return addonReload(rl.dataset.addonReload);
   if (!rm) return;
@@ -53,7 +84,7 @@ $("addonsList").addEventListener("click", async (e) => {
 let addonToken = null;
 async function addonInspect(source) {
   if (!source) return;
-  $("addonsStatus").textContent = "Checking the add-on…";
+  $("addonsStatus").textContent = typeof source === "object" ? "Downloading and checking the add-on…" : "Checking the add-on…";
   try {
     const r = await window.buddy.addonsInspect(source); addonToken = r.token; const m = r.manifest;
     $("addonAskName").textContent = `${m.name} ${m.version}`;
@@ -71,7 +102,7 @@ $("addonFromFolder").onclick = async () => addonInspect(await window.buddy.addon
 $("addonFromGitHub").onclick = () => addonInspect($("addonGitHub").value.trim());
 $("addonAskYes").onclick = async () => {
   $("addonAsk").close();
-  try { const m = await window.buddy.addonsInstall(addonToken); toast(`${m.name} is installed.`); $("addonGitHub").value = ""; }
+  try { const m = await window.buddy.addonsInstall(addonToken); toast(`${m.name} is installed.`); $("addonGitHub").value = ""; setTimeout(renderOfficial, 300); }
   catch (err) { $("addonsStatus").textContent = err.message.replace(/^.*Error: /, ""); }
   addonToken = null; loadAddons();
 };
@@ -116,9 +147,14 @@ function addonScreens() {
 }
 // Background add-ons: a hidden frame each, from start-up, so they hear about games being played. They can't open
 // windows or start games (those need the player looking at the add-on: its screen or its panel).
+// One that's already running keeps running when the list reloads (installing or switching another add-on, Update All):
+// only a removed, switched-off or updated one stops, and a new one starts. Rebuilding them all cut work off midway.
 function addonBackgrounds() {
-  const box = $("addonBackground");
-  box.replaceChildren(...addonList.filter((x) => x.on && x.background && !x.error).map((a) => addonFrame(a, "background")));
+  const box = $("addonBackground"), want = addonList.filter((x) => x.on && x.background && !x.error), keyOf = (a) => `${a.id}@${a.version}`;
+  const keys = new Set(want.map(keyOf)); // a frame taken out of the page, even to put it back, starts over: never move one
+  for (const f of [...box.children]) if (!keys.has(f.dataset.bgKey)) f.remove();
+  const have = new Set([...box.children].map((f) => f.dataset.bgKey));
+  for (const a of want) if (!have.has(keyOf(a))) { const f = addonFrame(a, "background"); f.dataset.bgKey = keyOf(a); box.append(f); }
 }
 // Its sidebar button's badge (ui.setBadge), e.g. a count.
 function addonBadge(id, text) {
@@ -181,7 +217,7 @@ const ANSWER = {
   "ui.openGame": (_fr, id) => { const g = catalog.games.find((x) => x.id === id); if (!g) throw new Error("No game with that id."); showDetail(g); return true; },
   "ui.openLink": (_fr, url) => { if (!/^https:\/\//i.test(String(url))) throw new Error("Only https:// links."); window.buddy.openExternal(String(url)); return true; },
   "ui.toast": (fr, text) => { toast(`${fr.addon.name}: ${String(text).slice(0, 140)}`); return true; },
-  "ui.setHeight": (fr, px) => { if (fr.place === "gamePanel") fr.el.style.height = `${Math.max(40, Math.min(2000, Number(px) || 0))}px`; return true; },
+  "ui.setHeight": (fr, px) => { if (fr.place === "gamePanel") fr.el.style.height = `${Math.max(40, Math.min(4000, Number(px) || 0))}px`; return true; },
   "browse.setList": (fr, list) => {
     const key = `addon-${fr.addon.id}`, clean = list ? { title: String(list.title || fr.addon.name).slice(0, 40), ids: (Array.isArray(list.ids) ? list.ids : []).slice(0, 20000).map(String) } : null;
     if (!clean) addonLists.delete(key); else addonLists.set(key, { title: clean.title, ids: new Set(clean.ids) });
@@ -203,4 +239,5 @@ window.buddy.onGamePlayed(async ({ folder, minutes }) => {
   broadcast({ event: "gamePlayed", data });
 });
 
-loadAddons().then(() => window.buddy.addonsDevWatch());
+loadAddons().then(() => { window.buddy.addonsDevWatch(); loadOfficial(); });
+document.querySelector('nav.side button[data-nav="addons"]')?.addEventListener("click", () => loadOfficial());

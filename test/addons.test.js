@@ -22,6 +22,9 @@ test("addon.json: refuses what it can't trust, with a reason", () => {
   bad({ hosts: ["http://example.com"] }, /https/);
   bad({ hosts: ["https://example.com/api"] }, /https/);
   bad({ hosts: ["https://user:pw@example.com"] }, /https/);
+  bad({ hosts: ["https://*.com"] }, /https/); bad({ hosts: ["https://*.example.com/path"] }, /https/); bad({ hosts: ["http://*.example.com"] }, /https/);
+  assert.equal(parseManifest({ ...ok, hosts: Array.from({ length: 50 }, (_, i) => `https://h${i}.example.com`) }).hosts.length, 50);
+  bad({ hosts: Array.from({ length: 51 }, (_, i) => `https://h${i}.example.com`) }, /50/);
   bad({ permissions: ["files"] }, /addon\.json/); // unknown keys are refused, not ignored
   assert.throws(() => parseManifest("{nope"), /valid JSON/);
 });
@@ -38,7 +41,15 @@ test("files: web files only, a size cap, and addon.json must be there", () => {
   assert.throws(() => checkFiles([f("addon.json"), f("tool.exe")]), /web files/);
   assert.throws(() => checkFiles([f("addon.json"), f("run.sh")]), /web files/);
   assert.throws(() => checkFiles([f("addon.json"), f("../evil.js")]), /isn't allowed/);
-  assert.throws(() => checkFiles([f("addon.json"), f("big.png", 21 * 1024 * 1024)]), /20 MB/);
+  assert.throws(() => checkFiles([f("addon.json"), f("big.png", 201 * 1024 * 1024)]), /200 MB/);
+});
+
+test("a *.example.com entry reaches its subdomains only, in fetch and in the page's walls", () => {
+  const m = parseManifest({ ...ok, hosts: ["https://*.media.example.com"] });
+  assert.ok(fetchAllowed(m, "https://cdn1.media.example.com/v.mp4"));
+  assert.ok(fetchAllowed(m, "https://a.b.media.example.com/x"));
+  for (const no of ["https://media.example.com/x", "https://evilmedia.example.com/x", "https://cdn.media.example.com.evil.net/x", "http://cdn.media.example.com/x", "https://cdn.media.example.com:8443/x"]) assert.equal(fetchAllowed(m, no), false, no);
+  assert.match(addonCsp(m), /media-src [^;]*https:\/\/\*\.media\.example\.com/);
 });
 
 test("walls: no direct internet from the page; fetch only to the named websites", () => {

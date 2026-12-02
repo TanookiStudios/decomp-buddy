@@ -17,17 +17,20 @@ const lib = [
   { title: "Quest Game", tags: ["Favorites"], onDevice: true, lastPlayed: "2026-11-28T10:00:00Z" },
 ];
 
-test("sorts by Recently Played, Most Played and Name", () => {
-  assert.deepEqual(titles(sortLibrary(lib, "recent")), ["ape escape", "Quest Game", "Mario 64", "Zelda"]);
-  assert.deepEqual(titles(sortLibrary(lib, "most")), ["ape escape", "Zelda", "Quest Game", "Mario 64"]);
-  assert.deepEqual(titles(sortLibrary(lib, "name")), ["ape escape", "Mario 64", "Quest Game", "Zelda"]);
+test("sorts by Recently Played, Most Played, Name and Size - Favorites always first", () => {
+  assert.deepEqual(titles(sortLibrary(lib, "recent")), ["Quest Game", "Mario 64", "Zelda", "ape escape"]);
+  assert.deepEqual(titles(sortLibrary(lib, "most")), ["Zelda", "Quest Game", "Mario 64", "ape escape"]);
+  assert.deepEqual(titles(sortLibrary(lib, "name")), ["Mario 64", "Quest Game", "Zelda", "ape escape"]);
+  const sized = lib.map((g, i) => ({ ...g, folder: `/g/${i}` }));
+  assert.deepEqual(titles(sortLibrary(sized, "size", { "/g/0": 5, "/g/1": 900, "/g/2": 50, "/g/3": 1 })), ["Mario 64", "Zelda", "Quest Game", "ape escape"]);
+  assert.deepEqual(titles(sortLibrary(lib.filter((g) => !g.tags.length), "size", {})), ["ape escape"]); // nothing measured yet: no crash
 });
 
 test("a tag chosen for Show As Shelf gets its own shelf, in any capitals, without device games", () => {
   const shelves = libraryShelves(lib, { shelfTags: ["Favorites"], sort: "name" });
   assert.deepEqual(shelves.map((s) => s.title), ["Recently Played", "Favorites", "All Games", "On Your Phones And Headsets"]);
   assert.deepEqual(titles(shelves[1].items), ["Mario 64", "Zelda"]);
-  assert.deepEqual(titles(shelves[2].items), ["ape escape", "Mario 64", "Zelda"]);
+  assert.deepEqual(titles(shelves[2].items), ["Mario 64", "Zelda", "ape escape"]); // Favorites first
   assert.deepEqual(titles(shelves[3].items), ["Quest Game"]);
   // Recently Played skips the newest (it's the Continue Playing card) and games never played.
   assert.deepEqual(titles(shelves[0].items), ["Quest Game", "Zelda"]);

@@ -133,8 +133,8 @@ export function planNewFinds(sender, repos) {
     .catch((err) => logTo(sender, `plans for new finds skipped: ${err.message}`));
 }
 // How To Set Up on a game's page: what you bring and the first start, for the computer this copy builds for.
-ipcMain.handle("plans:setup", async (_e, { owner, repo, host = "github", gameTitle = "" }) => {
+ipcMain.handle("plans:setup", async (_e, { owner, repo, host = "github", gameTitle = "", target = null }) => {
   const s = loadSettings(), pub = await fetchPublished({ file: plansFileFor(s), cacheDir: app.getPath("userData") }).catch(() => null);
-  return setupCard(pub?.plans?.[planKey(host || "github", owner, repo)], { gameTitle, target: currentTarget(s) });
+  return setupCard(pub?.plans?.[planKey(host || "github", owner, repo)], { gameTitle, target: target || currentTarget(s) });
 });
 ipcMain.handle("plans:cancel", () => { if (genState) genState.cancelled = true; return true; });
