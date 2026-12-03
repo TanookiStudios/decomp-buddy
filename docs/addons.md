@@ -223,11 +223,42 @@ if (f) {
 
 | Call | What it does |
 |---|---|
-| `setup.current()` | The games being set up and their file rows. `kind` is `game`, `bios`, `update`, `dlc` or `other`; `check` is `match`, `mismatch`, `unverified`, `checking` or `null` (nothing chosen yet). |
+| `setup.current()` | The games being set up and their file rows. `kind` is `game`, `bios`, `update`, `dlc`, `other` or `companion`; `check` is `match`, `mismatch`, `unverified`, `checking` or `null` (nothing chosen yet). |
 | `setup.attach(gameId, row, file)` | Offers a file your add-on opened or saved (the object, or its `ref`) for one row. Decomp Buddy asks the player first ("Use This File?", with your add-on's name, the file's name and size, and the row). If they say yes, the file goes through exactly the same checks as **Choose…**: unpacking an archive, converting a format it knows, and the checksum, size and region checks. Resolves to `{ check, summary }`, or `null` if the player said no. Only from the panel, while it's showing. |
 
 You can only attach a file this add-on opened or saved in this session. A made-up `ref`, or another add-on's, is
 refused.
+
+#### Companion Files: offering where to get a file
+
+Some projects ask for a free extra file you download separately: an HD texture pack, a fan translation, a free
+soundtrack. Those rows have `kind: "companion"`. For them, your add-on can say where the file can be downloaded, and
+Decomp Buddy does the rest:
+
+```js
+await DecompBuddy.setup.offer(gameId, row, [
+  { url: "https://files.example.com/hd-pack-2.1.zip", sha256: "…", size: 734003200 }, // on your hosts
+  { url: "magnet:?xt=urn:btih:…&dn=hd-pack-2.1" },                                  // BitTorrent
+]);
+// -> { sources: 2, dropped: [] }   An empty list takes the offer back.
+```
+
+- Decomp Buddy shows its own button on that row ("Get It From <your add-on>"). The player's press on it is the
+  go-ahead for that one row; there's no separate question.
+- It picks the best source (ones with a `sha256` first, then direct downloads, then BitTorrent, otherwise your order),
+  shows the progress on the row, and downloads into its own folder. If a source fails, it moves on to the next.
+- The file goes through exactly the same checks as **Choose…**. If it isn't the right file, the row stays empty and
+  the player gets **Try Another Source**.
+- **Prepare Games** moves the file into the folder the project needs.
+- `https://` addresses (and `.torrent` files) must be on your add-on's `hosts`. `magnet:` links are allowed. Up to 10
+  sources. A multi-file torrent downloads whole; only the row's file is kept (its expected name, else one in an
+  accepted format, else the biggest).
+- Only for Companion File rows. Offering sources for a game, BIOS, update or DLC row is refused.
+- Only add-ons on the [Official Add-On List](#packing-and-sharing) can offer sources. One added from a GitHub link or a
+  folder can still show its panel and use `setup.attach`, but `setup.offer` is refused until it's on the list.
+- A Companion File row takes any kind of file exactly as it arrives (a `.zip` stays a `.zip`); the project's checksum
+  and size checks still apply.
+- Your add-on never sees where the file is saved, and never gets access to the player's files.
 
 ### The Window
 

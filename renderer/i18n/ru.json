@@ -1937,6 +1937,21 @@
   "Not Stated": "Не Указано",
   "The developer doesn't say whether it's playable start to finish.": "Разработчик не говорит, можно ли пройти её от начала до конца.",
   "{0} Skipped: {1}.": "{0} Пропущено: {1}.",
-  "{0} games": "Игр: {0}"
+  "{0} games": "Игр: {0}",
+  "BitTorrent": "BitTorrent",
+  "Free extra file": "Бесплатный дополнительный файл",
+  "Get It From {0}": "Получить Через {0}",
+  "Getting it from {0}: {1} ({2}, source {3} of {4})": "Загрузка через {0}: {1} ({2}, источник {3} из {4})",
+  "None of those sources can be used: {0}": "Ни один из этих источников нельзя использовать: {0}",
+  "Sources can only be offered for a Companion File row.": "Источники можно предлагать только для строки Сопутствующего Файла.",
+  "That file isn't the right one for this row ({0}).": "Этот файл не подходит для этой строки ({0}).",
+  "That row's file is on its way already.": "Файл для этой строки уже загружается.",
+  "Try Another Source": "Попробовать Другой Источник",
+  "connecting…": "подключение…",
+  "direct download": "прямая загрузка",
+  "from {0}": "из {0}",
+  "it failed the checks": "он не прошёл проверку",
+  "{0} so far": "{0} пока что",
+  "{0}% of {1}": "{0}% из {1}"
  }
 }

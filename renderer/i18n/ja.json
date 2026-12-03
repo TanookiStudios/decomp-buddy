@@ -2014,6 +2014,21 @@
   "Not Stated": "記載なし",
   "The developer doesn't say whether it's playable start to finish.": "開発者は最初から最後まで遊べるかどうかを記載していません。",
   "{0} Skipped: {1}.": "{0} スキップ: {1}。",
-  "{0} games": "{0}本のゲーム"
+  "{0} games": "{0}本のゲーム",
+  "BitTorrent": "BitTorrent",
+  "Free extra file": "無料の追加ファイル",
+  "Get It From {0}": "{0}から取得",
+  "Getting it from {0}: {1} ({2}, source {3} of {4})": "{0}から取得中: {1}（{2}、ソース {4}件中 {3}件目）",
+  "None of those sources can be used: {0}": "使えるソースがありません: {0}",
+  "Sources can only be offered for a Companion File row.": "ソースはコンパニオンファイルの行にのみ指定できます。",
+  "That file isn't the right one for this row ({0}).": "このファイルはこの行に合うものではありません（{0}）。",
+  "That row's file is on its way already.": "この行のファイルはすでに取得中です。",
+  "Try Another Source": "別のソースを試す",
+  "connecting…": "接続中…",
+  "direct download": "直接ダウンロード",
+  "from {0}": "{0}から",
+  "it failed the checks": "チェックに通りませんでした",
+  "{0} so far": "{0} 取得済み",
+  "{0}% of {1}": "{1} 中 {0}%"
  }
 }

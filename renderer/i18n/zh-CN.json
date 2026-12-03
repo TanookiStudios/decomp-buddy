@@ -1937,6 +1937,21 @@
   "Not Stated": "未说明",
   "The developer doesn't say whether it's playable start to finish.": "开发者没有说明是否可以从头玩到尾。",
   "{0} Skipped: {1}.": "{0} 已跳过：{1}。",
-  "{0} games": "{0} 个游戏"
+  "{0} games": "{0} 个游戏",
+  "BitTorrent": "BitTorrent",
+  "Free extra file": "免费附加文件",
+  "Get It From {0}": "从 {0} 获取",
+  "Getting it from {0}: {1} ({2}, source {3} of {4})": "正在从 {0} 获取：{1}（{2}，来源 {3}/{4}）",
+  "None of those sources can be used: {0}": "这些来源都无法使用：{0}",
+  "Sources can only be offered for a Companion File row.": "只能为配套文件行提供来源。",
+  "That file isn't the right one for this row ({0}).": "这个文件不适合这一行（{0}）。",
+  "That row's file is on its way already.": "这一行的文件已经在下载了。",
+  "Try Another Source": "尝试其他来源",
+  "connecting…": "正在连接…",
+  "direct download": "直接下载",
+  "from {0}": "来自 {0}",
+  "it failed the checks": "没有通过检查",
+  "{0} so far": "已下载 {0}",
+  "{0}% of {1}": "{1} 的 {0}%"
  }
 }

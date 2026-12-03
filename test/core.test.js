@@ -370,3 +370,22 @@ test("a single-program release (AppImage, portable .exe) stays in the game folde
     assert.ok(fs.existsSync(path.join(out, gameFolderName(plan), name)), `${name} was deleted after setup`);
   }
 });
+
+test("Prepare Games moves a staged Companion File into place even when picked files are copied", async () => {
+  const { setStagingDir } = await import("../src/companion.js");
+  const out = tmp(), stage = tmp(), mine = tmp();
+  setStagingDir(stage);
+  try {
+    const staged = path.join(stage, "g1", "row-0", "source-2", "HD Pack.zip"); fs.mkdirSync(path.dirname(staged), { recursive: true }); fs.writeFileSync(staged, "pack-bytes");
+    const own = path.join(mine, "my game.iso"); fs.writeFileSync(own, "iso-bytes");
+    const ctx = { fullName: "x/y", url: "https://github.com/x/y", homepage: "", zipballUrl: "", releases: [{ tag: "v1", url: "u", assets: [] }] };
+    const plan = structuredClone(fakePlan);
+    plan.game_files = [{ ...plan.game_files[0], kind: "companion", label: "HD Texture Pack", expected_filename: "hd.zip", drop_into: "Mods" }, { ...plan.game_files[0], expected_filename: "game.iso" }];
+    await setupGame({ plan, ctx, outDir: out, picks: { 0: staged, 1: own }, mode: "copy" });
+    const dir = path.join(out, "Skate 3 - Xbox 360");
+    assert.equal(fs.readFileSync(path.join(dir, "Mods", "hd.zip"), "utf8"), "pack-bytes");
+    assert.ok(!fs.existsSync(staged), "the staged copy was moved, not copied");
+    assert.ok(fs.existsSync(own), "the player's own file was copied as they asked");
+    assert.ok(Plan.shape.game_files.element.shape.kind.options.includes("companion"), "plans can have Companion File rows");
+  } finally { setStagingDir(null); }
+});

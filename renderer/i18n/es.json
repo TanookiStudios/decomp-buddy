@@ -2014,6 +2014,21 @@
   "Not Stated": "No Indicado",
   "The developer doesn't say whether it's playable start to finish.": "El desarrollador no dice si se puede jugar de principio a fin.",
   "{0} Skipped: {1}.": "{0} Omitidos: {1}.",
-  "{0} games": "{0} juegos"
+  "{0} games": "{0} juegos",
+  "BitTorrent": "BitTorrent",
+  "Free extra file": "Archivo extra gratuito",
+  "Get It From {0}": "Obtenerlo De {0}",
+  "Getting it from {0}: {1} ({2}, source {3} of {4})": "Obteniéndolo de {0}: {1} ({2}, fuente {3} de {4})",
+  "None of those sources can be used: {0}": "Ninguna de esas fuentes se puede usar: {0}",
+  "Sources can only be offered for a Companion File row.": "Solo se pueden ofrecer fuentes para una fila de Archivo Complementario.",
+  "That file isn't the right one for this row ({0}).": "Ese archivo no es el correcto para esta fila ({0}).",
+  "That row's file is on its way already.": "El archivo de esa fila ya está en camino.",
+  "Try Another Source": "Probar Otra Fuente",
+  "connecting…": "conectando…",
+  "direct download": "descarga directa",
+  "from {0}": "de {0}",
+  "it failed the checks": "no pasó las comprobaciones",
+  "{0} so far": "{0} hasta ahora",
+  "{0}% of {1}": "{0}% de {1}"
  }
 }

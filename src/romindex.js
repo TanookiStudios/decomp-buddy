@@ -63,7 +63,7 @@ const norm = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const liveEntries = (idx) => Object.entries(idx.files || {}).filter(([p]) => fs.existsSync(p));
 
 export function findInLibrary(idx, gameFile, entries = liveEntries(idx)) {
-  if (gameFile.kind === "bios") return null;
+  if (gameFile.kind === "bios" || gameFile.kind === "companion") return null;
   for (const h of gameFile.expected_hashes || []) {
     const v = String(h.value || "").toLowerCase().trim();
     const hit = entries.find(([, e]) => e[h.algo] === v);

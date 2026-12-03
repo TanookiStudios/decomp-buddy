@@ -1937,6 +1937,21 @@
   "Not Stated": "미기재",
   "The developer doesn't say whether it's playable start to finish.": "개발자가 처음부터 끝까지 플레이할 수 있는지 밝히지 않았습니다.",
   "{0} Skipped: {1}.": "{0} 건너뜀: {1}.",
-  "{0} games": "게임 {0}개"
+  "{0} games": "게임 {0}개",
+  "BitTorrent": "BitTorrent",
+  "Free extra file": "무료 추가 파일",
+  "Get It From {0}": "{0}에서 받기",
+  "Getting it from {0}: {1} ({2}, source {3} of {4})": "{0}에서 받는 중: {1} ({2}, 소스 {4}개 중 {3}번째)",
+  "None of those sources can be used: {0}": "사용할 수 있는 소스가 없습니다: {0}",
+  "Sources can only be offered for a Companion File row.": "소스는 동반 파일 행에만 제공할 수 있습니다.",
+  "That file isn't the right one for this row ({0}).": "이 파일은 이 행에 맞는 파일이 아닙니다({0}).",
+  "That row's file is on its way already.": "이 행의 파일은 이미 받고 있습니다.",
+  "Try Another Source": "다른 소스 시도",
+  "connecting…": "연결 중…",
+  "direct download": "직접 다운로드",
+  "from {0}": "{0}에서",
+  "it failed the checks": "확인을 통과하지 못했습니다",
+  "{0} so far": "지금까지 {0}",
+  "{0}% of {1}": "{1} 중 {0}%"
  }
 }

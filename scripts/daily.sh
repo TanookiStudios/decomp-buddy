@@ -29,7 +29,7 @@ need() { [[ -f ~/.decomp-buddy-scan/daily-$DAY.$1 ]] || { say "✗ run '$1' firs
 
 # Rebuild the catalog, deploy both sites, check the live copies, commit and push (publish, and ping for single games).
 ship() {
-  node scripts/build-catalog.mjs --site "$SITE" 2>&1 | grep -E "^(catalog|waiting.json|steamgriddb|✗ steamgriddb)" | tee -a "$LOG"
+  node scripts/build-catalog.mjs --site "$SITE" 2>&1 | grep -E "^(catalog|renames|waiting.json|steamgriddb|✗ steamgriddb)" | tee -a "$LOG"
   node scripts/newgames-check.mjs --site "$SITE" 2>&1 | tee -a "$LOG"
   npm --prefix "$SITE" run deploy 2>&1 | grep -E "Deployment complete|✘|ERROR" | tee -a "$LOG"
   npm --prefix "$WEB" run deploy 2>&1 | grep -E "^built|Deployment complete|✘|ERROR" | tee -a "$LOG"
@@ -74,7 +74,7 @@ case "${1:-}" in
     # Source zips: 40 a run; big ones the Worker can't take are saved by .github/workflows/mirror-source.yml instead.
     node scripts/mirror.mjs --site "$SITE" --source --max 40 2>&1 | grep -E "^mirror|^failures" | tee -a "$LOG"
     node scripts/mirror.mjs --site "$SITE" --apply 2>&1 | grep -E "^mirror" | tee -a "$LOG"
-    node scripts/build-catalog.mjs --site "$SITE" 2>&1 | grep -E "^(catalog|waiting.json|steamgriddb|✗ steamgriddb)" | tee -a "$LOG"
+    node scripts/build-catalog.mjs --site "$SITE" 2>&1 | grep -E "^(catalog|renames|waiting.json|steamgriddb|✗ steamgriddb)" | tee -a "$LOG"
     touch ~/.decomp-buddy-scan/follow-replan.txt
     node scripts/ccplans.mjs prep --site "$SITE" --replan ~/.decomp-buddy-scan/follow-replan.txt 2>&1 | grep -E "^prep" | tee -a "$LOG"
     # New jobs (the ones without an answer yet) into batches of 10 for the plan agents.
@@ -112,7 +112,10 @@ PY
     # A failed run keeps yesterday's numbers.
     [[ -n $(find "$WEB/stars.json" -mmin -1200 2>/dev/null) ]] || (cd "$WEB" && GH_TOKEN=$GITHUB_TOKEN node stars.mjs 2>&1 | tail -1 | tee -a "$LOG") || say "✗ star run failed (yesterday's numbers stay)"
     # Renamed projects (renamed.json): once a day, so the catalog build can fold one listed under two names into one card.
-    [[ -n $(find "$SITE/public/decomp-buddy/renamed.json" -mmin -1200 2>/dev/null) ]] || node scripts/renames.mjs --site "$SITE" 2>&1 | grep -E "^renames" | tee -a "$LOG" || say "✗ rename check failed (yesterday's list stays)"
+    # A crash says so with its own last line (3 Dec: one died silently behind the grep and nothing was folded).
+    if [[ -z $(find "$SITE/public/decomp-buddy/renamed.json" -mmin -1200 2>/dev/null) ]]; then
+      R=$(node scripts/renames.mjs --site "$SITE" 2>&1) && say "$(print -r -- "$R" | grep -E '^renames' | tail -1)" || say "✗ rename check failed, yesterday's list stays: $(print -r -- "$R" | tail -1 | cut -c1-200)"
+    fi
     node scripts/bestversion.mjs --site "$SITE" 2>&1 | grep -E "^(bestversion|  github)" | tee -a "$LOG"
     [[ -f ~/.decomp-buddy-ailabel/answers.json ]] && node scripts/ailabel.mjs import --site "$SITE" 2>&1 | grep -E "^ailabel" | tee -a "$LOG"
     [[ -f ~/.decomp-buddy-reports/answers.json ]] && { node scripts/reports-screen.mjs import --site "$SITE" 2>&1 | grep -E "^reports" | tee -a "$LOG" || say "✗ report answers not applied (they wait for the next run)"; }

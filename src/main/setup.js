@@ -37,12 +37,15 @@ ipcMain.handle("verify", async (e, { path: file, gameFile, outDir }) => {
   const s = loadSettings();
   const stagingRoot = outDir || outDirFor(s, currentTarget(s));
   let resolved = file, extractedFrom = null, convertedFrom = null;
-  if (isArchive(file) && !fs.statSync(file).isDirectory()) {
+  // A Companion File row takes any kind of file exactly as it is (a texture pack .zip stays a .zip); checksum and size
+  // checks still apply. Other rows unpack and convert as before.
+  const asIs = gameFile.kind === "companion";
+  if (isArchive(file) && !fs.statSync(file).isDirectory() && !asIs) {
     const staged = await stageArchive(file, gameFile, { outDir: stagingRoot, log });
     resolved = staged.path; extractedFrom = path.basename(file);
   }
   // Wrong format but a known conversion? Convert into staging and verify the result.
-  const conv = !fs.statSync(resolved).isDirectory() && conversionFor(resolved, gameFile.accepted_formats || []);
+  const conv = !asIs && !fs.statSync(resolved).isDirectory() && conversionFor(resolved, gameFile.accepted_formats || []);
   if (conv) {
     const dir = path.join(stagingRoot, ".decomp-buddy-staging", `${Date.now()}-convert`);
     const out = await convertFile(resolved, dir, conv, { log });

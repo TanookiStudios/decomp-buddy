@@ -17,7 +17,7 @@ export const GameFile = z.object({
   ),
   drop_into: z.string().describe("Folder path relative to the game folder where the file should go. Use 'Game Files' when how_provided is not 'folder'"),
   notes: z.string().nullable(),
-  kind: z.enum(["game", "bios", "update", "dlc", "other"]).describe("game: the ROM/disc image. bios: a console system file (e.g. GBA BIOS, PS1 BIOS). update/dlc: title updates or DLC packages"),
+  kind: z.enum(["game", "bios", "update", "dlc", "other", "companion"]).describe("game: the ROM/disc image. bios: a console system file (e.g. GBA BIOS, PS1 BIOS). update/dlc: title updates or DLC packages. companion: a free, openly shared extra file the project tells players to download separately (an HD texture pack, a fan translation patch, a free soundtrack, a mod pack) - never the game, a BIOS, an update or DLC"),
   expected_region: z.enum(["USA", "Europe", "Japan", "any", "unknown"]).describe("Region the project requires, if the docs say (e.g. 'USA version only'); 'any' if it supports all; 'unknown' if not stated"),
   required_version: z.string().nullable().describe("Version/revision the docs require, copied verbatim (e.g. 'v1.0', 'Rev A', 'Title Update 3'), else null"),
   expected_hashes: z.array(z.object({

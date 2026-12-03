@@ -49,7 +49,7 @@ function fileRow(m, f) {
     : `<span class="warn">Still Needed</span> <code>${esc(folder)}</code>${pickerNote}`;
   const v = f.verification;
   const vline = v ? `<div class="${v.status === "match" ? "ok" : v.status === "mismatch" ? "warn" : "muted"}">${v.status === "match" ? "✓ " : v.status === "mismatch" ? "⚠ " : ""}${esc(v.summary)}</div>` : "";
-  const need = [f.kind === "bios" && "System file", f.expected_region && !["any", "unknown"].includes(f.expected_region) && `${f.expected_region} version`, f.required_version].filter(Boolean).join(" · ");
+  const need = [f.kind === "bios" && "System file", f.kind === "companion" && "Free extra file", f.expected_region && !["any", "unknown"].includes(f.expected_region) && `${f.expected_region} version`, f.required_version].filter(Boolean).join(" · ");
   return `<tr>
     <td><strong>${esc(f.label)}</strong>${need ? ` <span class="muted">(${esc(need)})</span>` : ""}<div class="muted">${esc(f.description)}</div>${f.notes ? `<div class="muted">${esc(f.notes)}</div>` : ""}${vline}</td>
     <td>${esc(f.accepted_formats.join(", ") || "—")}${f.expected_filename ? `<div class="muted">Name it exactly <code>${esc(f.expected_filename)}</code></div>` : ""}</td>

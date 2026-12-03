@@ -37,6 +37,8 @@ export function allAddons() {
   return [...out.values()];
 }
 const byId = (id) => allAddons().find((a) => a.id === id && !a.error);
+// Where an installed add-on came from: "list" (the Official Add-On List), a GitHub/GitLab link, or null (a folder).
+export const installedFrom = (id) => readState().sources[id] ?? null;
 
 // dbaddon://<id>/<file>: only files inside that add-on's folder, only web types, always with its walls (addonCsp).
 // /__db/sdk.js is the SDK every add-on loads, served from the app itself so it can't be swapped.

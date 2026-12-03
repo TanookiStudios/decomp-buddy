@@ -1,0 +1,1 @@
+{ "id": "companion-test", "name": "Pack Finder", "version": "1.0.0", "description": "Smoke fixture: offers Companion File sources for Game Setup rows.", "author": "Decomp Buddy", "hosts": ["https://files.example.com"], "setupPanel": { "title": "Pack Finder" } }

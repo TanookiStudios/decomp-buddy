@@ -21,7 +21,7 @@ export function discCandidates(folder) {
 
 export function sortDiscs(folder, gameFiles) {
   const cands = discCandidates(folder).map((p) => { let serial = null; try { serial = identify(p)?.gameCode || null; } catch {} return { path: p, serial, disc: discNo(path.basename(p)) }; });
-  const rows = gameFiles.map((f, i) => ({ i, f })).filter(({ f }) => f.kind !== "bios");
+  const rows = gameFiles.map((f, i) => ({ i, f })).filter(({ f }) => f.kind !== "bios" && f.kind !== "companion");
   const out = {}, used = new Set(), how = {};
   const take = (i, c, why) => { out[i] = c.path; used.add(c.path); how[i] = why; };
   for (const { i, f } of rows) { const c = f.expected_serial && cands.find((c) => !used.has(c.path) && c.serial && norm(c.serial) === norm(f.expected_serial)); if (c) take(i, c, "serial"); }

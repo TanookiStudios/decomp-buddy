@@ -183,6 +183,43 @@ $("games").addEventListener("drop", (e) => {
   const p = window.buddy.pathForFile(file); if (!p) return status("Couldn't read that file's location.", "bad");
   const g = games.find((x) => x.id === row.dataset.id); if (g) usePick(g, Number(row.dataset.i), p);
 });
+// Companion Files (src/companion.js, src/main/companion.js): sources an add-on offered for a Companion File row, and
+// how fetching them is going. "<gameId>:<row>" -> { addon: { id, name }, sources, next, busy, progress, error }.
+const companion = new Map();
+window.buddy.onCompanionProgress?.((p) => {
+  const c = companion.get(p.key); if (!c?.busy) return;
+  if (p.stage === "source") c.progress = { index: p.index, count: p.count, type: p.type, received: 0, total: null };
+  else c.progress = { ...(c.progress || {}), received: p.received, total: p.total };
+  const el = document.querySelector(`.file[data-key="${CSS.escape(p.key)}"] .cfProgress`); if (el) el.textContent = companionLine(c);
+});
+function companionLine(c) {
+  const pr = c.progress || {}, how = pr.type === "torrent" ? "BitTorrent" : "direct download";
+  const amount = pr.total ? `${Math.floor((pr.received / pr.total) * 100)}% of ${mb(pr.total)}` : pr.received ? `${mb(pr.received)} so far` : "connecting…";
+  return `Getting it from ${c.addon.name}: ${amount} (${how}, source ${(pr.index ?? c.next) + 1} of ${pr.count || c.sources.length})`;
+}
+// The row's button: this press is the go-ahead for this one row (no separate Save or Use This File question).
+async function companionFetch(g, i) {
+  const key = `${g.id}:${i}`, c = companion.get(key); if (!c || c.busy) return;
+  const f = g.game_files[i];
+  c.busy = true; c.error = null; c.progress = null; renderGames();
+  try {
+    const r = await window.buddy.companionGet({ addonId: c.addon.id, sources: c.sources, gameId: g.id, row: i, start: c.next, file: { expected_filename: f.expected_filename || null, accepted_formats: f.accepted_formats || [] } });
+    c.busy = false; c.next = r.index + 1;
+    autoFrom.set(key, `from ${c.addon.name}`);
+    await usePick(g, i, r.path); // the same checks as Choose…
+    const v = verifications.get(key) || {};
+    if (v.status === "mismatch" || /^Couldn't use/.test(v.summary || "")) {
+      // Not the file this row needs: the row stays empty, the file goes, and the next source is one press away.
+      const p = picks.get(g.id) || {}; delete p[i]; picks.set(g.id, p); autoFrom.delete(key); verifications.delete(key);
+      window.buddy.companionDiscard({ file: r.path });
+      c.error = `That file isn't the right one for this row (${(v.summary || "it failed the checks").replace(/^Mismatch: /, "")}).`;
+    }
+  } catch (err) {
+    c.busy = false; c.error = err.message.replace(/^.*Error: /, "");
+    if (/^No source worked/.test(c.error)) c.next = c.sources.length;
+  }
+  renderGames();
+}
 async function usePick(g, i, chosen) {
   const p = picks.get(g.id) || {}, key = `${g.id}:${i}`, f = g.game_files[i];
   p[i] = chosen; picks.set(g.id, p);
@@ -207,20 +244,27 @@ function renderGames() {
     const files = g.game_files.map((f, i) => {
       const v = verifications.get(`${g.id}:${i}`);
       const rowKey = `${g.id}:${i}`;
-      const need = [f.kind === "bios" && "System file", f.expected_region && !["any", "unknown"].includes(f.expected_region) && `${f.expected_region} version`, f.required_version, f.expected_hashes?.length && "hash published"].filter(Boolean).join(" · ");
+      const need = [f.kind === "bios" && "System file", f.kind === "companion" && "Free extra file", f.expected_region && !["any", "unknown"].includes(f.expected_region) && `${f.expected_region} version`, f.required_version, f.expected_hashes?.length && "hash published"].filter(Boolean).join(" · ");
       const badge = !v ? "" : v.pending ? `<div class="verify muted">Checking…</div>`
         : `<div class="verify ${v.status === "match" ? "ok" : v.status === "mismatch" ? "bad" : "muted"}">${v.status === "match" ? "✓ " : v.status === "mismatch" ? "⚠ " : ""}${esc(v.summary)}</div>`;
       return `
-      <div class="file" data-id="${g.id}" data-i="${i}" title="Drop a file here, or Choose…">
+      <div class="file" data-id="${g.id}" data-i="${i}" data-key="${esc(rowKey)}" title="Drop a file here, or Choose…">
         <div class="what"><strong>${esc(f.label)}${need ? ` <span class="hint">(${esc(need)})</span>` : ""}</strong>${esc(f.description)}
           <div class="hint">${esc(f.accepted_formats.join(", ") || "any format")}${f.expected_filename ? ` · will be named ${esc(f.expected_filename)}` : ""}${f.how_provided === "in_app_picker" ? " · the game asks for it again on first run" : ""}</div>
           ${autoFrom.has(`${g.id}:${i}`) && p[i] ? `<div class="verify muted">Filled in ${esc(autoFrom.get(`${g.id}:${i}`))}</div>` : ""}
           ${badge}
+          ${(() => { const c = f.kind === "companion" && companion.get(rowKey); if (!c) return "";
+            if (c.busy) return `<div class="verify muted cfProgress" role="status" aria-live="polite">${esc(companionLine(c))}</div>`;
+            return c.error ? `<div class="verify bad" role="alert">${esc(c.error)}</div>` : ""; })()}
         </div>
         <div class="pick"><span class="chosen" title="${esc(p[i] || "")}">${esc(p[i] ? p[i].split(/[\\/]/).pop() : "")}</span>
           <button class="small" type="button" data-id="${g.id}" data-i="${i}" data-act="pick">Choose…</button>
-          ${drives.length && ["cd-raw", "dvd-iso"].includes(g.rip?.kind) && f.kind !== "bios" ? `<button class="small" type="button" data-id="${g.id}" data-i="${i}" data-act="rip" title="Rip it from the disc in ${esc(drives[0].drive)} (experimental)">Rip From Disc</button>` : ""}
-          ${p[i] && f.kind !== "bios" ? `<button class="small" type="button" data-id="${g.id}" data-i="${i}" data-act="patch" title="Apply an IPS, BPS, UPS or xdelta patch to this file (your file isn't changed)">Patch…</button>` : ""}
+          ${(() => { const c = f.kind === "companion" && companion.get(rowKey); if (!c) return "";
+            if (c.busy) return `<button class="small" type="button" data-id="${g.id}" data-i="${i}" data-act="cfstop">Stop</button>`;
+            if (c.error && c.next < c.sources.length) return `<button class="small" type="button" data-id="${g.id}" data-i="${i}" data-act="cfget">Try Another Source</button>`;
+            return p[i] || c.next >= c.sources.length ? "" : `<button class="small" type="button" data-id="${g.id}" data-i="${i}" data-act="cfget" title="Decomp Buddy downloads it into its own folder and checks it like Choose…">Get It From ${esc(c.addon.name)}</button>`; })()}
+          ${drives.length && ["cd-raw", "dvd-iso"].includes(g.rip?.kind) && !["bios", "companion"].includes(f.kind) ? `<button class="small" type="button" data-id="${g.id}" data-i="${i}" data-act="rip" title="Rip it from the disc in ${esc(drives[0].drive)} (experimental)">Rip From Disc</button>` : ""}
+          ${p[i] && !["bios", "companion"].includes(f.kind) ? `<button class="small" type="button" data-id="${g.id}" data-i="${i}" data-act="patch" title="Apply an IPS, BPS, UPS or xdelta patch to this file (your file isn't changed)">Patch…</button>` : ""}
           <button class="small" type="button" data-id="${g.id}" data-i="${i}" data-act="clear" ${p[i] ? "" : "hidden"} aria-label="Clear choice">×</button>
         </div>
       </div>`; }).join("");
@@ -254,6 +298,8 @@ $("games").onclick = async (e) => {
   }
   const i = Number(b.dataset.i);
   const p = picks.get(g.id) || {};
+  if (b.dataset.act === "cfget") return companionFetch(g, i);
+  if (b.dataset.act === "cfstop") return window.buddy.companionCancel({ gameId: g.id, row: i });
   if (b.dataset.act === "patch") {
     const key = `${g.id}:${i}`;
     try {
@@ -263,7 +309,10 @@ $("games").onclick = async (e) => {
     return renderGames();
   }
   const key = `${g.id}:${i}`;
-  if (b.dataset.act === "clear") { delete p[i]; verifications.delete(key); autoFrom.delete(key); }
+  if (b.dataset.act === "clear") {
+    if (p[i] && companion.has(key)) { window.buddy.companionDiscard({ file: p[i] }); companion.get(key).next = 0; companion.get(key).error = null; } // its own staged copy goes; the button comes back
+    delete p[i]; verifications.delete(key); autoFrom.delete(key);
+  }
   else if (b.dataset.act === "rip") {
     status("Ripping the disc - this takes a while. macOS may ask for your password to read the drive.");
     try { const out = await window.buddy.dumpRip(g.id, i); status("Disc ripped - checking it.", "ok"); return usePick(g, i, out); }

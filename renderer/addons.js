@@ -247,6 +247,23 @@ const ANSWER = {
     autoFrom.delete(`${g.id}:${i}`); await usePick(g, i, file.path);
     const v = verifications.get(`${g.id}:${i}`) || {}; return { check: v.status || null, summary: v.summary || null };
   },
+  // Companion Files: where to get one Companion File row's file. Decomp Buddy shows its own button on the row and does
+  // the transfer, the folder and the checks; the add-on never sees a path. Only https addresses this add-on may use
+  // (its hosts) and magnet links count. An empty list takes the offer back. Resolves { sources, dropped }.
+  "setup.offer": async (fr, gameId, row, sources) => {
+    seen(fr); if (fr.place !== "setupPanel") throw new Error("Only from a Game Setup panel.");
+    const g = games.find((x) => x.ok && x.id === String(gameId)), i = Number(row), f = g?.game_files[i];
+    if (!g || skipped.has(g.id)) throw new Error("That game isn't being set up."); if (!Number.isInteger(i) || !f) throw new Error("That game has no such row.");
+    if (f.kind !== "companion") throw new Error("Sources can only be offered for a Companion File row.");
+    const key = `${g.id}:${i}`, cur = companion.get(key);
+    if (cur?.busy) throw new Error("That row's file is on its way already.");
+    const list = Array.isArray(sources) ? sources.slice(0, 10).map((s) => ({ url: String(s?.url ?? s ?? ""), name: s?.name ? String(s.name) : null, size: Number(s?.size) || null, sha256: s?.sha256 ? String(s.sha256) : null })) : [];
+    if (!list.length) { companion.delete(key); renderGames(); return { sources: 0, dropped: [] }; }
+    const r = await window.buddy.companionCheck({ addonId: fr.addon.id, sources: list });
+    if (!r.count) throw new Error(`None of those sources can be used: ${r.dropped.join("; ")}`);
+    companion.set(key, { addon: { id: fr.addon.id, name: fr.addon.name }, sources: list, next: 0, busy: false, progress: null, error: null });
+    renderGames(); return { sources: r.count, dropped: r.dropped };
+  },
   "ui.notify": (fr, title, body) => window.buddy.addonsNotify(fr.addon.id, title, body),
   "ui.setBadge": (fr, text) => { addonBadge(fr.addon.id, text); return true; },
   "clipboard.copy": (_fr, text) => window.buddy.copyText(String(text ?? "").slice(0, 100000)).then(() => true),

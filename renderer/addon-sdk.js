@@ -77,7 +77,11 @@
      *  attach(gameId, row, file) offers a file from files.open / files.save (the object, or its ref) for that row: the
      *  player is asked first, then it's checked exactly like Choose…. Resolves to { check, summary }, or null if the player
      *  said no. The "setupChanged" event fires with the same list whenever a row changes. */
-    setup: Object.freeze({ current: () => ask("setup.current"), attach: (gameId, row, file) => ask("setup.attach", String(gameId), Number(row), file && typeof file === "object" ? String(file.ref || "") : String(file || "")) }),
+    setup: Object.freeze({ current: () => ask("setup.current"), attach: (gameId, row, file) => ask("setup.attach", String(gameId), Number(row), file && typeof file === "object" ? String(file.ref || "") : String(file || "")),
+      /** Where to get a Companion File row's file: [{ url, name?, size?, sha256? }] - https (on your hosts) or magnet links.
+       *  Decomp Buddy shows its own button on the row, downloads, tries the next source if one fails, and checks the file
+       *  like Choose…. An empty list takes the offer back. Resolves { sources, dropped }. */
+      offer: (gameId, row, sources) => ask("setup.offer", String(gameId), Number(row), Array.isArray(sources) ? sources.map((s) => (typeof s === "string" ? { url: s } : { url: String(s?.url || ""), name: s?.name ?? null, size: s?.size ?? null, sha256: s?.sha256 ?? null })) : []) }),
     /** Your own list in Browse's List filter: setList({ title, ids }) (game ids from games.list), or setList(null). */
     browse: Object.freeze({ setList: (list) => ask("browse.setList", list) }),
     /** Things that happen: "gamePlayed" { id, title, minutes }, "gameShown" { id } (game-page panels), "theme" { ... } */

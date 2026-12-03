@@ -1937,6 +1937,21 @@
   "Not Stated": "Non Dichiarato",
   "The developer doesn't say whether it's playable start to finish.": "Lo sviluppatore non dice se è giocabile dall'inizio alla fine.",
   "{0} Skipped: {1}.": "{0} Saltati: {1}.",
-  "{0} games": "{0} giochi"
+  "{0} games": "{0} giochi",
+  "BitTorrent": "BitTorrent",
+  "Free extra file": "File extra gratuito",
+  "Get It From {0}": "Ottienilo Da {0}",
+  "Getting it from {0}: {1} ({2}, source {3} of {4})": "Lo sto prendendo da {0}: {1} ({2}, fonte {3} di {4})",
+  "None of those sources can be used: {0}": "Nessuna di queste fonti è utilizzabile: {0}",
+  "Sources can only be offered for a Companion File row.": "Le fonti si possono offrire solo per una riga File Aggiuntivo.",
+  "That file isn't the right one for this row ({0}).": "Quel file non è quello giusto per questa riga ({0}).",
+  "That row's file is on its way already.": "Il file di quella riga è già in arrivo.",
+  "Try Another Source": "Prova Un'Altra Fonte",
+  "connecting…": "connessione…",
+  "direct download": "download diretto",
+  "from {0}": "da {0}",
+  "it failed the checks": "non ha superato i controlli",
+  "{0} so far": "{0} finora",
+  "{0}% of {1}": "{0}% di {1}"
  }
 }

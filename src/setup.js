@@ -1,6 +1,7 @@
 // Executes a plan: downloads the Windows build (or source), lays out the
 // game folder, and writes the manifest install.html is built from.
 
+import { isStaged } from "./companion.js";
 import { hashFile } from "./verify.js";
 import { isStoreInstallPath } from "./stores.js";
 import { keepVersion, stashPlaced } from "./versions.js";
@@ -457,7 +458,7 @@ export async function setupGame({ plan, ctx, outDir, picks = {}, verifications =
         fs.rmSync(path.join(target, "PUT GAME FILE HERE.txt"), { force: true });
         log(`Kept ${kept.placed.name} in ${path.relative(outDir, target)}`);
       } else if (pick) {
-        file.placed = placeFile(pick, target, { name: file.expected_filename, mode, outDir, keep });
+        file.placed = placeFile(pick, target, { name: file.expected_filename, mode: isStaged(pick) ? "move" : mode, outDir, keep }); // a Companion File staged by Decomp Buddy always moves
         fs.rmSync(path.join(target, "PUT GAME FILE HERE.txt"), { force: true });
         log(`Placed ${file.label} → ${path.relative(outDir, path.join(target, file.placed.name))} (${fmtBytes(file.placed.bytes)})`);
       } else {
