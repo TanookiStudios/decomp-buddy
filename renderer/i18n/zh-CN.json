@@ -1917,6 +1917,26 @@
   "Use This File": "使用此文件",
   "Use This File?": "使用此文件？",
   "{0} wants to use {1} ({2}) for “{3}” in {4}.": "{0} 想将 {1}（{2}）用于 {4} 中的“{3}”。",
-  "Decomp Buddy couldn't finish starting ({0}). Quit it and open it again; if this keeps happening, tell us at decompbuddy.com/contact.": "Decomp Buddy 未能完成启动（{0}）。请退出后重新打开；如果反复出现，请在 decompbuddy.com/contact 告诉我们。"
+  "Decomp Buddy couldn't finish starting ({0}). Quit it and open it again; if this keeps happening, tell us at decompbuddy.com/contact.": "Decomp Buddy 未能完成启动（{0}）。请退出后重新打开；如果反复出现，请在 decompbuddy.com/contact 告诉我们。",
+  "1 game": "1 个游戏",
+  "Bring Them Over": "全部导入",
+  "Bring games over from another launcher": "从其他启动器导入游戏",
+  "Bring them into Decomp Buddy? They stay where they are, with your play time, favorites and version, and {0} can still open them.": "要导入到 Decomp Buddy 吗？游戏保持在原位置，游玩时间、收藏和版本都会保留，{0} 也仍然可以打开它们。",
+  "Bringing your games over…": "正在导入你的游戏…",
+  "Brought over {0} from {1}.": "已从 {1} 导入 {0}。",
+  "Choose A Folder…": "选择文件夹…",
+  "Completeness Not Stated": "未说明完成度",
+  "Couldn't import: {0}": "无法导入：{0}",
+  "For a portable copy: the folder its program is in": "便携版：程序所在的文件夹",
+  "Found {0} in {1}": "在 {1} 中找到 {0}",
+  "Games whose developer says they are playable start to finish or mostly playable. Most developers don't say either way, so this also hides many games that play fine.": "开发者表示可以从头玩到尾或基本可玩的游戏。大多数开发者没有说明，所以这也会隐藏许多可以正常游玩的游戏。",
+  "Games you installed with Quiver Launcher or RecompLauncher join Installed Games where they are, with their play time, favorites and version. Nothing is copied or moved, and the other launcher can still open them.": "用 Quiver Launcher 或 RecompLauncher 安装的游戏会在原位置加入已安装游戏，并保留游玩时间、收藏和版本。不会复制或移动任何文件，原来的启动器也仍然可以打开它们。",
+  "Import From Another Launcher": "从其他启动器导入",
+  "Import From {0} ({1})": "从 {0} 导入（{1}）",
+  "No games came over from {0}.": "没有从 {0} 导入任何游戏。",
+  "Not Stated": "未说明",
+  "The developer doesn't say whether it's playable start to finish.": "开发者没有说明是否可以从头玩到尾。",
+  "{0} Skipped: {1}.": "{0} 已跳过：{1}。",
+  "{0} games": "{0} 个游戏"
  }
 }

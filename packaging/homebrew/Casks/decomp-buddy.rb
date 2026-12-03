@@ -2,9 +2,9 @@
 cask "decomp-buddy" do
   arch arm: "arm64", intel: "x64"
 
-  version "0.37.0"
-  sha256 arm:   "3037651163b2ed8f25aad11c6ff5637d7baae09997ee507c957025b08dba7e85",
-         intel: "48b03b128bab9d7acf5c8491462980efb52681315299749fbbdd7d1702b945be"
+  version "0.37.1"
+  sha256 arm:   "5b4d396712ae8472446f0ebd940a6b77fecc08ac2fc139ddcf2eafd1538ef839",
+         intel: "3e8604d5c1ec71218874faf886c407e62edc4cbeb6f2339392efa460bc2ad95d"
 
   url "https://github.com/TanookiStudios/decomp-buddy/releases/download/v#{version}/Decomp.Buddy-#{version}-#{arch}.dmg",
       verified: "github.com/TanookiStudios/decomp-buddy/"

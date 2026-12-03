@@ -1917,6 +1917,26 @@
   "Use This File": "이 파일 사용",
   "Use This File?": "이 파일을 사용할까요?",
   "{0} wants to use {1} ({2}) for “{3}” in {4}.": "{0}이(가) {4}의 “{3}”에 {1} ({2})을(를) 사용하려고 합니다.",
-  "Decomp Buddy couldn't finish starting ({0}). Quit it and open it again; if this keeps happening, tell us at decompbuddy.com/contact.": "Decomp Buddy를 끝까지 시작하지 못했습니다({0}). 종료한 뒤 다시 열어 주세요. 계속 이러면 decompbuddy.com/contact에서 알려 주세요."
+  "Decomp Buddy couldn't finish starting ({0}). Quit it and open it again; if this keeps happening, tell us at decompbuddy.com/contact.": "Decomp Buddy를 끝까지 시작하지 못했습니다({0}). 종료한 뒤 다시 열어 주세요. 계속 이러면 decompbuddy.com/contact에서 알려 주세요.",
+  "1 game": "게임 1개",
+  "Bring Them Over": "가져오기",
+  "Bring games over from another launcher": "다른 런처에서 게임 가져오기",
+  "Bring them into Decomp Buddy? They stay where they are, with your play time, favorites and version, and {0} can still open them.": "Decomp Buddy로 가져올까요? 게임은 지금 위치 그대로이며, 플레이 시간·즐겨찾기·버전도 함께 옮겨지고 {0}에서도 계속 열 수 있습니다.",
+  "Bringing your games over…": "게임을 가져오는 중…",
+  "Brought over {0} from {1}.": "{1}에서 {0}을(를) 가져왔습니다.",
+  "Choose A Folder…": "폴더 선택…",
+  "Completeness Not Stated": "완성도 미기재",
+  "Couldn't import: {0}": "가져오지 못했습니다: {0}",
+  "For a portable copy: the folder its program is in": "포터블 버전: 프로그램이 있는 폴더",
+  "Found {0} in {1}": "{1}에서 {0}을(를) 찾았습니다",
+  "Games whose developer says they are playable start to finish or mostly playable. Most developers don't say either way, so this also hides many games that play fine.": "개발자가 처음부터 끝까지 또는 대부분 플레이 가능하다고 밝힌 게임입니다. 대부분의 개발자는 이를 밝히지 않으므로, 잘 실행되는 많은 게임도 함께 숨겨집니다.",
+  "Games you installed with Quiver Launcher or RecompLauncher join Installed Games where they are, with their play time, favorites and version. Nothing is copied or moved, and the other launcher can still open them.": "Quiver Launcher나 RecompLauncher로 설치한 게임이 지금 위치 그대로 설치된 게임에 추가되며, 플레이 시간·즐겨찾기·버전도 함께 옮겨집니다. 아무것도 복사하거나 옮기지 않으며, 원래 런처에서도 계속 열 수 있습니다.",
+  "Import From Another Launcher": "다른 런처에서 가져오기",
+  "Import From {0} ({1})": "{0}에서 가져오기 ({1})",
+  "No games came over from {0}.": "{0}에서 가져온 게임이 없습니다.",
+  "Not Stated": "미기재",
+  "The developer doesn't say whether it's playable start to finish.": "개발자가 처음부터 끝까지 플레이할 수 있는지 밝히지 않았습니다.",
+  "{0} Skipped: {1}.": "{0} 건너뜀: {1}.",
+  "{0} games": "게임 {0}개"
  }
 }

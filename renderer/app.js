@@ -1,5 +1,7 @@
-// Startup logo (#splash in index.html): shows for about a second and a half, then fades. It never takes clicks.
-setTimeout(() => { const s = document.getElementById("splash"); if (!s) return; s.classList.add("gone"); setTimeout(() => s.remove(), 400); }, 1400);
+// Startup logo (#splash in index.html): its own CSS animation fades it after about a second and a half, however long the
+// page takes to load (a cold first launch after an update used to leave it covering the app). It never takes clicks;
+// once the page is built and the fade is over, it is removed.
+window.addEventListener("load", () => setTimeout(() => document.getElementById("splash")?.remove(), 1800));
 const $ = (id) => document.getElementById(id);
 const log = (m) => { $("log").textContent += m + "\n"; $("log").scrollTop = $("log").scrollHeight; };
 const status = (m, cls = "") => { $("status").textContent = m; $("status").className = `status ${cls}`; };
@@ -20,15 +22,16 @@ function setSimple(on) {
 
 // Settings tabs: click, or the arrow keys / Home / End on the tab row. The last one picked stays picked next time.
 function settingsTab(key, focus = false) {
-  const btn = document.querySelector(`.setTabs [data-settab="${key}"]`); if (!btn) return;
-  document.querySelectorAll(".setTabs [data-settab]").forEach((b) => { const on = b === btn; b.setAttribute("aria-selected", on); });
-  document.querySelectorAll(".setTab").forEach((p) => (p.hidden = p.dataset.settab !== key));
+  const btn = document.querySelector(`#settings .setTabs [data-settab="${key}"]`); if (!btn) return;
+  document.querySelectorAll("#settings .setTabs [data-settab]").forEach((b) => { const on = b === btn; b.setAttribute("aria-selected", on); });
+  document.querySelectorAll("#settings .setTab").forEach((p) => (p.hidden = p.dataset.settab !== key));
   if (focus) btn.focus();
   try { localStorage.setItem("settingsTab", key); } catch {}
 }
-document.querySelector(".setTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-settab]"); if (b) settingsTab(b.dataset.settab); });
-document.querySelector(".setTabs").addEventListener("keydown", (e) => {
-  const tabs = [...document.querySelectorAll(".setTabs [data-settab]")], i = tabs.indexOf(document.activeElement); if (i < 0) return;
+// "#settings": Browse's tab rows share the .setTabs look and come first in the page (0.37.0-0.37.1 hooked these up to them).
+document.querySelector("#settings .setTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-settab]"); if (b) settingsTab(b.dataset.settab); });
+document.querySelector("#settings .setTabs").addEventListener("keydown", (e) => {
+  const tabs = [...document.querySelectorAll("#settings .setTabs [data-settab]")], i = tabs.indexOf(document.activeElement); if (i < 0) return;
   const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: tabs.length - 1 }[e.key]; if (to === undefined) return;
   e.preventDefault(); settingsTab(tabs[(to + tabs.length) % tabs.length].dataset.settab, true);
 });
@@ -406,6 +409,7 @@ async function renderLibrary() {
   $("libSteamAll").hidden = !settings.steamAvailable || !library.some((g) => g.runsHere && g.exe && !g.onDevice);
   renderContinue([...shown].sort(byLastPlayed).find((g) => g.lastPlayed));
   renderThanks(shown);
+  renderImport();
   renderSyncBanner();
   renderDigest();
   renderPackUpdates();
@@ -970,6 +974,7 @@ function factsBlock(g) {
   const f = g.facts; if (!f) return "";
   const rows = [
     COMPLETE[f.completeness] && [COMPLETE[f.completeness], f.completeness_quote, true],
+    !COMPLETE[f.completeness] && ["Completeness Not Stated", "The developer doesn't say whether it's playable start to finish.", false],
     g.recommended && ["Best Version", `Players say version ${g.recommended.badTag} doesn't start, so Decomp Buddy installs ${g.recommended.tag}, the last version that ran well. You can still pick ${g.recommended.badTag} with Pick A Version.`, false],
     f.features && Object.keys(f.features).length && ["What It Adds", Object.keys(FEATURE_LABEL).filter((k) => f.features[k]).map((k) => FEATURE_LABEL[k]), false],
     ["AI Use", `${AI_USE[aiState(g)]}${f.ai_quote ? ` - “${f.ai_quote}”` : ""}`, false],
@@ -1001,7 +1006,7 @@ function portsCompare(g, ports) {
   const say = !best ? "" : best === g ? `<p class="sub" style="margin:0 0 6px">Players say this one runs best.</p>` : `<p class="sub" style="margin:0 0 6px">Players say <strong translate="no">${esc(name(best))}</strong> runs best.</p>`;
   const row = (x) => { const p = portScore(x), f = x.facts || {};
     return `<tr${x.id === g.id ? ' aria-current="true"' : ""}><th scope="row">${x.id === g.id ? `<span translate="no">${esc(name(x))}</span><br><span class="sub">This One</span>` : `<a href="#" data-portid="${esc(x.id)}" translate="no">${esc(name(x))}</a>`}${best === x ? `<br><span class="badge inst">Runs Best</span>` : ""}</th>
-      <td>${esc((x.platforms || []).join(" · ") || "No Builds Yet")}</td><td>${esc(COMPLETE[f.completeness] || "Not Read Yet")}</td>
+      <td>${esc((x.platforms || []).join(" · ") || "No Builds Yet")}</td><td>${esc(COMPLETE[f.completeness] || "Not Stated")}</td>
       <td>${esc(Object.keys(FEATURE_LABEL).filter((k) => f.features?.[k]).map((k) => FEATURE_LABEL[k]).join(" · ") || "-")}</td>
       <td>${esc(deckGreat(x) ? "Runs Great On Steam Deck" : DECK[f.steam_deck] || ((x.platforms || []).includes("Linux") ? "Linux Build" : "-"))}</td>
       <td><span translate="no">${esc(x.version || "-")}</span>${x.updatedAt ? `<br><span class="sub">${esc(fmtDate(x.updatedAt))}</span>` : ""}</td><td>${esc(SCAN_WORD(x))}</td>
@@ -1717,7 +1722,7 @@ const TILE_DONE = { playable: "Complete", mostly: "Mostly Playable", partial: "P
 // The tile's two lines: how complete it is, and which computers it runs on (phones and consoles are on its page).
 function tileLine(g) {
   const rel = g.status === "latest" ? "Latest Release" : g.status === "prerelease" ? "Pre-release" : g.version ? "" : "No Release Yet";
-  return { text: TILE_DONE[g.facts?.completeness] || rel || "Not Read Yet", plats: Object.keys(PLAT_SHORT).filter((p) => (g.platforms || []).includes(p)).map((p) => PLAT_SHORT[p]).join(" · "), good: g.facts?.completeness === "playable" };
+  return { text: TILE_DONE[g.facts?.completeness] || rel || "Not Stated", plats: Object.keys(PLAT_SHORT).filter((p) => (g.platforms || []).includes(p)).map((p) => PLAT_SHORT[p]).join(" · "), good: g.facts?.completeness === "playable" };
 }
 // A game's box art (or its name on a plain tile until the art arrives). The art is asked for only when its slot comes
 // near the screen: asking for all ~4,600 at start-up held every picture in memory at once (a player's report, 27 Nov 2026).

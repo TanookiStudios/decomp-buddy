@@ -1917,6 +1917,26 @@
   "Use This File": "Использовать Этот Файл",
   "Use This File?": "Использовать Этот Файл?",
   "{0} wants to use {1} ({2}) for “{3}” in {4}.": "{0} хочет использовать {1} ({2}) для «{3}» в {4}.",
-  "Decomp Buddy couldn't finish starting ({0}). Quit it and open it again; if this keeps happening, tell us at decompbuddy.com/contact.": "Decomp Buddy не удалось завершить запуск ({0}). Закройте его и откройте снова; если это повторяется, напишите нам на decompbuddy.com/contact."
+  "Decomp Buddy couldn't finish starting ({0}). Quit it and open it again; if this keeps happening, tell us at decompbuddy.com/contact.": "Decomp Buddy не удалось завершить запуск ({0}). Закройте его и откройте снова; если это повторяется, напишите нам на decompbuddy.com/contact.",
+  "1 game": "1 игру",
+  "Bring Them Over": "Перенести",
+  "Bring games over from another launcher": "Перенести игры из другого лаунчера",
+  "Bring them into Decomp Buddy? They stay where they are, with your play time, favorites and version, and {0} can still open them.": "Перенести их в Decomp Buddy? Они останутся на месте вместе со временем игры, избранным и версией, и {0} по-прежнему сможет их открывать.",
+  "Bringing your games over…": "Переношу ваши игры…",
+  "Brought over {0} from {1}.": "Перенесено из {1}: {0}.",
+  "Choose A Folder…": "Выбрать Папку…",
+  "Completeness Not Stated": "Готовность Не Указана",
+  "Couldn't import: {0}": "Не удалось импортировать: {0}",
+  "For a portable copy: the folder its program is in": "Для портативной версии: папка, где лежит программа",
+  "Found {0} in {1}": "Найдено в {1}: {0}",
+  "Games whose developer says they are playable start to finish or mostly playable. Most developers don't say either way, so this also hides many games that play fine.": "Игры, разработчик которых говорит, что их можно пройти от начала до конца или почти целиком. Большинство разработчиков об этом не пишут, поэтому фильтр скрывает и много игр, которые работают нормально.",
+  "Games you installed with Quiver Launcher or RecompLauncher join Installed Games where they are, with their play time, favorites and version. Nothing is copied or moved, and the other launcher can still open them.": "Игры, установленные через Quiver Launcher или RecompLauncher, попадают в Установленные Игры прямо на своём месте, вместе со временем игры, избранным и версией. Ничего не копируется и не перемещается, и другой лаунчер по-прежнему может их открывать.",
+  "Import From Another Launcher": "Импорт Из Другого Лаунчера",
+  "Import From {0} ({1})": "Импорт Из {0} ({1})",
+  "No games came over from {0}.": "Из {0} не перенесено ни одной игры.",
+  "Not Stated": "Не Указано",
+  "The developer doesn't say whether it's playable start to finish.": "Разработчик не говорит, можно ли пройти её от начала до конца.",
+  "{0} Skipped: {1}.": "{0} Пропущено: {1}.",
+  "{0} games": "Игр: {0}"
  }
 }

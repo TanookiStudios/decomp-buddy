@@ -16,6 +16,7 @@ import { promoteReady, readWaiting, waitingFileNextTo, withoutExcluded } from ".
 import { stampListed } from "./listed.js";
 import { genresFor } from "./genres.js";
 import { applyClaims, applyWinners } from "./claims.js";
+import { collapseRenamed, carrySlugs } from "./renamedupes.js";
 
 // A collection's badge can belong to only some of its games: facts.features_games { feature: [titles] } limits it
 // (namco22-decompile's light gun is Time Crisis, not Ridge Racer).
@@ -62,6 +63,12 @@ export async function buildCatalog({ site = path.join(os.homedir(), "Documents/G
   const pub = await fetchPublished({ file: path.join(dir, "plans.json") });
   const shared = await fetchSharedSources({ file: path.join(dir, "sources.json") });
   const cat = await fetchCatalog({ cacheDir, refresh: true, config: { shared, findsFile } });
+  // A renamed project found under both names becomes one card (src/renamedupes.js; renamed.json from scripts/renames.mjs).
+  const readDoc = (f) => { try { return JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); } catch { return null; } };
+  const prevGames = readDoc("catalog.json")?.games || [];
+  const folds = collapseRenamed(cat.games, readDoc("renamed.json")?.renamed || {}, (g) => !!pub.plans?.[planKey(g.repoHost || "github", g.owner, g.repo)]);
+  cat.games = folds.games;
+  if (folds.folded.length) log(`renames: ${folds.folded.length} project(s) listed under an old and a new name folded into one card`);
   const games = attachFacts(expandMultiGame(withoutExcluded(cat.games, readWaiting(waitingFileNextTo(findsFile))), pub), pub); // waiting + hidden stay out, whichever source lists them
   // Real names before any cover lookup: "MediEvil" finds a cover, "MediEvilRecomp" doesn't.
   for (const g of games) g.formerSlugs = renameFromPlan(g, g.owner && pub.plans?.[planKey(g.repoHost || "github", g.owner, g.repo)]);
@@ -135,6 +142,7 @@ export async function buildCatalog({ site = path.join(os.homedir(), "Documents/G
   // First-listed dates (New Ports feed): kept between builds; hand-found games keep the day they were found.
   const seenFile = path.join(cacheDir, "first-seen.json"); let seen = {}; try { seen = JSON.parse(fs.readFileSync(seenFile, "utf8")); } catch {}
   let addedAt = {}; try { for (const f of JSON.parse(fs.readFileSync(findsFile, "utf8")).games || []) if (f.repo && f.addedAt) addedAt[f.repo.toLowerCase()] = f.addedAt; } catch {}
+  carrySlugs(out, prevGames, folds.folded); // their old page addresses forward to the card that stayed
   stampListed(out, seen, { addedAt, today: new Date().toISOString().slice(0, 10), baseline: "2026-09-13" });
   fs.writeFileSync(seenFile, JSON.stringify(seen));
   const doc = { schema: SCHEMA_VERSION, generatedAt: new Date().toISOString(), count: out.length, sources: Object.fromEntries(Object.entries(cat.perSource || {}).map(([k, v]) => [k, { label: v.label || k, url: v.url || null, count: v.count || 0 }])), games: out };

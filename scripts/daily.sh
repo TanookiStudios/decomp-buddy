@@ -111,6 +111,8 @@ PY
     # Stars and download totals (Most GitHub Stars, Popular, the sitemap cut): once a day, about half an hour.
     # A failed run keeps yesterday's numbers.
     [[ -n $(find "$WEB/stars.json" -mmin -1200 2>/dev/null) ]] || (cd "$WEB" && GH_TOKEN=$GITHUB_TOKEN node stars.mjs 2>&1 | tail -1 | tee -a "$LOG") || say "✗ star run failed (yesterday's numbers stay)"
+    # Renamed projects (renamed.json): once a day, so the catalog build can fold one listed under two names into one card.
+    [[ -n $(find "$SITE/public/decomp-buddy/renamed.json" -mmin -1200 2>/dev/null) ]] || node scripts/renames.mjs --site "$SITE" 2>&1 | grep -E "^renames" | tee -a "$LOG" || say "✗ rename check failed (yesterday's list stays)"
     node scripts/bestversion.mjs --site "$SITE" 2>&1 | grep -E "^(bestversion|  github)" | tee -a "$LOG"
     [[ -f ~/.decomp-buddy-ailabel/answers.json ]] && node scripts/ailabel.mjs import --site "$SITE" 2>&1 | grep -E "^ailabel" | tee -a "$LOG"
     [[ -f ~/.decomp-buddy-reports/answers.json ]] && { node scripts/reports-screen.mjs import --site "$SITE" 2>&1 | grep -E "^reports" | tee -a "$LOG" || say "✗ report answers not applied (they wait for the next run)"; }

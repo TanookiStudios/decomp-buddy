@@ -29,6 +29,7 @@ import "./src/main/whatsnew.js";
 import "./src/main/kirby.js";
 import "./src/main/sdcard.js";
 import "./src/main/milestones.js";
+import "./src/main/importers.js";
 import { registerAddonProtocol } from "./src/main/addons.js";
 import { startWatch } from "./src/main/watch.js";
 import { startPhoneLink } from "./src/main/phonelink.js";

@@ -31,6 +31,43 @@ async function renderThanks(list) {
     await window.buddy.gameThanked(g.folder); g.thanked = true; el.hidden = true; // asked once per game, whichever button
   };
 }
+// ---- Import From Another Launcher (src/main/importers.js): a card on Installed Games once per launcher found, and
+// the same buttons in Settings. The games are adopted where they are.
+function importResult(r) {
+  const n = r.imported.length;
+  const head = n ? `Brought over ${n === 1 ? "1 game" : `${n} games`} from ${r.launcher}.` : `No games came over from ${r.launcher}.`;
+  return r.skipped.length ? `${head} Skipped: ${r.skipped.map((x) => `${x.name} (${x.why})`).join(", ")}.` : head;
+}
+async function runImport(key, stateEl, btn) {
+  if (btn) btn.disabled = true; stateEl.textContent = "Bringing your games over…"; stateEl.className = "status";
+  try { const r = await window.buddy.importRun({ key }); stateEl.textContent = importResult(r); stateEl.className = `status ${r.imported.length ? "ok" : "bad"}`; renderLibrary(); return true; }
+  catch (e) { stateEl.textContent = `Couldn't import: ${e.message}`; stateEl.className = "status bad"; return false; }
+  finally { if (btn) btn.disabled = false; }
+}
+let importShown = null; // the card stays put (with its result) until Done, even as the Library re-renders
+async function renderImport() {
+  const found = await window.buddy.importFind().catch(() => []);
+  $("importButtons").innerHTML = found.map((f) => `<button type="button" data-imp="${esc(f.key)}">Import From ${esc(f.launcher)} (${f.count})</button>`).join(" ");
+  $("importButtons").onclick = (e) => { const b = e.target.closest("[data-imp]"); if (b) runImport(b.dataset.imp, $("importState"), b); };
+  const el = $("importBanner");
+  if (importShown) return;
+  const f = found.find((x) => !x.asked); if (!f) { el.hidden = true; return; }
+  importShown = f.key;
+  el.innerHTML = `<p style="margin:0 0 4px"><strong>Found ${f.count === 1 ? "1 game" : `${f.count} games`} in ${esc(f.launcher)}</strong></p><p style="margin:0 0 8px">Bring them into Decomp Buddy? They stay where they are, with your play time, favorites and version, and ${esc(f.launcher)} can still open them.</p>
+    <div class="row"><button type="button" class="primary" data-ib="go">Bring Them Over</button><button type="button" data-ib="no">Not Now</button><span class="status" id="importBannerState" style="flex:1" role="status" aria-live="polite"></span></div>`;
+  el.hidden = false;
+  el.onclick = async (e) => {
+    const b = e.target.closest("[data-ib]"); if (!b) return;
+    if (b.dataset.ib === "go") { if (await runImport(f.key, $("importBannerState"), b)) { b.remove(); el.querySelector('[data-ib="no"]').textContent = "Done"; el.querySelector('[data-ib="no"]').dataset.ib = "done"; } return; }
+    if (b.dataset.ib === "no") await window.buddy.importNotNow({ key: f.key });
+    el.hidden = true; importShown = null; // "Not Now" is remembered; "Done" after an import (that's remembered too)
+  };
+}
+$("importPick").onclick = async () => {
+  const st = $("importState");
+  try { const r = await window.buddy.importPick(); if (!r) return; st.textContent = importResult(r); st.className = `status ${r.imported.length ? "ok" : "bad"}`; renderLibrary(); }
+  catch (e) { st.textContent = e.message; st.className = "status bad"; }
+};
 $("continueHero").onclick = async (e) => {
   const b = e.target.closest("[data-hero]"); if (!b) return;
   const g = library.find((x) => x.key === b.closest(".hero").dataset.key); if (!g) return;

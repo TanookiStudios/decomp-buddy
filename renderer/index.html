@@ -105,9 +105,9 @@ body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 var(--font
 /* the sidebar: same ground as the page, a hairline apart; the current section sits on a panel */
 nav.side { min-width:212px; flex:0 0 auto; background:var(--bg); color:var(--fg); border-right:1px solid var(--line); display:flex; flex-direction:column; padding:18px 12px; gap:2px; overflow-y:auto }
 nav.side .brand { display:flex; align-items:center; gap:10px; font:700 15px/1 var(--font); letter-spacing:-.01em; padding:4px 8px 18px } nav.side .brand img { width:34px; height:34px; object-fit:contain; margin-right:4px } nav.side .brand b { color:var(--accent); font-weight:800 }
-#splash { position:fixed; inset:0; z-index:9999; display:grid; place-content:center; justify-items:center; gap:14px; background:#0E0E10; pointer-events:none; transition:opacity .35s ease }
+#splash { position:fixed; inset:0; z-index:9999; display:grid; place-content:center; justify-items:center; gap:14px; background:#0E0E10; pointer-events:none; animation:splashOut .35s ease 1.4s forwards }
+@keyframes splashOut { to { opacity:0; visibility:hidden } } /* fades by itself: no script timing can leave it covering the app */
 #splash img { width:min(220px,40vmin); height:auto } #splash p { margin:0; font:800 clamp(28px,5vmin,44px)/1 var(--font); letter-spacing:-.02em; color:#FFFFFF } #splash p b { color:#FF6B9D }
-#splash.gone { opacity:0 }
 nav.side button { white-space:nowrap; text-align:left; background:none; border:1px solid transparent; box-shadow:none; padding:8px 10px; border-radius:8px; font:600 13px/1.2 var(--font); color:var(--muted); display:flex; align-items:center; gap:8px }
 nav.side button:hover:not(:disabled) { color:var(--fg); background:var(--card); border-color:transparent } nav.side button.active { color:var(--fg); background:var(--card); border-color:var(--line) } nav.side button .badge { margin-left:auto }
 nav.side hr { border:0; border-top:1px solid var(--line); margin:8px 6px } nav.side .grp { font:600 11px/1.2 var(--font); text-transform:uppercase; letter-spacing:.07em; color:var(--muted); margin:16px 10px 6px }
@@ -382,6 +382,7 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
     <div id="launchFail" class="addGame" hidden role="alert"></div>
     <div id="continueHero"></div>
     <div id="thankBanner" class="addGame" hidden role="region" aria-label="Thank the people who made a game"></div>
+    <div id="importBanner" class="addGame" hidden role="region" aria-label="Bring games over from another launcher"></div>
     <div id="txPanel" class="addGame" hidden role="dialog" aria-label="Send Or Receive Games" tabindex="-1">
       <div id="txReceive" hidden><strong>Receiving</strong> <span class="sub">into the Install Folder. On the other computer choose "Send To Another Computer…" and enter:</span><div class="row" style="margin-top:6px"><code id="txAddr" style="font-size:16px"></code><span class="sub">code</span><code id="txCode" style="font-size:20px;font-weight:700"></code><span style="flex:1"></span><button id="txStopRx" type="button" data-pad-back>Stop</button></div></div>
       <div id="txSend" hidden><strong>Send</strong> <span class="sub">the selected games to a computer that's showing a receive code.</span>
@@ -620,7 +621,7 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
     <div id="moreFilters" class="filters" hidden>
       <select id="catStatus" aria-label="Status"><option value="">All Statuses</option><option value="latest">Latest</option><option value="prerelease">Pre-release</option></select>
       <select id="catSource" aria-label="Source"><option value="">All Sources</option><option value="local-finds">Added By You</option></select>
-      <label class="check"><input id="catPlayable" type="checkbox"> Playable Only</label>
+      <label class="check" title="Games whose developer says they are playable start to finish or mostly playable. Most developers don't say either way, so this also hides many games that play fine."><input id="catPlayable" type="checkbox"> Playable Only</label>
       <label class="check"><input id="catMine" type="checkbox"> Games I Have Files For</label>
       <label for="catList">List</label><select id="catList" style="width:auto"><option value="">Any</option></select>
       <span id="catGenreWrap" hidden><label for="catGenre">Genre</label> <select id="catGenre" style="width:auto"><option value="">Any</option></select></span>
@@ -682,6 +683,11 @@ section.addonView.active { padding:0 } iframe.addonScreen { flex:1; width:100%; 
         <p class="sub">Every folder your games live in - on another drive too. New games go into the default one; with more than one folder, Set Up asks where each batch should go. The Transfer Folder is always scanned as well. On the PC, add the folder you copied over from the Mac here.</p>
         <div class="srcList" id="libFolders"></div>
         <div class="row" style="margin-top:8px"><span class="status" id="libFoldersState" style="flex:1" role="status" aria-live="polite"></span><button id="libFolderAdd" type="button">Add Folder…</button></div>
+      </div>
+      <div>
+        <label>Import From Another Launcher</label>
+        <p class="sub">Games you installed with Quiver Launcher or RecompLauncher join Installed Games where they are, with their play time, favorites and version. Nothing is copied or moved, and the other launcher can still open them.</p>
+        <div class="row" style="margin-top:8px"><span class="status" id="importState" style="flex:1" role="status" aria-live="polite"></span><span id="importButtons"></span><button id="importPick" type="button" title="For a portable copy: the folder its program is in">Choose A Folder…</button></div>
       </div>
       <div>
         <label>Free Up Space</label>

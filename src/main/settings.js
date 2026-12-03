@@ -28,6 +28,8 @@ setKeepVersions(loadSettings().keepVersions ?? 2);
 // Today, or a fixed day for the test harness (seasonal cards and Milestones' monthly challenges depend on it).
 export const today = () => (process.env.DECOMP_HEADLESS && process.env.DECOMP_TODAY ? new Date(`${process.env.DECOMP_TODAY}T12:00:00`) : new Date());
 
+// hasKey / hasGithubToken only look at whether a key is saved: no keychain at start-up (unlocking could wait on a macOS
+// question and leave the window black).
 ipcMain.handle("settings:get", async () => {
   const s = loadSettings();
   const shared = await fetchSharedSources({ file: sourcesFileFor(s) });
@@ -39,7 +41,7 @@ ipcMain.handle("settings:get", async () => {
     outDir: outDirFor(s, target), targetIsHost: targetIsHost(target), targetKind: TARGETS[target].kind,
     moveFiles: s.moveFiles !== false, platform: process.platform,
     provider: id, model: saved.model || PRESETS[id]?.defaultModel || "", baseUrl: saved.baseUrl || PRESETS[id]?.baseUrl || "",
-    hasKey: !!(saved.apiKeyEnc || saved.apiKeyPlain), version: VERSION, hasGithubToken: !!(s.github?.apiKeyEnc || s.github?.apiKeyPlain), // no keychain at start-up: unlocking could wait on a macOS question and leave the window black lang: s.lang || "system", langs: LANGS, osLang: app.getLocale(),
+    hasKey: !!(saved.apiKeyEnc || saved.apiKeyPlain), version: VERSION, hasGithubToken: !!(s.github?.apiKeyEnc || s.github?.apiKeyPlain), lang: s.lang || "system", langs: LANGS, osLang: app.getLocale(),
     theme: s.theme || "system", preferBoxart: !!s.preferBoxart, showAdultMods: !!s.showAdultMods, sawLegal: !!s.sawLegal, sawWhere: !!s.sawWhere, setupCount: s.setupCount || 0, nudgedAt: s.nudgedAt || [], launches: s.launches || 0, phoneAdShown: !!s.phoneAdShown, whatsNewPending: s.whatsNewSince !== undefined, collapsedGroups: s.collapsedGroups || [], vault: readVault(vaultDir()),
     wishlist: s.wishlist || {}, mine: s.mine || {}, digest: s.digest || null, startCouch: !!s.startCouch, handheld: s.handheld || null, startView: s.startView === "library" ? "library" : "browse", shortcutDir: s.shortcutDir || null, keepVersions: s.keepVersions ?? 2, askAfterPlay: s.askAfterPlay !== false, syncAsked: !!s.syncAsked, countSetups: s.countSetups ?? null, libraryFolders: s.libraryFolders || [], romRescan: s.romRescan !== false, romScanAsked: !!s.romScanAsked || !!s.romFolders?.length, steamAvailable: !!steamDir(), shelfTags: s.shelfTags || ["Favorites"],
     gameFolders: gameFolders(s.installDir || defaultInstallDir(), s.libraryFolders).map((d, i) => ({ path: d, isDefault: i === 0, free: fs.existsSync(d) ? freeBytes(d) : null, missing: !fs.existsSync(d) })),

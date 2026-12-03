@@ -1917,6 +1917,26 @@
   "Use This File": "Usa Questo File",
   "Use This File?": "Usare Questo File?",
   "{0} wants to use {1} ({2}) for “{3}” in {4}.": "{0} vuole usare {1} ({2}) per “{3}” in {4}.",
-  "Decomp Buddy couldn't finish starting ({0}). Quit it and open it again; if this keeps happening, tell us at decompbuddy.com/contact.": "Decomp Buddy non è riuscito a completare l'avvio ({0}). Chiudilo e riaprilo; se succede ancora, faccelo sapere su decompbuddy.com/contact."
+  "Decomp Buddy couldn't finish starting ({0}). Quit it and open it again; if this keeps happening, tell us at decompbuddy.com/contact.": "Decomp Buddy non è riuscito a completare l'avvio ({0}). Chiudilo e riaprilo; se succede ancora, faccelo sapere su decompbuddy.com/contact.",
+  "1 game": "1 gioco",
+  "Bring Them Over": "Portali Qui",
+  "Bring games over from another launcher": "Porta i giochi da un altro launcher",
+  "Bring them into Decomp Buddy? They stay where they are, with your play time, favorites and version, and {0} can still open them.": "Portarli in Decomp Buddy? Restano dove sono, con tempo di gioco, preferiti e versione, e {0} può ancora aprirli.",
+  "Bringing your games over…": "Sto portando i tuoi giochi…",
+  "Brought over {0} from {1}.": "Portati {0} da {1}.",
+  "Choose A Folder…": "Scegli Una Cartella…",
+  "Completeness Not Stated": "Completezza Non Dichiarata",
+  "Couldn't import: {0}": "Importazione non riuscita: {0}",
+  "For a portable copy: the folder its program is in": "Per una copia portatile: la cartella in cui si trova il programma",
+  "Found {0} in {1}": "Trovati {0} in {1}",
+  "Games whose developer says they are playable start to finish or mostly playable. Most developers don't say either way, so this also hides many games that play fine.": "Giochi che secondo lo sviluppatore sono giocabili dall'inizio alla fine o quasi del tutto. La maggior parte degli sviluppatori non lo dice, quindi questo nasconde anche molti giochi che funzionano bene.",
+  "Games you installed with Quiver Launcher or RecompLauncher join Installed Games where they are, with their play time, favorites and version. Nothing is copied or moved, and the other launcher can still open them.": "I giochi installati con Quiver Launcher o RecompLauncher entrano in Giochi Installati dove sono, con tempo di gioco, preferiti e versione. Niente viene copiato o spostato, e l'altro launcher può ancora aprirli.",
+  "Import From Another Launcher": "Importa Da Un Altro Launcher",
+  "Import From {0} ({1})": "Importa Da {0} ({1})",
+  "No games came over from {0}.": "Nessun gioco portato da {0}.",
+  "Not Stated": "Non Dichiarato",
+  "The developer doesn't say whether it's playable start to finish.": "Lo sviluppatore non dice se è giocabile dall'inizio alla fine.",
+  "{0} Skipped: {1}.": "{0} Saltati: {1}.",
+  "{0} games": "{0} giochi"
  }
 }
