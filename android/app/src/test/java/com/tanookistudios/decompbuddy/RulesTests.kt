@@ -80,6 +80,15 @@ class ParsingTests {
         assertTrue(none.none { it.installable })
         assertEquals(4, none.size) // the catalog alone still says which games run on Android
     }
+
+    @Test fun everyConsoleListKeepsTheOthers() {
+        val all = allGames(json.decodeFromString(catalogJson), json.decodeFromString(plansJson))
+        assertEquals(5, all.size)
+        val only = all.first { it.game.id == "github:pc/only" }
+        assertFalse(only.onAndroid)
+        assertFalse(only.installable)
+        assertEquals(games.map { it.game.id }.toSet(), all.filter { it.onAndroid }.map { it.game.id }.toSet())
+    }
 }
 
 class PushPathTests {

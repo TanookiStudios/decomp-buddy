@@ -80,8 +80,11 @@ data class GameFile(
 @Serializable
 data class ExpectedHash(val algo: String, val value: String)
 
-/** One Android game for the Browse list. [plan] is null when the catalog lists Android but no install steps exist yet. */
-data class AndroidGame(val game: Game, val plan: PlanGame?, val repoForReleases: String) {
+/**
+ * One game for the Browse list. [onAndroid] is false for games that only run elsewhere (shown so they can be wishlisted
+ * for a computer); [plan] is null when there are no Android install steps (yet).
+ */
+data class AndroidGame(val game: Game, val plan: PlanGame?, val repoForReleases: String, val onAndroid: Boolean = true) {
     val installable get() = plan != null && plan.build.method == "release" && !plan.build.releaseAsset.isNullOrBlank()
     /** The release this app installs: the plan's tag, else the catalog version. */
     val installTag get() = plan?.build?.releaseTag ?: game.version
@@ -94,16 +97,38 @@ fun planKey(gameId: String) = gameId.substringBefore('#').lowercase()
 private fun norm(s: String) = s.lowercase().replace(Regex("[^a-z0-9]"), "")
 
 /**
- * Every game an Android phone or handheld can run: those with an android plan, plus those the catalog
- * lists for Android that have no plan yet (shown as "Install Steps Coming Soon").
+ * Every game in the catalog. Those an Android phone or handheld can run have [AndroidGame.onAndroid]: an android plan,
+ * or the catalog lists Android with no plan yet (shown as "Install Steps Coming Soon").
  */
-fun androidGames(catalog: Catalog, plans: Plans): List<AndroidGame> = catalog.games.mapNotNull { g ->
+fun allGames(catalog: Catalog, plans: Plans): List<AndroidGame> = catalog.games.map { g ->
     val target = plans.plans[planKey(g.id)]?.targets?.android
     val games = target?.games.orEmpty()
     val pg = if (games.size > 1) games.firstOrNull { norm(it.gameTitle) == norm(g.title) } else games.firstOrNull()
-    if (pg == null && "Android" !in g.platforms && "android" !in g.plan?.targets.orEmpty()) return@mapNotNull null
-    AndroidGame(g, pg, target?.redirectRepo?.takeIf { it.isNotBlank() } ?: g.repo)
+    val onAndroid = pg != null || "Android" in g.platforms || "android" in g.plan?.targets.orEmpty()
+    AndroidGame(g, pg, target?.redirectRepo?.takeIf { it.isNotBlank() } ?: g.repo, onAndroid)
 }.sortedBy { it.game.title.lowercase() }
+
+fun androidGames(catalog: Catalog, plans: Plans): List<AndroidGame> = allGames(catalog, plans).filter { it.onAndroid }
 
 @Serializable
 data class InstalledGame(val id: String, val title: String, val packageId: String, val tag: String?, val sha256: String)
+
+/** decompbuddy.com/android.json: the newest Android app, written by the website build from its download link. */
+@Serializable
+data class AppUpdate(val version: String, val url: String)
+
+/** True when [remote] ("0.10.0") is a later version than [current] ("0.9.2"). */
+fun isNewerVersion(remote: String, current: String): Boolean {
+    val a = remote.trim().removePrefix("v").split('.').map { it.toIntOrNull() ?: 0 }
+    val b = current.trim().removePrefix("v").split('.').map { it.toIntOrNull() ?: 0 }
+    for (i in 0 until maxOf(a.size, b.size)) {
+        val x = a.getOrElse(i) { 0 }
+        val y = b.getOrElse(i) { 0 }
+        if (x != y) return x > y
+    }
+    return false
+}
+
+/** The wishlist and paired computers, kept in the app's private files. */
+@Serializable
+data class PhoneState(val wishlist: List<String> = emptyList(), val computers: List<Computer> = emptyList())

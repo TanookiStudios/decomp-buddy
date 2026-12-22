@@ -34,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -84,6 +85,18 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) { WithSplash { App(vm) } }
             }
         }
+        if (savedInstanceState == null) openLink(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openLink(intent)
+    }
+
+    /** The phone's camera opens decompbuddy://pair links from the QR code in Decomp Buddy's Settings → Phone. */
+    private fun openLink(intent: Intent?) {
+        val link = intent?.data?.takeIf { it.scheme == "decompbuddy" } ?: return
+        vm.pair(link.toString())
     }
 }
 
@@ -119,14 +132,15 @@ fun App(vm: AppViewModel) {
     Column(Modifier.safeDrawingPadding()) {
         PrimaryTabRow(selectedTabIndex = vm.tab.ordinal) {
             Tab.entries.forEach { t ->
-                val label = stringResource(when (t) { Tab.Browse -> R.string.tab_browse; Tab.Installed -> R.string.tab_installed; Tab.About -> R.string.tab_about })
+                val label = stringResource(when (t) { Tab.Browse -> R.string.tab_browse; Tab.Wishlist -> R.string.tab_wishlist; Tab.Installed -> R.string.tab_installed; Tab.About -> R.string.tab_about })
                 Tab(selected = vm.tab == t, onClick = { vm.tab = t }, text = { Text(label) })
             }
         }
         when (vm.tab) {
             Tab.Browse -> Browse(vm)
+            Tab.Wishlist -> Wishlist(vm)
             Tab.Installed -> Installed(vm)
-            Tab.About -> About()
+            Tab.About -> About(vm)
         }
     }
 }
@@ -134,11 +148,16 @@ fun App(vm: AppViewModel) {
 @Composable
 private fun Browse(vm: AppViewModel) {
     Column(Modifier.fillMaxSize()) {
+        vm.update?.let { UpdateCard(vm, it) }
         OutlinedTextField(
             value = vm.query, onValueChange = { vm.query = it }, singleLine = true,
             label = { Text(stringResource(R.string.search_label)) },
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
         )
+        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !vm.showAll, onClick = { vm.showAll = false }, label = { Text(stringResource(R.string.filter_android)) })
+            FilterChip(selected = vm.showAll, onClick = { vm.showAll = true }, label = { Text(stringResource(R.string.filter_all)) })
+        }
         when {
             vm.loading && vm.games.isEmpty() -> Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(24.dp))
@@ -151,32 +170,53 @@ private fun Browse(vm: AppViewModel) {
             }
             else -> {
                 if (vm.offline) Text(stringResource(R.string.offline_note), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp))
-                Text(stringResource(R.string.game_count, vm.games.size, vm.games.count { it.installable }),
-                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                val count = if (vm.showAll) stringResource(R.string.game_count_all, vm.games.size, vm.games.map { it.game.console }.distinct().size)
+                else stringResource(R.string.game_count, vm.androidList.size, vm.androidList.count { it.installable })
+                Text(count, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                 val list = vm.visibleGames
                 if (list.isEmpty()) Text(stringResource(R.string.no_matches), modifier = Modifier.padding(16.dp))
                 LazyColumn {
-                    items(list, key = { it.game.id }) { ag ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable { vm.selected = ag }.padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            GameArt(ag.game, Modifier.size(64.dp))
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(ag.game.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(stringResource(R.string.console_project, ag.game.console, ag.game.project),
-                                    style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    if (ag.scannedClean) Label(stringResource(R.string.scanned_chip))
-                                    if (!ag.installable) Label(stringResource(R.string.coming_soon))
-                                }
-                            }
-                        }
-                        HorizontalDivider()
-                    }
+                    items(list, key = { it.game.id }) { ag -> GameRow(vm, ag) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun GameRow(vm: AppViewModel, ag: AndroidGame) {
+    Row(
+        Modifier.fillMaxWidth().clickable { vm.selected = ag }.padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GameArt(ag.game, Modifier.size(64.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(ag.game.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.console_project, ag.game.console, ag.game.project),
+                style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (ag.game.id in vm.wishlist) Label(stringResource(R.string.on_wishlist_chip))
+                if (ag.scannedClean) Label(stringResource(R.string.scanned_chip))
+                if (!ag.onAndroid) Label(stringResource(R.string.not_android_chip))
+                else if (!ag.installable) Label(stringResource(R.string.coming_soon))
+            }
+        }
+    }
+    HorizontalDivider()
+}
+
+@Composable
+private fun UpdateCard(vm: AppViewModel, u: AppUpdate) {
+    Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.update_title, u.version), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text(stringResource(R.string.update_body, vm.appVersion), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+            Button(onClick = vm::installUpdate, enabled = vm.updateStatus !is InstallStatus.Working, modifier = Modifier.padding(top = 8.dp)) {
+                Text(stringResource(R.string.update_now))
+            }
+            StatusLine(vm.updateStatus)
         }
     }
 }
@@ -261,7 +301,10 @@ private fun GamePage(vm: AppViewModel, ag: AndroidGame) {
         }
         Spacer(Modifier.height(16.dp))
 
-        if (ag.installable) {
+        if (!ag.onAndroid) {
+            Text(stringResource(R.string.plays_on, ag.game.platforms.joinToString(", ").ifEmpty { "?" }), fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.not_android_why), modifier = Modifier.padding(top = 4.dp))
+        } else if (ag.installable) {
             val label = stringResource(when { have == null -> R.string.install; have.tag != ag.installTag -> R.string.update; else -> R.string.reinstall })
             Button(onClick = { vm.install(ag) }, enabled = vm.status[ag.game.id] !is InstallStatus.Working, modifier = Modifier.fillMaxWidth()) { Text(label) }
             if (!ag.scannedClean && plan?.build?.scanned?.flagged != true) Text(stringResource(R.string.not_scanned_note), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
@@ -270,6 +313,15 @@ private fun GamePage(vm: AppViewModel, ag: AndroidGame) {
             // Pressable, and says why, rather than greyed out and silent.
             OutlinedButton(onClick = { explainSoon = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.coming_soon)) }
             if (explainSoon) Text(stringResource(R.string.coming_soon_why), modifier = Modifier.padding(top = 8.dp))
+        }
+        val wished = ag.game.id in vm.wishlist
+        OutlinedButton(onClick = { vm.toggleWish(ag.game.id) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Text(stringResource(if (wished) R.string.wish_remove else R.string.wish_add))
+        }
+        if (wished) {
+            val where = if (vm.computers.isEmpty()) stringResource(R.string.wish_saved_unpaired)
+            else stringResource(R.string.wish_saved_paired, vm.computers.joinToString(", ") { it.name })
+            Text(where, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
         }
         if (ag.game.repoUrl.startsWith("https://")) {
             OutlinedButton(onClick = { context.openUrl(ag.game.repoUrl) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(stringResource(R.string.view_project)) }
@@ -344,12 +396,52 @@ private fun Installed(vm: AppViewModel) {
 }
 
 @Composable
-private fun About() {
+private fun About(vm: AppViewModel) {
     val context = LocalContext.current
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text(stringResource(R.string.tab_about), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
         Text(stringResource(R.string.about_body), modifier = Modifier.padding(vertical = 12.dp))
         Button(onClick = { context.openUrl("https://tanookistudios.com/SupportMe") }) { Text(stringResource(R.string.support_button)) }
         Text(stringResource(R.string.support_note), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+        Text(stringResource(R.string.app_version, vm.appVersion), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 24.dp))
+    }
+}
+
+@Composable
+private fun Wishlist(vm: AppViewModel) {
+    var pasted by remember { mutableStateOf("") }
+    val saved = vm.games.filter { it.game.id in vm.wishlist }
+    LazyColumn {
+        item {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                Heading(stringResource(R.string.computers_heading))
+                Text(stringResource(R.string.pair_how), style = MaterialTheme.typography.bodyMedium)
+                vm.computers.forEach { c ->
+                    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(c.name, fontWeight = FontWeight.SemiBold)
+                            vm.computerStatus[c.id]?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        }
+                        val forgetDesc = stringResource(R.string.forget_computer, c.name)
+                        OutlinedButton(onClick = { vm.forget(c) }, modifier = Modifier.semantics { contentDescription = forgetDesc }) {
+                            Text(stringResource(R.string.forget))
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = pasted, onValueChange = { pasted = it }, singleLine = true,
+                    label = { Text(stringResource(R.string.pair_paste)) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                )
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(onClick = { vm.pair(pasted); pasted = "" }, enabled = pasted.isNotBlank()) { Text(stringResource(R.string.pair_button)) }
+                    if (vm.computers.isNotEmpty()) TextButton(onClick = vm::syncWishlist) { Text(stringResource(R.string.sync_now)) }
+                }
+                vm.pairMessage?.let { Text(it, modifier = Modifier.padding(top = 8.dp)) }
+                Heading(stringResource(R.string.saved_heading, saved.size))
+                if (saved.isEmpty()) Text(stringResource(R.string.wishlist_empty), modifier = Modifier.padding(bottom = 16.dp))
+            }
+        }
+        items(saved, key = { it.game.id }) { ag -> GameRow(vm, ag) }
     }
 }

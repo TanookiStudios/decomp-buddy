@@ -3,6 +3,7 @@
     <string name="app_name">Decomp Buddy</string>
 
     <string name="tab_browse">Browse</string>
+    <string name="tab_wishlist">Wishlist</string>
     <string name="tab_installed">Installed</string>
     <string name="tab_about">About Maddie</string>
 
@@ -48,7 +49,7 @@
     <string name="status_downloading">Downloading…</string>
     <string name="status_installing">Installing…</string>
     <string name="status_installed">%1$s is installed.</string>
-    <string name="status_cancelled">Install cancelled.</string>
+    <string name="status_cancelled">The install didn\'t finish: it was cancelled, or Google Play Protect stopped it. Tap the button to try again.</string>
     <string name="status_failed">Couldn\'t install: %1$s</string>
     <string name="flagged">A virus scanner flagged this download; Decomp Buddy won\'t install it until it\'s been reviewed.</string>
     <string name="mismatch">This file changed after Decomp Buddy scanned it, so it wasn\'t installed.</string>
@@ -75,4 +76,40 @@
     <string name="about_body">Decomp Buddy is made by Maddie at Tanooki Studios. It sets up fan-made Android ports of console games you already own, straight on your phone or handheld. It\'s free, with no ads, no tracking and no account.</string>
     <string name="support_button">Support Maddie\'s Work</string>
     <string name="support_note">Never required. Everything stays free.</string>
+
+    <string name="filter_android">Plays On Android</string>
+    <string name="filter_all">Every Console</string>
+    <string name="game_count_all">%1$d games across %2$d consoles</string>
+    <string name="not_android_chip">Not On Android</string>
+    <string name="on_wishlist_chip">On Your Wishlist</string>
+    <string name="plays_on">Plays On: %1$s</string>
+    <string name="not_android_why">This one doesn\'t run on Android. Add it to your wishlist and set it up later with Decomp Buddy on your computer or Steam Deck.</string>
+
+    <string name="wish_add">Add To Wishlist</string>
+    <string name="wish_remove">Remove From Wishlist</string>
+    <string name="wish_saved_unpaired">Saved on this phone. Pair your computer in the Wishlist tab and it shows up in Decomp Buddy there too.</string>
+    <string name="wish_saved_paired">Saved. It shows up in the wishlist in Decomp Buddy on %1$s.</string>
+
+    <string name="computers_heading">Your Computers</string>
+    <string name="pair_how">Games you save here also show up in the wishlist in Decomp Buddy on your computer or Steam Deck. To connect one, open Decomp Buddy on it, go to Settings, then Phone, and switch it on. Then point this phone\'s camera at the code it shows. Both need to be on the same Wi-Fi.</string>
+    <string name="pair_paste">Or Paste The Pairing Link</string>
+    <string name="pair_button">Pair</string>
+    <string name="sync_now">Sync Now</string>
+    <string name="forget">Forget</string>
+    <string name="forget_computer">Forget %1$s</string>
+    <string name="pairing">Pairing…</string>
+    <string name="paired">Paired with %1$s.</string>
+    <string name="pair_bad_link">That isn\'t a Decomp Buddy pairing link. It starts with decompbuddy://pair</string>
+    <string name="computer_synced">Wishlist in sync.</string>
+    <string name="link_unreachable">Can\'t reach %1$s right now. Your wishlist catches up the next time it\'s on, Decomp Buddy is open, and you\'re on the same Wi-Fi.</string>
+    <string name="link_off">Phone control is switched off on %1$s. Turn it on in Decomp Buddy\'s Settings, then Phone.</string>
+    <string name="link_not_paired">%1$s doesn\'t recognize this phone anymore. Pair it again from Decomp Buddy\'s Settings, then Phone.</string>
+    <string name="saved_heading">Saved Games (%1$d)</string>
+    <string name="wishlist_empty">Tap Add To Wishlist on any game to save it here.</string>
+
+    <string name="update_title">Decomp Buddy %1$s Is Out</string>
+    <string name="update_body">This phone has %1$s. Updating keeps your games and wishlist.</string>
+    <string name="update_now">Update Now</string>
+    <string name="update_done">Updated. Open Decomp Buddy again to use the new version.</string>
+    <string name="app_version">Decomp Buddy %1$s</string>
 </resources>
