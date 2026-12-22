@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.OpenableColumns
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -82,9 +83,8 @@ class Installer(private val context: Context) {
                 override fun onReceive(c: Context, intent: Intent) {
                     when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
                         PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                            @Suppress("DEPRECATION")
-                            val confirm = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
-                            else intent.getParcelableExtra(Intent.EXTRA_INTENT)
+                            // IntentCompat works around Android 13's broken typed getParcelableExtra.
+                            val confirm = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
                             confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let(context::startActivity)
                         }
                         else -> {

@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.decodeFromStream
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -23,40 +24,50 @@ fun open(url: String, headers: Map<String, String> = emptyMap()): HttpURLConnect
         headers.forEach { (k, v) -> setRequestProperty(k, v) }
     }
 
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 /** Network + JSON. Everything is a plain public HTTPS GET: no account, no key, nothing about the user is sent. */
 class Repository(private val dir: File) {
     private val releaseCache = mutableMapOf<String, String>()
     private val installedFile = File(dir, "installed.json")
 
-    /** Downloads [url] into the app's files, re-using the saved copy when the server says it hasn't changed (ETag). */
-    private fun fetchCached(url: String, name: String): Pair<String, Boolean> {
+    /**
+     * Downloads [url] into the app's files, re-using the saved copy when the server says it hasn't changed (ETag).
+     * The lists are tens of MB, so they go straight to disk and are decoded from the file, never held as one string:
+     * as a string, plans.json alone needed 83 MB and phones with a 192 MB limit crashed at startup.
+     */
+    private fun fetchCached(url: String, name: String): Pair<File, Boolean> {
         val body = File(dir, name)
         val tag = File(dir, "$name.etag")
         try {
             val c = open(url, if (body.exists() && tag.exists()) mapOf("If-None-Match" to tag.readText()) else emptyMap())
             try {
                 when (c.responseCode) {
-                    304 -> return body.readText() to false
+                    304 -> return body to false
                     200 -> {
-                        val text = c.inputStream.bufferedReader().use { it.readText() }
-                        body.writeText(text)
+                        val tmp = File(dir, "$name.part")
+                        try {
+                            c.inputStream.use { input -> tmp.outputStream().use { input.copyTo(it) } }
+                            if (!tmp.renameTo(body)) throw IOException("Couldn't save $name")
+                        } finally { tmp.delete() }
                         c.getHeaderField("ETag")?.let { tag.writeText(it) } ?: tag.delete()
-                        return text to false
+                        return body to false
                     }
                     else -> throw HttpException(c.responseCode, url)
                 }
             } finally { c.disconnect() }
         } catch (e: IOException) {
-            if (body.exists()) return body.readText() to true // offline: the last list still works
+            if (body.exists()) return body to true // offline: the last list still works
             throw e
         }
     }
+
+    private inline fun <reified T> decodeFile(file: File): T = file.inputStream().buffered().use { json.decodeFromStream<T>(it) }
 
     /** The Android game list, and whether it came from the saved copy because the network failed. */
     suspend fun loadGames(): Pair<List<AndroidGame>, Boolean> = withContext(Dispatchers.IO) {
         val (catalog, staleA) = fetchCached(CATALOG_URL, "catalog.json")
         val (plans, staleB) = fetchCached(PLANS_URL, "plans.json")
-        androidGames(json.decodeFromString(catalog), json.decodeFromString(plans)) to (staleA || staleB)
+        androidGames(decodeFile(catalog), decodeFile(plans)) to (staleA || staleB)
     }
 
     @Serializable
