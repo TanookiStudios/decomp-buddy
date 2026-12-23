@@ -19,7 +19,6 @@ finish-args:
   - --device=all                 # controllers (Couch Mode) and the GPU
   - --filesystem=home            # game folders, your game files, Steam's shortcuts file
   - --filesystem=/run/media      # SD cards on a Steam Deck
-  - --filesystem=/run/udev:ro    # how Chromium finds controllers: without it the menus see none (--device=all isn't enough)
   - --talk-name=org.freedesktop.Notifications
   - --talk-name=org.freedesktop.Flatpak     # Windows games start through Steam's Proton outside the sandbox (flatpak-spawn --host)
   - --env=DECOMP_FLATPAK=1       # the app updates through Flatpak, not its own updater

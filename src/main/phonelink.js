@@ -41,7 +41,7 @@ export const METHODS = {
   hello: async () => ({ computer: computerName(), app: app.getVersion(), target: currentTarget(loadSettings()), platform: process.platform }),
   library: async () => (await listLibrary()).map(({ folder, title, console, repo, repoUrl, target, tag, status, lastPlayed, setUpAt, autoUpdate, hidden, onDevice }) => ({ folder, title, console, repo, repoUrl, target, tag, status, lastPlayed, setUpAt, autoUpdate, hidden: !!hidden, onDevice: !!onDevice })),
   wishlist: async () => loadSettings().wishlist || {},
-  setWishlist: async ({ wishlist }) => { if (!wishlist || typeof wishlist !== "object" || Array.isArray(wishlist)) throw new Error("bad wishlist"); const s = loadSettings(); s.wishlist = wishlist; saveSettings(s); return true; },
+  setWishlist: async ({ wishlist }) => { if (!wishlist || typeof wishlist !== "object" || Array.isArray(wishlist)) throw new Error("bad wishlist"); const s = loadSettings(); s.wishlist = wishlist; saveSettings(s); mainWindow()?.webContents.send("wish:changed", { wishlist, hits: [] }); return true; },
   finder: async ({ target } = {}) => {
     const s = loadSettings(), pub = await fetchPublished({ file: plansFileFor(s), cacheDir: app.getPath("userData") }).catch(() => null);
     return playableFromLibrary(pub, readIndex(romIndexFile()), TARGETS[target] ? target : currentTarget(s)).map((x) => x.id);
