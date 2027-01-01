@@ -92,7 +92,7 @@ Decomp Buddy downloads the ports, never the games themselves. You bring a copy o
 ## Community
 
 - **[r/DecompBuddy](https://www.reddit.com/r/DecompBuddy)** is the best place to reach me: bug reports, game requests, setup help and what's coming next. Bug reports usually get fixed the same day.
-- **[Discord](https://discord.gg/3eAH5qP7Fd)** for chatting.
+- **[Discord](https://discord.gg/F9eHdEPUpu)** for chatting.
 - **[GitHub Issues](https://github.com/TanookiStudios/decomp-buddy/issues)** work too.
 - Every version's changes are at [decompbuddy.com/changelog](https://decompbuddy.com/changelog).
 
@@ -132,4 +132,4 @@ Bricolage Grotesque and IBM Plex Mono (SIL Open Font License, `renderer/fonts/`)
 
 ---
 
-**Reddit:** [r/DecompBuddy](https://www.reddit.com/r/DecompBuddy) · **Discord:** [discord.gg/3eAH5qP7Fd](https://discord.gg/3eAH5qP7Fd)
+**Reddit:** [r/DecompBuddy](https://www.reddit.com/r/DecompBuddy) · **Discord:** [discord.gg/F9eHdEPUpu](https://discord.gg/F9eHdEPUpu)
